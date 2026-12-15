@@ -1,0 +1,3875 @@
+[
+ {
+  "key": "AllFunctionPathMustHaveReturn",
+  "name_ru": "Все возможные пути выполнения функции должны содержать оператор Возврат",
+  "name_en": "All execution paths of a function must have a Return statement",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "UNPREDICTABLE",
+   "BADPRACTICE",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "loopsExecutedAtLeastOnce",
+    "default": "true"
+   },
+   {
+    "name": "ignoreMissingElseOnExit",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "AssignAliasFieldsInQuery",
+  "name_ru": "Назначение псевдонимов выбранным полям в запросе",
+  "name_en": "Assigning aliases to selected fields in a query",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "AssignToReadOnlyProperty",
+  "name_ru": "Присвоение значения свойству, доступному только для чтения",
+  "name_en": "Assignment to a read-only property",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "BadExceptionCategory",
+  "name_ru": "Недопустимая категория исключений",
+  "name_en": "Bad exception category",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "BadWords",
+  "name_ru": "Запрещенные слова",
+  "name_en": "Prohibited words",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "DESIGN"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "badWords",
+    "default": ""
+   },
+   {
+    "name": "findInComments",
+    "default": "true"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "BeginTransactionBeforeTryCatch",
+  "name_ru": "Нарушение правил работы с транзакциями для метода 'НачатьТранзакцию'",
+  "name_en": "Violating transaction rules for the 'BeginTransaction' method",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CachedPublic",
+  "name_ru": "Кеширование программного интерфейса",
+  "name_en": "Cached public methods",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "DESIGN"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CanonicalSpellingKeywords",
+  "name_ru": "Каноническое написание ключевых слов",
+  "name_en": "Canonical keyword writing",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "CodeAfterAsyncCall",
+  "name_ru": "После вызова асинхронного метода есть строки кода",
+  "name_en": "Lines of code after the asynchronous method call",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "false",
+  "scope": "BSL",
+  "modules": "[CommandModule,FormModule,ManagedApplicationModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CodeBlockBeforeSub",
+  "name_ru": "Определения методов должны размещаться перед операторами тела модуля",
+  "name_en": "Method definitions must be placed before the module body operators",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CodeOutOfRegion",
+  "name_ru": "Код расположен вне области",
+  "name_en": "Code out of region",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "checkUnknownModuleType",
+    "default": "false"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CognitiveComplexity",
+  "name_ru": "Когнитивная сложность",
+  "name_en": "Cognitive complexity",
+  "type": "CODE_SMELL",
+  "severity": "CRITICAL",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "complexityThreshold",
+    "default": "15"
+   },
+   {
+    "name": "checkModuleBody",
+    "default": "true"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CommandModuleExportMethods",
+  "name_ru": "Экспортные методы в модулях команд и общих команд",
+  "name_en": "Export methods in command and general command modules",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "CLUMSY"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommandModule]",
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommentedCode",
+  "name_ru": "Закомментированный фрагмент кода",
+  "name_en": "Commented out code",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "threshold",
+    "default": "0.9"
+   },
+   {
+    "name": "exclusionPrefixes",
+    "default": null
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "CommitTransactionOutsideTryCatch",
+  "name_ru": "Нарушение правил работы с транзакциями для метода 'ЗафиксироватьТранзакцию'",
+  "name_en": "Violating transaction rules for the 'CommitTransaction' method",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CommonModuleAssign",
+  "name_ru": "Присвоение общему модулю",
+  "name_en": "CommonModuleAssign",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CommonModuleInvalidType",
+  "name_ru": "Общий модуль недопустимого типа",
+  "name_en": "Common module invalid type",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "UNPREDICTABLE",
+   "DESIGN"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleMissingAPI",
+  "name_ru": "Общий модуль должен иметь программный интерфейс",
+  "name_en": "Common module should have a programming interface",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BRAINOVERLOAD",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameCached",
+  "name_ru": "Пропущен постфикс \"ПовтИсп\"",
+  "name_en": "Missed postfix \"Cached\"",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameClient",
+  "name_ru": "Пропущен постфикс \"Клиент\"",
+  "name_en": "Missed postfix \"Client\"",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameClientServer",
+  "name_ru": "Пропущен постфикс \"КлиентСервер\"",
+  "name_en": "Missed postfix \"ClientServer\"",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameFullAccess",
+  "name_ru": "Пропущен постфикс \"ПолныеПрава\"",
+  "name_en": "Missed postfix \"FullAccess\"",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameGlobalClient",
+  "name_ru": "Глобальный модуль с постфиксом \"Клиент\"",
+  "name_en": "Global module with postfix \"Client\"",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameGlobal",
+  "name_ru": "Пропущен постфикс \"Глобальный\"",
+  "name_en": "Missed postfix \"Global\"",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameServerCall",
+  "name_ru": "Пропущен постфикс \"ВызовСервера\"",
+  "name_en": "Missed postfix \"ServerCall\"",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleNameWords",
+  "name_ru": "Нерекомендуемое имя общего модуля",
+  "name_en": "Unrecommended common module name",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractCommonModuleNameDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "words",
+    "default": "процедуры|procedures|функции|functions|обработчики|handlers|модуль|module|функциональность|functionality"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CommonModuleVariables",
+  "name_ru": "Объявление переменных в общем модуле",
+  "name_en": "Variables declaration in common module",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "DESIGN"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CompareWithBoolean",
+  "name_ru": "Сравнение с булевой константой",
+  "name_en": "Comparison with a boolean constant",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "CLUMSY",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractExpressionTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CompilationDirectiveLost",
+  "name_ru": "Директивы компиляции методов",
+  "name_en": "Methods compilation directive",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[FormModule,CommandModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "CompilationDirectiveNeedLess",
+  "name_ru": "Лишняя директива компиляции",
+  "name_en": "Needless compilation directive",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "CLUMSY",
+   "STANDARD",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[ApplicationModule,CommonModule,ExternalConnectionModule,ManagedApplicationModule,ManagerModule,ObjectModule,OrdinaryApplicationModule,RecordSetModule,SessionModule,ValueManagerModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ConsecutiveEmptyLines",
+  "name_ru": "Подряд идущие пустые строки",
+  "name_en": "Consecutive empty lines",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "allowedEmptyLinesCount",
+    "default": "1"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "CrazyMultilineString",
+  "name_ru": "Безумные многострочные литералы",
+  "name_en": "Crazy multiline literals",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE",
+   "SUSPICIOUS",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "CreateQueryInCycle",
+  "name_ru": "Выполнение запроса в цикле",
+  "name_en": "Execution query on cycle",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "20",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "CyclomaticComplexity",
+  "name_ru": "Цикломатическая сложность",
+  "name_en": "Cyclomatic complexity",
+  "type": "CODE_SMELL",
+  "severity": "CRITICAL",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "25",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "complexityThreshold",
+    "default": "20"
+   },
+   {
+    "name": "checkModuleBody",
+    "default": "true"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DataExchangeLoading",
+  "name_ru": "Отсутствует проверка признака ОбменДанными.Загрузка в обработчике событий объекта",
+  "name_en": "There is no check for the attribute DataExchange.Load in the object's event handler",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[ObjectModule,RecordSetModule,ValueManagerModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "findFirst",
+    "default": "false"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "DeletingCollectionItem",
+  "name_ru": "Удаление элемента при обходе коллекции посредством оператора \"Для каждого ... Из ... Цикл\"",
+  "name_en": "Deleting an item when iterating through collection using the operator \"For each ... In ... Do\"",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DenyIncompleteValues",
+  "name_ru": "Запрет незаполненных значений у измерений регистров",
+  "name_en": "Deny incomplete values for dimensions",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "false",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractMetadataDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "DeprecatedAttributes8312",
+  "name_ru": "Устаревшие объекты платформы 8.3.12",
+  "name_en": "Deprecated 8.3.12 platform features.",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "DEPRECATED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DeprecatedCurrentDate",
+  "name_ru": "Использование устаревшего метода \"ТекущаяДата\"",
+  "name_en": "Using of the deprecated method \"CurrentDate\"",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "DEPRECATED",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DeprecatedFind",
+  "name_ru": "Использование устаревшего метода \"Найти\"",
+  "name_en": "Using of the deprecated method \"Find\"",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "DEPRECATED"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DeprecatedMessage",
+  "name_ru": "Ограничение на использование устаревшего метода \"Сообщить\"",
+  "name_en": "Restriction on the use of deprecated \"Message\" method",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "DEPRECATED"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DeprecatedMethodCall",
+  "name_ru": "Устаревшие методы не должны использоваться",
+  "name_en": "Deprecated methods should not be used",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "DEPRECATED",
+   "DESIGN"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "DeprecatedTypeManagedForm",
+  "name_ru": "Устаревшее использование типа \"УправляемаяФорма\"",
+  "name_en": "Deprecated ManagedForm type",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "DEPRECATED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DisableSafeMode",
+  "name_ru": "Отключение безопасного режима",
+  "name_en": "Disable safe mode",
+  "type": "VULNERABILITY",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DoubleNegatives",
+  "name_ru": "Двойные отрицания",
+  "name_en": "Double negatives",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BRAINOVERLOAD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractExpressionTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DuplicateRegion",
+  "name_ru": "Повторяющиеся разделы модуля",
+  "name_en": "Duplicate regions",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DuplicateStringLiteral",
+  "name_ru": "Повторное использование строкового литерала",
+  "name_en": "Duplicate string literal",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "allowedNumberCopies",
+    "default": "2"
+   },
+   {
+    "name": "analyzeFile",
+    "default": "false"
+   },
+   {
+    "name": "caseSensitive",
+    "default": "false"
+   },
+   {
+    "name": "minTextLength",
+    "default": "5"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "DuplicatedInsertionIntoCollection",
+  "name_ru": "Повторное добавление/вставка значений в коллекцию",
+  "name_en": "Duplicate adding or pasting a value to a collection",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BRAINOVERLOAD",
+   "SUSPICIOUS",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "isAllowedMethodADD",
+    "default": "true"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "EmptyCodeBlock",
+  "name_ru": "Пустой блок кода",
+  "name_en": "Empty code block",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "commentAsCode",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "EmptyRegion",
+  "name_ru": "Область не должна быть пустой",
+  "name_en": "The region should not be empty",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractListenerDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "EmptyStatement",
+  "name_ru": "Пустой оператор",
+  "name_en": "Empty statement",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "EventHandlerInvalidSignature",
+  "name_ru": "Несоответствие сигнатуры обработчика события",
+  "name_en": "Event handler signature mismatch",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS",
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "EventHandlerOutsideEventRegion",
+  "name_ru": "Обработчик события вне стандартной области",
+  "name_en": "Event handler outside standard region",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ExcessiveAutoTestCheck",
+  "name_ru": "Избыточная проверка параметра АвтоТест",
+  "name_en": "Excessive AutoTest Check",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "DEPRECATED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": "[FormModule,ObjectModule,RecordSetModule,CommonModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ExecuteExternalCode",
+  "name_ru": "Выполнение произвольного кода на сервере",
+  "name_en": "Executing of external code on the server",
+  "type": "VULNERABILITY",
+  "severity": "CRITICAL",
+  "tags": [
+   "ERROR",
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommandModule,ExternalConnectionModule,FormModule,HTTPServiceModule,ObjectModule,OrdinaryApplicationModule,RecordSetModule,ValueManagerModule,WEBServiceModule,SessionModule]",
+  "base": "AbstractExecuteExternalCodeDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ExecuteExternalCodeInCommonModule",
+  "name_ru": "Выполнение произвольного кода в общем модуле на сервере",
+  "name_en": "Executing of external code in a common module on the server",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "CRITICAL",
+  "tags": [
+   "BADPRACTICE",
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule]",
+  "base": "AbstractExecuteExternalCodeDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ExportVariables",
+  "name_ru": "Запрет экспортных глобальных переменных модуля",
+  "name_en": "Ban export global module variables",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "DESIGN",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ExternalAppStarting",
+  "name_ru": "Запуск внешних приложений",
+  "name_en": "External applications starting",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "checkGotoUrl",
+    "default": "false"
+   },
+   {
+    "name": "userPatternString",
+    "default": "КомандаСистемы|System|ЗапуститьСистему|RunSystem|ЗапуститьПриложение|RunApp|НачатьЗапускПриложения|BeginRunningApplication|ЗапуститьПриложениеАсинх|RunAppAsync|ЗапуститьПрограмму|ОткрытьПроводник|ОткрытьФайл"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ExtraCommas",
+  "name_ru": "Запятые без указания параметра в конце вызова метода",
+  "name_en": "Commas without a parameter at the end of a method call",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "FieldsFromJoinsWithoutIsNull",
+  "name_ru": "Отсутствие проверки на NULL для полей из присоединяемых таблиц",
+  "name_en": "No NULL checks for fields from joined tables",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "SQL",
+   "SUSPICIOUS",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "FileSystemAccess",
+  "name_ru": "Доступ к файловой системе",
+  "name_en": "File system access",
+  "type": "VULNERABILITY",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "false",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "globalMethods",
+    "default": "ЗначениеВФайл|ValueToFile|КопироватьФайл|FileCopy|ОбъединитьФайлы|MergeFiles|ПереместитьФайл|MoveFile|РазделитьФайл|SplitFile|СоздатьКаталог|CreateDirectory|УдалитьФайлы|DeleteFiles|КаталогПрограммы|BinDir|КаталогВременныхФайлов|TempFilesDir|КаталогДокументов|DocumentsDir|РабочийКаталогДанныхПользователя|UserDataWorkDir|НачатьПодключениеРасширенияРаботыСФайлами|BeginAttachingFileSystemExtension|НачатьУстановкуРасширенияРаботыСФайлами|BeginInstallFileSystemExtension|УстановитьРасширениеРаботыСФайлами|InstallFileSystemExtension|УстановитьРасширениеРаботыСФайламиАсинх|InstallFileSystemExtensionAsync|ПодключитьРасширениеРаботыСФайламиАсинх|AttachFileSystemExtensionAsync|КаталогВременныхФайловАсинх|TempFilesDirAsync|КаталогДокументовАсинх|DocumentsDirAsync|НачатьПолучениеКаталогаВременныхФайлов|BeginGettingTempFilesDir|НачатьПолучениеКаталогаДокументов|BeginGettingDocumentsDir|НачатьПолучениеРабочегоКаталогаДанныхПользователя|BeginGettingUserDataWorkDir|РабочийКаталогДанныхПользователяАсинх|UserDataWorkDirAsync|КопироватьФайлАсинх|CopyFileAsync|НайтиФайлыАсинх|FindFilesAsync|НачатьКопированиеФайла|BeginCopyingFile|НачатьПеремещениеФайла|BeginMovingFile|НачатьПоискФайлов|BeginFindingFiles|НачатьСозданиеДвоичныхДанныхИзФайла|BeginCreateBinaryDataFromFile|НачатьСозданиеКаталога|BeginCreatingDirectory|НачатьУдалениеФайлов|BeginDeletingFiles|ПереместитьФайлАсинх|MoveFileAsync|СоздатьДвоичныеДанныеИзФайлаАсинх|CreateBinaryDataFromFileAsync|СоздатьКаталогАсинх|CreateDirectoryAsync|УдалитьФайлыАсинх|DeleteFilesAsync"
+   },
+   {
+    "name": "newExpression",
+    "default": "File|Файл|xBase|HTMLWriter|ЗаписьHTML|HTMLReader|ЧтениеHTML|FastInfosetReader|ЧтениеFastInfoset|FastInfosetWriter|ЗаписьFastInfoset|XSLTransform|ПреобразованиеXSL|ZipFileWriter|ЗаписьZipФайла|ZipFileReader|ЧтениеZipФайла|TextReader|ЧтениеТекста|TextWriter|ЗаписьТекста|TextExtraction|ИзвлечениеТекста|BinaryData|ДвоичныеДанные|FileStream|ФайловыйПоток|FileStreamsManager|МенеджерФайловыхПотоков|DataWriter|ЗаписьДанных|DataReader|ЧтениеДанных"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ForbiddenMetadataName",
+  "name_ru": "Объекту метаданных присвоено запрещенное имя",
+  "name_en": "Metadata object has a forbidden name",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "DESIGN"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[ManagerModule,ObjectModule,ValueManagerModule,SessionModule]",
+  "base": "AbstractMetadataDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "FormDataToValue",
+  "name_ru": "Использование метода ДанныеФормыВЗначение",
+  "name_en": "FormDataToValue method call",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "FullOuterJoinQuery",
+  "name_ru": "Использование конструкции \"ПОЛНОЕ ВНЕШНЕЕ СОЕДИНЕНИЕ\" в запросах",
+  "name_en": "Using of \"FULL OUTER JOIN\" in queries",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "STANDARD",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "FunctionNameStartsWithGet",
+  "name_ru": "Имя функции не должно начинаться с \"Получить\"",
+  "name_en": "Function name shouldn't start with \"Получить\"",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "FunctionOutParameter",
+  "name_ru": "Исходящий параметр функции",
+  "name_en": "Out function parameter",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "DESIGN"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "FunctionReturnsSamePrimitive",
+  "name_ru": "Функция всегда возвращает одно и то же примитивное значение",
+  "name_en": "The function always returns the same primitive value",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "DESIGN",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "skipAttachable",
+    "default": "true"
+   },
+   {
+    "name": "caseSensitiveForString",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "FunctionShouldHaveReturn",
+  "name_ru": "Функция должна содержать возврат",
+  "name_en": "The function should have return",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "GetFormMethod",
+  "name_ru": "Использование метода ПолучитьФорму",
+  "name_en": "GetForm method call",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "GlobalContextMethodCollision8312",
+  "name_ru": "Конфликт имен методов с методами глобального контекста",
+  "name_en": "Global context method names collision",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "IdenticalExpressions",
+  "name_ru": "Одинаковые выражения слева и справа от \"foo\" оператора",
+  "name_en": "There are identical sub-expressions to the left and to the right of the \"foo\" operator",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractExpressionTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "popularDivisors",
+    "default": "60, 1024"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "IfConditionComplexity",
+  "name_ru": "Использование сложных выражений в условии оператора \"Если\"",
+  "name_en": "Usage of complex expressions in the \"If\" condition",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxIfConditionComplexity",
+    "default": "3"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "IfElseDuplicatedCodeBlock",
+  "name_ru": "Повторяющиеся блоки кода в синтаксической конструкции Если...Тогда...ИначеЕсли...",
+  "name_en": "Duplicated code blocks in If...Then...ElseIf... statements",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "IfElseDuplicatedCondition",
+  "name_ru": "Повторяющиеся условия в синтаксической конструкции Если...Тогда...ИначеЕсли...",
+  "name_en": "Duplicated conditions in If...Then...ElseIf... statements",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "IfElseIfEndsWithElse",
+  "name_ru": "Использование синтаксической конструкции Если...Тогда...ИначеЕсли...",
+  "name_en": "Else...The...ElseIf... statement should end with Else branch",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "IncorrectLineBreak",
+  "name_ru": "Неправильный перенос выражения",
+  "name_en": "Incorrect expression line break",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "checkFirstSymbol",
+    "default": "true"
+   },
+   {
+    "name": "listOfIncorrectFirstSymbol",
+    "default": null
+   },
+   {
+    "name": "checkLastSymbol",
+    "default": "true"
+   },
+   {
+    "name": "listOfIncorrectLastSymbol",
+    "default": "ИЛИ|И|OR|AND|\\\\+|-|/|%|\\\\*"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "IncorrectUseLikeInQuery",
+  "name_ru": "Некорректное использование 'ПОДОБНО'",
+  "name_en": "Incorrect use of 'LIKE'",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "IncorrectUseOfStrTemplate",
+  "name_ru": "Неверное использование \"СтрШаблон\"",
+  "name_en": "Incorrect use of \"StrTemplate\"",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "BRAINOVERLOAD",
+   "SUSPICIOUS",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "InternetAccess",
+  "name_ru": "Обращение к Интернет-ресурсам",
+  "name_en": "Referring to Internet resources",
+  "type": "VULNERABILITY",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "60",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "InvalidCharacterInFile",
+  "name_ru": "Недопустимый символ",
+  "name_en": "Invalid character",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "ERROR",
+   "STANDARD",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "IsInRoleMethod",
+  "name_ru": "Использование метода РольДоступна",
+  "name_en": "IsInRole global method call",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "JoinWithSubQuery",
+  "name_ru": "Соединение с вложенными запросами",
+  "name_en": "Join with sub queries",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "STANDARD",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "JoinWithVirtualTable",
+  "name_ru": "Соединение с виртуальными таблицами",
+  "name_en": "Join with virtual table",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "STANDARD",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "LatinAndCyrillicSymbolInWord",
+  "name_ru": "Смешивание латинских и кириллических символов в одном идентификаторе",
+  "name_en": "Mixing Latin and Cyrillic characters in one identifier",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BRAINOVERLOAD",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "excludeWords",
+    "default": "ЧтениеXML, ЧтениеJSON, ЗаписьXML, ЗаписьJSON, ComОбъект, ФабрикаXDTO, ОбъектXDTO, СоединениеFTP, HTTPСоединение, HTTPЗапрос, HTTPСервисОтвет, SMSСообщение, WSПрокси"
+   },
+   {
+    "name": "allowTrailingPartsInAnotherLanguage",
+    "default": "true"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "LineLength",
+  "name_ru": "Ограничение на длину строки",
+  "name_en": "Line Length limit",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxLineLength",
+    "default": "120"
+   },
+   {
+    "name": "checkMethodDescription",
+    "default": "true"
+   },
+   {
+    "name": "excludeTrailingComments",
+    "default": "false"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "LogicalOrInJoinQuerySection",
+  "name_ru": "Логическое 'ИЛИ' в соединениях запроса",
+  "name_en": "Logical 'OR' in 'JOIN' query section",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "PERFORMANCE",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "LogicalOrInTheWhereSectionOfQuery",
+  "name_ru": "Использование логического \"ИЛИ\" в секции \"ГДЕ\" запроса",
+  "name_en": "Using a logical \"OR\" in the \"WHERE\" section of a query",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "PERFORMANCE",
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLListenerDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "MagicDate",
+  "name_ru": "Магические даты",
+  "name_en": "Magic dates",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BADPRACTICE",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractMagicValueDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "authorizedDates",
+    "default": "00010101,00010101000000,000101010000"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MagicNumber",
+  "name_ru": "Магические числа",
+  "name_en": "Magic numbers",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractMagicValueDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "authorizedNumbers",
+    "default": "-1,0,1"
+   },
+   {
+    "name": "allowMagicIndexes",
+    "default": "true"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MetadataObjectNameLength",
+  "name_ru": "Имена объектов метаданных не должны превышать допустимой длины наименования",
+  "name_en": "Metadata object names must not exceed the allowed length",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractMetadataDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "maxMetadataObjectNameLength",
+    "default": "80"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "MethodSize",
+  "name_ru": "Ограничение на размер метода",
+  "name_en": "Method size",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxMethodSize",
+    "default": "200"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissedRequiredParameter",
+  "name_ru": "Пропущен обязательный параметр метода",
+  "name_en": "Missed a required method parameter",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingCodeTryCatchEx",
+  "name_ru": "Конструкция \"Попытка...Исключение...КонецПопытки\" не содержит кода в исключении",
+  "name_en": "Missing code in Raise block in \"Try ... Raise ... EndTry\"",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "commentAsCode",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingCommonModuleMethod",
+  "name_ru": "Обращение к отсутствующему методу общего модуля",
+  "name_en": "Referencing a missing common module method",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "MissingEventSubscriptionHandler",
+  "name_ru": "Отсутствует обработчик подписки на событие",
+  "name_en": "Event subscription handler missing",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[SessionModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "MissingParameterDescription",
+  "name_ru": "Отсутствует описание параметров метода",
+  "name_en": "Method parameters description are missing",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingReturnedValueDescription",
+  "name_ru": "Отсутствует описание возвращаемого значения функции",
+  "name_en": "Function returned values description is missing",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "allowShortDescriptionReturnValues",
+    "default": "true"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingSpace",
+  "name_ru": "Пропущены пробелы слева или справа от операторов `+ - * / = % < > <> <= >=`, от ключевых слов, а так же справа от `,` и `;`",
+  "name_en": "Missing spaces to the left or right of operators + - * / = % < > <> <= >=, keywords, and also to the right of , and ;",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "listForCheckLeft",
+    "default": ""
+   },
+   {
+    "name": "listForCheckRight",
+    "default": ", ;"
+   },
+   {
+    "name": "listForCheckLeftAndRight",
+    "default": "+ - * / = % < > <> <= >="
+   },
+   {
+    "name": "checkSpaceToRightOfUnary",
+    "default": "false"
+   },
+   {
+    "name": "allowMultipleCommas",
+    "default": "false"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "MissingTempStorageDeletion",
+  "name_ru": "Отсутствует удаление данных из временного хранилища после использования",
+  "name_en": "Missing temporary storage data deletion after using",
+  "type": "CODE_SMELL",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "PERFORMANCE",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingTemporaryFileDeletion",
+  "name_ru": "Отсутствует удаление временного файла после использования",
+  "name_en": "Missing temporary file deletion after using",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE",
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "searchDeleteFileMethod",
+    "default": "УдалитьФайлы|DeleteFiles|НачатьУдалениеФайлов|BeginDeletingFiles|ПереместитьФайл|MoveFile|УдалитьФайлыАсинх|DeleteFilesAsync|ПереместитьФайлАсинх|MoveFileAsync"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MissingVariablesDescription",
+  "name_ru": "Все объявления переменных должны иметь описание",
+  "name_en": "All variables declarations must have a description",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MultilineStringInQuery",
+  "name_ru": "Многострочный литерал в запросе",
+  "name_en": "Multi-line literal in query",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "BADPRACTICE",
+   "SUSPICIOUS",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "MultilingualStringHasAllDeclaredLanguages",
+  "name_ru": "Есть локализованный текст для всех заявленных в конфигурации языков",
+  "name_en": "There is a localized text for all languages declared in the configuration",
+  "type": "ERROR",
+  "severity": "MINOR",
+  "tags": [
+   "ERROR",
+   "LOCALIZE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractMultilingualStringDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "MultilingualStringUsingWithTemplate",
+  "name_ru": "Частично локализованный текст используется в функции СтрШаблон",
+  "name_en": "Partially localized text is used in the StrTemplate function",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "ERROR",
+   "LOCALIZE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractMultilingualStringDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NestedConstructorsInStructureDeclaration",
+  "name_ru": "Использование конструкторов с параметрами при объявлении структуры",
+  "name_en": "Nested constructors with parameters in structure declaration",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BADPRACTICE",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NestedFunctionInParameters",
+  "name_ru": "Инициализация параметров методов и конструкторов вызовом вложенных методов",
+  "name_en": "Initialization of method and constructor parameters by calling nested methods",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BRAINOVERLOAD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "allowOneliner",
+    "default": "true"
+   },
+   {
+    "name": "allowedMethodNames",
+    "default": "НСтр,NStr,ПредопределенноеЗначение,PredefinedValue"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NestedStatements",
+  "name_ru": "Управляющие конструкции не должны быть вложены слишком глубоко",
+  "name_en": "Control flow statements should not be nested too deep",
+  "type": "CODE_SMELL",
+  "severity": "CRITICAL",
+  "tags": [
+   "BADPRACTICE",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractListenerDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxAllowedLevel",
+    "default": "4"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NestedTernaryOperator",
+  "name_ru": "Вложенный тернарный оператор",
+  "name_en": "Nested ternary operator",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NonExportMethodsInApiRegion",
+  "name_ru": "Неэкспортные методы в областях ПрограммныйИнтерфейс и СлужебныйПрограммныйИнтерфейс",
+  "name_en": "Non export methods in API regions",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "skipAnnotatedMethods",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NonStandardRegion",
+  "name_ru": "Нестандартные разделы модуля",
+  "name_en": "Non-standard region of module",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "NumberOfOptionalParams",
+  "name_ru": "Ограничение на количество не обязательных параметров метода",
+  "name_en": "Limit number of optional parameters in method",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxOptionalParamsCount",
+    "default": "3"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NumberOfParams",
+  "name_ru": "Ограничение на количество параметров метода",
+  "name_en": "Number of parameters in method",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxParamsCount",
+    "default": "7"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "NumberOfValuesInStructureConstructor",
+  "name_ru": "Ограничение на количество значений свойств, передаваемых в конструктор структуры",
+  "name_en": "Limit on the number of property values passed to the structure constructor",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxValuesCount",
+    "default": "3"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "OSUsersMethod",
+  "name_ru": "Использование метода ПользователиОС",
+  "name_en": "Using method OSUsers",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "CRITICAL",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "OneStatementPerLine",
+  "name_ru": "Одно выражение в одной строке",
+  "name_en": "One statement per line",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "DESIGN"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "OrderOfParams",
+  "name_ru": "Порядок параметров метода",
+  "name_en": "Order of Parameters in method",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "DESIGN"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "OrdinaryAppSupport",
+  "name_ru": "Поддержка обычного приложения",
+  "name_en": "Ordinary application support",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[SessionModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "PairingBrokenTransaction",
+  "name_ru": "Нарушение парности использования методов \"НачатьТранзакцию()\" и \"ЗафиксироватьТранзакцию()\" / \"ОтменитьТранзакцию()\"",
+  "name_en": "Violation of pairing using methods \"BeginTransaction()\" & \"CommitTransaction()\" / \"RollbackTransaction()\"",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ParseError",
+  "name_ru": "Ошибка разбора исходного кода",
+  "name_en": "Source code parse error",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractListenerDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "PrivilegedModuleMethodCall",
+  "name_ru": "Обращение к методам привилегированных модулей",
+  "name_en": "Accessing privileged module methods",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "60",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "validateNestedCalls",
+    "default": "true"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ProcedureReturnsValue",
+  "name_ru": "Процедура не должна возвращать значение",
+  "name_en": "Procedure should not return Value",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ProtectedModule",
+  "name_ru": "Защищенные модули",
+  "name_en": "Protected modules",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[SessionModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "PublicMethodsDescription",
+  "name_ru": "Все методы программного интерфейса должны иметь описание",
+  "name_en": "All public methods must have a description",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "BRAINOVERLOAD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "checkAllRegion",
+    "default": "false"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "QueryNestedFieldsByDot",
+  "name_ru": "Разыменование ссылочных полей запроса через точку",
+  "name_en": "Getting objects nested fields data by dot in database query text",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSDBLListenerDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "QueryParseError",
+  "name_ru": "Ошибка разбора текста запроса",
+  "name_en": "Query text parsing error",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "QueryToMissingMetadata",
+  "name_ru": "Обращение к несуществующим метаданным в запросе",
+  "name_en": "Using non-existent metadata in the query",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "SUSPICIOUS",
+   "SQL"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "RedundantAccessToObject",
+  "name_ru": "Избыточное обращение к объекту",
+  "name_en": "Redundant access to an object",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "CLUMSY"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule,ObjectModule,ManagerModule,FormModule,RecordSetModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "checkObjectModule",
+    "default": "true"
+   },
+   {
+    "name": "checkFormModule",
+    "default": "true"
+   },
+   {
+    "name": "checkRecordSetModule",
+    "default": "true"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "RefOveruse",
+  "name_ru": "Избыточное использование \"Ссылка\" в запросе",
+  "name_en": "Overuse \"Reference\" in a query",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ReservedParameterNames",
+  "name_ru": "Зарезервированные имена параметров",
+  "name_en": "Reserved parameter names",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "reservedWords",
+    "default": null
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "RewriteMethodParameter",
+  "name_ru": "Перезапись параметров метода",
+  "name_en": "Rewrite method parameter",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "SameMetadataObjectAndChildNames",
+  "name_ru": "Совпадает имя объекта метаданного и его дочернего",
+  "name_en": "Same metadata object and child name",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "DESIGN"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[ManagerModule,ObjectModule,SessionModule]",
+  "base": "AbstractMetadataDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ScheduledJobHandler",
+  "name_ru": "Обработчик регламентного задания",
+  "name_en": "Scheduled job handler",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractMetadataDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "SelectTopWithoutOrderBy",
+  "name_ru": "Использование 'ВЫБРАТЬ ПЕРВЫЕ' без 'УПОРЯДОЧИТЬ ПО'",
+  "name_en": "Using 'SELECT TOP' without 'ORDER BY'",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "skipSelectTopOne",
+    "default": "true"
+   }
+  ],
+  "level": "3 запросы"
+ },
+ {
+  "key": "SelfAssign",
+  "name_ru": "Присвоение переменной самой себе",
+  "name_en": "Variable is assigned to itself",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "SelfInsertion",
+  "name_ru": "Вставка коллекции в саму себя",
+  "name_en": "Insert a collection into itself",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "UNPREDICTABLE",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "SemicolonPresence",
+  "name_ru": "Выражение должно заканчиваться символом \";\"",
+  "name_en": "Statement should end with semicolon symbol \";\"",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ServerCallsInFormEvents",
+  "name_ru": "Серверные вызовы в событиях форм",
+  "name_en": "Server calls in form events",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "DESIGN"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[FormModule]",
+  "base": "AbstractListenerDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "ServerSideExportFormMethod",
+  "name_ru": "Серверный экспортный метод формы",
+  "name_en": "Server-side export form method",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR",
+   "UNPREDICTABLE",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[FormModule]",
+  "base": "AbstractSymbolTreeDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "SetPermissionsForNewObjects",
+  "name_ru": "Флажок «Устанавливать права для новых объектов» должен быть установлен только у роли ПолныеПрава",
+  "name_en": "The check box «Set permissions for new objects» should only be selected for the FullAccess role",
+  "type": "VULNERABILITY",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "DESIGN"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[ManagedApplicationModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "namesFullAccessRole",
+    "default": "FullAccess,ПолныеПрава"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "SetPrivilegedMode",
+  "name_ru": "Использование привилегированного режима",
+  "name_en": "Using privileged mode",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "SeveralCompilerDirectives",
+  "name_ru": "Ошибочное указание нескольких директив компиляции",
+  "name_en": "Erroneous indication of several compilation directives",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "UNPREDICTABLE",
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "SpaceAtStartComment",
+  "name_ru": "Пробел в начале комментария",
+  "name_en": "Space at the beginning of the comment",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "commentsAnnotation",
+    "default": null
+   },
+   {
+    "name": "useStrictValidation",
+    "default": "true"
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "StyleElementConstructors",
+  "name_ru": "Конструктор элемента стиля",
+  "name_en": "Style element constructor",
+  "type": "ERROR",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "TempFilesDir",
+  "name_ru": "Вызов функции КаталогВременныхФайлов()",
+  "name_en": "TempFilesDir() method call",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "TernaryOperatorUsage",
+  "name_ru": "Использование тернарного оператора",
+  "name_en": "Ternary operator usage",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "3",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "ThisObjectAssign",
+  "name_ru": "Присвоение значения свойству ЭтотОбъект",
+  "name_en": "ThisObject assign",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[CommonModule,FormModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "TimeoutsInExternalResources",
+  "name_ru": "Таймауты при работе с внешними ресурсами",
+  "name_en": "Timeouts working with external resources",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "UNPREDICTABLE",
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "analyzeInternetMailProfileZeroTimeout",
+    "default": "true"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "TooManyReturns",
+  "name_ru": "Метод не должен содержать много возвратов",
+  "name_en": "Methods should not have too many return statements",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "20",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "maxReturnsCount",
+    "default": "3"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "TransferringParametersBetweenClientAndServer",
+  "name_ru": "Передача параметров между клиентом и сервером",
+  "name_en": "Transferring parameters between the client and the server",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BADPRACTICE",
+   "PERFORMANCE",
+   "STANDARD"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "cachedValueNames",
+    "default": ""
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "TryNumber",
+  "name_ru": "Приведение к числу в попытке",
+  "name_en": "Cast to number of try catch block",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "Typo",
+  "name_ru": "Опечатка",
+  "name_en": "Typo",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "minWordLength",
+    "default": "3"
+   },
+   {
+    "name": "userWordsToIgnore",
+    "default": null
+   },
+   {
+    "name": "caseInsensitive",
+    "default": null
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "UnaryPlusInConcatenation",
+  "name_ru": "Унарный плюс в конкатенации строк",
+  "name_en": "Unary Plus sign in string concatenation",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "SUSPICIOUS",
+   "BRAINOVERLOAD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UnavailableMemberCall",
+  "name_ru": "Использование метода/свойства, недоступного в целевой версии платформы",
+  "name_en": "Use of a method/property unavailable in the target platform version",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "UnionAll",
+  "name_ru": "Использование ключевого слова \"ОБЪЕДИНИТЬ\" в запросах",
+  "name_en": "Using keyword \"UNION\" in queries",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "SQL",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "UnknownMember",
+  "name_ru": "Обращение к неизвестному методу или свойству",
+  "name_en": "Reference to an unknown method or property",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "false",
+  "scope": "ALL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UnknownPreprocessorSymbol",
+  "name_ru": "Неизвестный символ препроцессора",
+  "name_en": "Unknown preprocessor symbol",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "ERROR"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UnreachableCode",
+  "name_ru": "Недостижимый код",
+  "name_en": "Unreachable Code",
+  "type": "ERROR",
+  "severity": "MINOR",
+  "tags": [
+   "DESIGN",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UnsafeFindByCode",
+  "name_ru": "Небезопасное использование метода НайтиПоКоду()",
+  "name_en": "Unsafe FindByCode() method usage",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "DESIGN",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "UnsafeSafeModeMethodCall",
+  "name_ru": "Небезопасное использование функции БезопасныйРежим()",
+  "name_en": "Unsafe SafeMode method call",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "DEPRECATED",
+   "ERROR"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UnusedLocalMethod",
+  "name_ru": "Неиспользуемый локальный метод",
+  "name_en": "Unused local method",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "SUSPICIOUS",
+   "UNUSED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "attachableMethodPrefixes",
+    "default": "подключаемый_,attachable_"
+   },
+   {
+    "name": "checkObjectModule",
+    "default": "false"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "UnusedLocalVariable",
+  "name_ru": "Неиспользуемая локальная переменная",
+  "name_en": "Unused local variable",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "BRAINOVERLOAD",
+   "BADPRACTICE",
+   "UNUSED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": "[CommandModule,CommonModule,ManagerModule,ValueManagerModule,SessionModule,UNKNOWN]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "UnusedParameters",
+  "name_ru": "Неиспользуемый параметр",
+  "name_en": "Unused parameter",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "DESIGN",
+   "UNUSED"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "OS",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsageWriteLogEvent",
+  "name_ru": "Неверное использование метода \"ЗаписьЖурналаРегистрации\"",
+  "name_en": "Incorrect use of the method \"WriteLogEvent\"",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UseLessForEach",
+  "name_ru": "Бесполезный перебор коллекции",
+  "name_en": "Useless collection iteration",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "CLUMSY"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UseSystemInformation",
+  "name_ru": "Использование системной информации",
+  "name_en": "Use of system information",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "CRITICAL",
+  "tags": [
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "false",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UselessTernaryOperator",
+  "name_ru": "Бесполезный тернарный оператор",
+  "name_en": "Useless ternary operator",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingCancelParameter",
+  "name_ru": "Работа с параметром \"Отказ\"",
+  "name_en": "Using parameter \"Cancel\"",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingExternalCodeTools",
+  "name_ru": "Использование возможностей выполнения внешнего кода",
+  "name_en": "Using external code tools",
+  "type": "SECURITY_HOTSPOT",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "DESIGN"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingFindElementByString",
+  "name_ru": "Использование методов \"НайтиПоНаименованию\", \"НайтиПоКоду\" и \"НайтиПоНомеру\"",
+  "name_en": "Using FindByName, FindByCode and FindByNumber",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "2",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingGoto",
+  "name_ru": "Оператор \"Перейти\" не должен использоваться",
+  "name_en": "\"goto\" statement should not be used",
+  "type": "CODE_SMELL",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "BADPRACTICE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingHardcodeNetworkAddress",
+  "name_ru": "Хранение ip-адресов в коде",
+  "name_en": "Using hardcode ip addresses in code",
+  "type": "VULNERABILITY",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "searchWordsExclusion",
+    "default": "Верси|Version|ЗапуститьПриложение|RunApp|Пространств|Namespace|Драйвер|Driver"
+   },
+   {
+    "name": "searchPopularVersionExclusion",
+    "default": null
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingHardcodePath",
+  "name_ru": "Хранение путей к файлам в коде",
+  "name_en": "Using hardcode file paths in code",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "searchWordsStdPathsUnix",
+    "default": "bin|boot|dev|etc|home|lib|lost\\\\+found|misc|mnt|media|opt|proc|root|run|sbin|tmp|usr|var"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingHardcodeSecretInformation",
+  "name_ru": "Хранение конфиденциальной информации в коде",
+  "name_en": "Storing confidential information in code",
+  "type": "VULNERABILITY",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "searchWords",
+    "default": "Пароль|Password"
+   }
+  ],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingLikeInQuery",
+  "name_ru": "Использование 'ПОДОБНО' в запросе",
+  "name_en": "Using 'LIKE' in query",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "false",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "UsingModalWindows",
+  "name_ru": "Использование модальных окон",
+  "name_en": "Using modal windows",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [
+   {
+    "name": "forceModalityMode",
+    "default": "false"
+   }
+  ],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "UsingObjectNotAvailableUnix",
+  "name_ru": "Использование объектов недоступных в Unix системах",
+  "name_en": "Using unavailable in Unix objects",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD",
+   "LOCKINOS"
+  ],
+  "minutesToFix": "30",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "UsingServiceTag",
+  "name_ru": "Использование служебных тегов",
+  "name_en": "Using service tags",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "BADPRACTICE"
+  ],
+  "minutesToFix": null,
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [
+   {
+    "name": "serviceTags",
+    "default": null
+   }
+  ],
+  "level": "1 текст/токены"
+ },
+ {
+  "key": "UsingSynchronousCalls",
+  "name_ru": "Использование синхронных вызовов",
+  "name_en": "Using synchronous calls",
+  "type": "CODE_SMELL",
+  "severity": "MAJOR",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "15",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "UsingThisForm",
+  "name_ru": "Использование устаревшего свойства \"ЭтаФорма\"",
+  "name_en": "Using deprecated property \"ThisForm\"",
+  "type": "CODE_SMELL",
+  "severity": "MINOR",
+  "tags": [
+   "STANDARD",
+   "DEPRECATED"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[FormModule]",
+  "base": "AbstractVisitorDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "VirtualTableCallWithoutParameters",
+  "name_ru": "Обращение к виртуальной таблице без параметров",
+  "name_en": "Virtual table call without parameters",
+  "type": "ERROR",
+  "severity": "MAJOR",
+  "tags": [
+   "SQL",
+   "STANDARD",
+   "PERFORMANCE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractSDBLVisitorDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "3 запросы"
+ },
+ {
+  "key": "WrongDataPathForFormElements",
+  "name_ru": "У полей формы не указан путь к данным",
+  "name_en": "Form fields do not have a data path",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "UNPREDICTABLE"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[FormModule,ManagedApplicationModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "WrongHttpServiceHandler",
+  "name_ru": "Неверно задан обработчик метода http-сервиса",
+  "name_en": "Missing handler for http service",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "SUSPICIOUS",
+   "ERROR"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[HTTPServiceModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "WrongUseFunctionProceedWithCall",
+  "name_ru": "Некорректное использование функции ПродолжитьВызов()",
+  "name_en": "Wrong use of ProceedWithCall function",
+  "type": "ERROR",
+  "severity": "BLOCKER",
+  "tags": [
+   "ERROR",
+   "SUSPICIOUS"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "WrongUseOfRollbackTransactionMethod",
+  "name_ru": "Некорректное использование метода ОтменитьТранзакцию()",
+  "name_en": "Not recommended using of RollbackTransaction method",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "1",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": null,
+  "base": "AbstractFindMethodDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "2 синтаксическое дерево"
+ },
+ {
+  "key": "WrongWebServiceHandler",
+  "name_ru": "Неверно задан обработчик операции web-сервиса",
+  "name_en": "Wrong handler for web service",
+  "type": "ERROR",
+  "severity": "CRITICAL",
+  "tags": [
+   "SUSPICIOUS",
+   "ERROR"
+  ],
+  "minutesToFix": "10",
+  "activatedByDefault": "true",
+  "scope": "BSL",
+  "modules": "[WEBServiceModule]",
+  "base": "AbstractDiagnostic",
+  "usesMetadata": true,
+  "params": [],
+  "level": "4 метаданные"
+ },
+ {
+  "key": "YoLetterUsage",
+  "name_ru": "Использование буквы \"ё\" в текстах модулей",
+  "name_en": "Using Russian character \"yo\" (\"ё\") in code",
+  "type": "CODE_SMELL",
+  "severity": "INFO",
+  "tags": [
+   "STANDARD"
+  ],
+  "minutesToFix": "5",
+  "activatedByDefault": "true",
+  "scope": null,
+  "modules": null,
+  "base": "AbstractDiagnostic",
+  "usesMetadata": false,
+  "params": [],
+  "level": "1 текст/токены"
+ }
+]

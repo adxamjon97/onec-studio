@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>1C_Studio — устройство (этап 2)</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#94a3b8; --text:#111827; --muted:#4b5563;
+          --core:#fb7185; --core-bg:#fff1f2; --old:#64748b; --app:#2563eb; --app-bg:#eff6ff; --later:#a855f7; }
+  body { margin:0; padding:24px 28px; background:var(--bg); color:var(--text); font:14px/1.45 Inter, system-ui, sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { margin:0 0 18px; color:var(--muted); }
+  svg { width:100%; max-width:1300px; height:auto; display:block; }
+  .card { fill:var(--card); stroke:var(--line); stroke-width:1.3; }
+  .m { fill:var(--muted); font-size:12px; }
+  .b { font-weight:700; }
+  .arr { stroke:var(--line); stroke-width:1.6; fill:none; }
+  table { border-collapse:collapse; margin-top:18px; max-width:1300px; background:#fff; }
+  td, th { border:1px solid #e5e7eb; padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; }
+  p.foot { color:var(--muted); font-size:12px; margin-top:14px; }
+</style>
+</head>
+<body>
+<h1>1C_Studio — одна программа вместо четырёх</h1>
+<p class="sub">0.2.0 (11.12.2026): окно 1C_Studio на egui + ui-kit (этап 2) над общим ядром и командной строкой (этап 1, 0.1.0). Код четырёх прежних программ объединён в одну.</p>
+<svg viewBox="0 0 1300 744" xmlns="http://www.w3.org/2000/svg" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>
+  <!-- old apps -->
+  <text x="20" y="24" class="b" fill="#64748b">Было (работают до замены)</text>
+  <g>
+    <rect x="20" y="36" width="290" height="54" rx="9" class="card" stroke-dasharray="4 3"/><text x="165" y="58" text-anchor="middle" class="b">1C_Launcher 0.2.0 (Qt)</text><text x="165" y="77" text-anchor="middle" class="m">базы, запуск, MCP</text>
+    <rect x="340" y="36" width="290" height="54" rx="9" class="card" stroke-dasharray="4 3"/><text x="485" y="58" text-anchor="middle" class="b">1C_Loader 0.2.1 (Qt)</text><text x="485" y="77" text-anchor="middle" class="m">releases.1c.ru, шаблоны, рабочие области</text>
+    <rect x="660" y="36" width="290" height="54" rx="9" class="card" stroke-dasharray="4 3"/><text x="805" y="58" text-anchor="middle" class="b">1C_Converter 0.5.0 (Qt) / edtconv</text><text x="805" y="77" text-anchor="middle" class="m">cf/cfe/epf ↔ XML ↔ EDT, проверка BSL</text>
+    <rect x="980" y="36" width="300" height="54" rx="9" class="card" stroke-dasharray="4 3"/><text x="1130" y="58" text-anchor="middle" class="b">1C_Reader 0.8.1 (egui)</text><text x="1130" y="77" text-anchor="middle" class="m">.1CD без 1С, только чтение</text>
+  </g>
+  <path class="arr" d="M650 98 V128" marker-end="url(#a)"/>
+  <text x="662" y="118" class="m">копия кода + слияние дублей</text>
+  <!-- window -->
+  <rect x="20" y="134" width="1260" height="92" rx="12" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="40" y="158" class="b" fill="#0e7490">apps/onec-studio → 1C_Studio (окно egui + ui-kit; языки ru/en/uz — i18n/strings.tsv; меню сворачивается; «1C_Studio &lt;команда&gt;» = CLI)</text>
+  <g font-size="12">
+    <rect x="40" y="170" width="190" height="44" rx="8" class="card"/><text x="135" y="188" text-anchor="middle" class="b">Базы</text><text x="135" y="204" text-anchor="middle" class="m">запуск, тонкий клиент, EDT</text>
+    <rect x="245" y="170" width="190" height="44" rx="8" class="card"/><text x="340" y="188" text-anchor="middle" class="b">Загрузка</text><text x="340" y="204" text-anchor="middle" class="m">каталог деревом, загрузка</text>
+    <rect x="450" y="170" width="200" height="44" rx="8" class="card"/><text x="550" y="188" text-anchor="middle" class="b">Конвертация</text><text x="550" y="204" text-anchor="middle" class="m">карточки «из чего → во что»</text>
+    <rect x="665" y="170" width="190" height="44" rx="8" class="card"/><text x="760" y="188" text-anchor="middle" class="b">Проверка кода</text><text x="760" y="204" text-anchor="middle" class="m">«1C_Studio check» → отчёт</text>
+    <rect x="870" y="170" width="190" height="44" rx="8" class="card"/><text x="965" y="188" text-anchor="middle" class="b">Чтение базы</text><text x="965" y="204" text-anchor="middle" class="m">.1CD, cf/epf, XML, EDT</text>
+    <rect x="1075" y="170" width="185" height="44" rx="8" class="card"/><text x="1167" y="188" text-anchor="middle" class="b">Руководство · Настройки</text><text x="1167" y="204" text-anchor="middle" class="m">всё в одном месте</text>
+  </g>
+  <g transform="translate(0,104)">
+  <!-- app -->
+  <rect x="20" y="134" width="1260" height="84" rx="12" fill="var(--app-bg)" stroke="var(--app)" stroke-width="2"/>
+  <text x="40" y="158" class="b" fill="#2563eb">apps/onec-studio-cli → 1C_Studio_cli (один файл)  ·  edtconv (тот же конвертер, старое имя)</text>
+  <g font-size="12.5">
+    <rect x="40" y="170" width="190" height="36" rx="8" class="card"/><text x="135" y="193" text-anchor="middle"><tspan class="b">base</tspan> — бывш. Launcher CLI</text>
+    <rect x="245" y="170" width="190" height="36" rx="8" class="card"/><text x="340" y="193" text-anchor="middle"><tspan class="b">release</tspan> — бывш. Loader CLI</text>
+    <rect x="450" y="170" width="200" height="36" rx="8" class="card"/><text x="550" y="193" text-anchor="middle"><tspan class="b">convert</tspan> — edtconv, те же арг.</text>
+    <rect x="665" y="170" width="190" height="36" rx="8" class="card"/><text x="760" y="193" text-anchor="middle"><tspan class="b">check</tspan> — BSL без Java</text>
+    <rect x="870" y="170" width="190" height="36" rx="8" class="card"/><text x="965" y="193" text-anchor="middle"><tspan class="b">read</tspan> — бывш. Reader CLI</text>
+    <rect x="1075" y="170" width="185" height="36" rx="8" class="card"/><text x="1167" y="193" text-anchor="middle"><tspan class="b">mcp</tspan> — для ИИ-агентов</text>
+  </g>
+  <!-- arrows down -->
+  <g class="arr"><path d="M135 218 V258" marker-end="url(#a)"/><path d="M340 218 V258" marker-end="url(#a)"/><path d="M550 218 V258" marker-end="url(#a)"/><path d="M760 218 V258" marker-end="url(#a)"/><path d="M965 218 V258" marker-end="url(#a)"/><path d="M1167 218 V258" marker-end="url(#a)"/></g>
+  <!-- crates row -->
+  <g>
+    <rect x="20" y="262" width="240" height="70" rx="9" class="card"/><text x="140" y="284" text-anchor="middle" class="b">onec-runner</text><text x="140" y="302" text-anchor="middle" class="m">программы 1С (ibcmd, 1cedtcli…),</text><text x="140" y="318" text-anchor="middle" class="m">запуск и вывод</text>
+    <rect x="275" y="262" width="240" height="70" rx="9" class="card"/><text x="395" y="284" text-anchor="middle" class="b">onec-releases (+ mock)</text><text x="395" y="302" text-anchor="middle" class="m">вход, каталог, загрузки, библиотеки,</text><text x="395" y="318" text-anchor="middle" class="m">установка .efd, пароль в хранилище ОС</text>
+    <rect x="530" y="262" width="250" height="70" rx="9" class="card"/><text x="655" y="284" text-anchor="middle" class="b">onec-convert · bsl-check · xml-macro</text><text x="655" y="302" text-anchor="middle" class="m">конвертер без 1С и EDT,</text><text x="655" y="318" text-anchor="middle" class="m">правила BSL LS + строгие типы (EDT)</text>
+    <rect x="795" y="262" width="230" height="70" rx="9" class="card"/><text x="910" y="284" text-anchor="middle" class="b">onec-1cd</text><text x="910" y="302" text-anchor="middle" class="m">.1CD 8.2.14 / 8.3.8: таблицы, .cf,</text><text x="910" y="318" text-anchor="middle" class="m">проверка, выгрузка — без записи</text>
+    <rect x="1040" y="262" width="240" height="70" rx="9" class="card"/><text x="1160" y="284" text-anchor="middle" class="b">onec-mcp · onec-check</text><text x="1160" y="302" text-anchor="middle" class="m">15 инструментов MCP, выгрузка,</text><text x="1160" y="318" text-anchor="middle" class="m">BSL Language Server (Java)</text>
+  </g>
+  <g class="arr"><path d="M140 332 V388" marker-end="url(#a)"/><path d="M395 332 V388" marker-end="url(#a)"/><path d="M1160 332 V388" marker-end="url(#a)"/></g>
+  <!-- core -->
+  <rect x="20" y="392" width="1260" height="150" rx="14" fill="var(--core-bg)" stroke="var(--core)" stroke-width="2"/>
+  <text x="40" y="418" class="b" fill="#e11d48" font-size="15">onec-core — одно место для баз и платформ (было 2–3 копии)</text>
+  <g font-size="12.5">
+    <rect x="40" y="430" width="240" height="96" rx="9" class="card"/><text x="160" y="452" text-anchor="middle" class="b">ibases.v8i</text><text x="160" y="472" text-anchor="middle" class="m">один разборщик (UTF-16, "", регистр)</text><text x="160" y="489" text-anchor="middle" class="m">создать · изменить · добавить · убрать</text><text x="160" y="506" text-anchor="middle" class="m">.bak + атомарно; пароль не читается</text>
+    <rect x="290" y="430" width="200" height="96" rx="9" class="card"/><text x="390" y="452" text-anchor="middle" class="b">платформы</text><text x="390" y="472" text-anchor="middle" class="m">любая программа 1С = папка</text><text x="390" y="489" text-anchor="middle" class="m">версии, ibcmd, клиент</text><text x="390" y="506" text-anchor="middle" class="m">выбор по маске базы</text>
+    <rect x="500" y="430" width="200" height="96" rx="9" class="card"/><text x="600" y="452" text-anchor="middle" class="b">1C:EDT и рабочие области</text><text x="600" y="472" text-anchor="middle" class="m">EDT Start + компоненты</text><text x="600" y="489" text-anchor="middle" class="m">RECENT_WORKSPACES,</text><text x="600" y="506" text-anchor="middle" class="m">добавленные / скрытые</text>
+    <rect x="710" y="430" width="180" height="96" rx="9" class="card"/><text x="800" y="452" text-anchor="middle" class="b">папки 1С</text><text x="800" y="472" text-anchor="middle" class="m">1cestart.cfg, tmplts,</text><text x="800" y="489" text-anchor="middle" class="m">настройки и кэш,</text><text x="800" y="506" text-anchor="middle" class="m">версии 8.3.25.1394</text>
+    <rect x="900" y="430" width="200" height="96" rx="9" class="card"/><text x="1000" y="452" text-anchor="middle" class="b">запуск</text><text x="1000" y="472" text-anchor="middle" class="m">1cv8 / 1cv8c, /N, режим окна,</text><text x="1000" y="489" text-anchor="middle" class="m">Такси-киоск,</text><text x="1000" y="506" text-anchor="middle" class="m">EGL NVIDIA</text>
+    <rect x="1110" y="430" width="150" height="96" rx="9" class="card"/><text x="1185" y="452" text-anchor="middle" class="b">сведения</text><text x="1185" y="472" text-anchor="middle" class="m">файловая база,</text><text x="1185" y="489" text-anchor="middle" class="m">выгрузка конфигурации,</text><text x="1185" y="506" text-anchor="middle" class="m">расширения (ibcmd)</text>
+  </g>
+  </g>
+  <g transform="translate(0,104)">
+  <!-- later -->
+  <rect x="20" y="562" width="1260" height="62" rx="12" fill="#faf5ff" stroke="var(--later)" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="40" y="586" class="b" fill="#9333ea">Дальше</text>
+  <text x="40" y="606" class="m">этап 3 — один MCP, одна папка настроек и данных, одна проверка BSL (bsl-check вместо onec-check), замена старых программ у пользователя</text>
+  <text x="40" y="620" class="m">сделано в 0.2.0: окно (этап 2), base convert через onec-convert для готовых направлений (ST-4), сборка Linux + Windows (scripts/release.sh)</text>
+  </g>
+</svg>
+
+<table>
+  <tr><th>Тесты (cargo test --workspace)</th><th>Прошло</th></tr>
+  <tr><td>onec-core / onec-releases / onec-runner / onec-mcp / onec-check</td><td>25 / 44 / 10 / 15 / 5</td></tr>
+  <tr><td>onec-convert / bsl-check / onec-1cd / onec-studio-cli / onec-studio (окно, логика без окна)</td><td>39 / 26 / 31 / 19 / 17</td></tr>
+  <tr><td>Всего</td><td>308 прошли (0.4.1), 0 упали, 9 пропущены (нужна 1С; нет фикстуры в git Converter; примеры в документации)</td></tr>
+</table>
+<p class="foot">Обновлено 12.12.2026. Источник правды — README.md. Схема обновляется при каждом изменении состава крейтов.</p>
+</body>
+</html>

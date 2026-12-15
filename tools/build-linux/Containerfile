@@ -1,0 +1,6 @@
+# Сборка Linux-файлов 1C_Studio на старой glibc (Debian 11, glibc 2.31): тогда они запускаются на Ubuntu 20.04+,
+# Debian 11+, RHEL/Alma 9 и новее. Сборка на новой glibc (rust:1-slim = Debian 13, 2.41) требовала GLIBC_2.39 —
+# на Ubuntu 22.04 и Debian 12 программа не запускалась.
+FROM public.ecr.aws/docker/library/rust:1-slim-bullseye
+RUN apt-get update && apt-get install -y --no-install-recommends binutils ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /src

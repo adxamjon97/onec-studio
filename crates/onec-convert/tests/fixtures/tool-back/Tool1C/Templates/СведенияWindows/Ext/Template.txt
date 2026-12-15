@@ -1,0 +1,19 @@
+﻿# Сведения о сервере Windows: ОС, CPU, RAM, IP, GPU, диски (только чтение)
+$os = Get-CimInstance Win32_OperatingSystem
+"ОС: $($os.Caption) $($os.Version) ($($os.OSArchitecture))"
+"Компьютер: $env:COMPUTERNAME"
+"Пользователь ОС: $env:USERDOMAIN\$env:USERNAME"
+$up = (Get-Date) - $os.LastBootUpTime
+"Работает: {0} дн. {1} ч {2} мин" -f $up.Days, $up.Hours, $up.Minutes
+foreach ($c in Get-CimInstance Win32_Processor) {
+  "CPU: $($c.Name.Trim()), ядер $($c.NumberOfCores), потоков $($c.NumberOfLogicalProcessors), загрузка $($c.LoadPercentage)%"
+}
+"RAM: всего {0:N1} ГБ, свободно {1:N1} ГБ" -f ($os.TotalVisibleMemorySize / 1MB), ($os.FreePhysicalMemory / 1MB)
+$ips = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' | ForEach-Object { $_.IPAddress }
+"IP: " + (($ips | Where-Object { $_ -notmatch ':' }) -join ' ')
+"GPU:"
+Get-CimInstance Win32_VideoController | ForEach-Object { "  $($_.Name)" }
+"Диски:"
+Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
+  "  {0} занято {1:N1} из {2:N1} ГБ, свободно {3:N1} ГБ ({4})" -f $_.DeviceID, (($_.Size - $_.FreeSpace) / 1GB), ($_.Size / 1GB), ($_.FreeSpace / 1GB), $_.FileSystem
+}

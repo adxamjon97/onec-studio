@@ -1,0 +1,16 @@
+[package]
+name = "onec-1cd"
+description = "Read-only reader of 1C:Enterprise 8 file databases (.1CD), formats 8.2.14 and 8.3.8"
+version = "0.8.1"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+flate2 = "1"
+regex = "1"
+rust_xlsxwriter = { version = "0.105", default-features = false, features = ["constant_memory"] }
+base64 = "0.22"
+
+[dev-dependencies]
+tempfile = "3"

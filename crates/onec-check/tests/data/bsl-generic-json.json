@@ -1,0 +1,39 @@
+{
+  "issues" : [ {
+    "engineId" : "bsl-language-server",
+    "ruleId" : "CognitiveComplexity",
+    "severity" : "CRITICAL",
+    "type" : "CODE_SMELL",
+    "primaryLocation" : {
+      "message" : "Отрефакторьте метод для уменьшения когнитивной сложности (32 > 15)",
+      "filePath" : "Documents/Заказ/Ext/ObjectModule.bsl",
+      "textRange" : { "startLine" : 3, "endLine" : 3, "startColumn" : 10, "endColumn" : 24 }
+    },
+    "effortMinutes" : 15,
+    "secondaryLocations" : [ ]
+  }, {
+    "engineId" : "bsl-language-server",
+    "ruleId" : "ParseError",
+    "severity" : "BLOCKER",
+    "type" : "BUG",
+    "primaryLocation" : {
+      "message" : "Ошибка разбора исходного кода",
+      "filePath" : "CommonModules/Общий/Ext/Module.bsl",
+      "textRange" : { "startLine" : 7, "endLine" : 7, "startColumn" : 0, "endColumn" : 5 }
+    },
+    "effortMinutes" : 5,
+    "secondaryLocations" : [ ]
+  }, {
+    "engineId" : "bsl-language-server",
+    "ruleId" : "UsingServiceTag",
+    "severity" : "INFO",
+    "type" : "CODE_SMELL",
+    "primaryLocation" : {
+      "message" : "Удалите служебный тег \"TODO\"",
+      "filePath" : "Documents/Заказ/Ext/ObjectModule.bsl",
+      "textRange" : { "startLine" : 1, "endLine" : 1, "startColumn" : 0, "endColumn" : 4 }
+    },
+    "effortMinutes" : 0,
+    "secondaryLocations" : [ ]
+  } ]
+}

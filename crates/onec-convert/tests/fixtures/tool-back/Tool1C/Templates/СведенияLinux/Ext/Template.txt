@@ -1,0 +1,31 @@
+﻿# Сведения о сервере Linux: ОС, CPU, RAM, IP, GPU, диски (только чтение)
+OSNAME=$( (. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME") )
+echo "ОС: ${OSNAME:-неизвестно}"
+echo "Ядро: $(uname -srm)"
+echo "Компьютер: $(hostname)"
+echo "Пользователь ОС: $(id -un)"
+echo "Работает: $(uptime -p 2>/dev/null | sed 's/^up //')"
+echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ *//'), потоков $(nproc)"
+echo "Нагрузка (1/5/15 мин): $(cut -d' ' -f1-3 /proc/loadavg)"
+free -h | awk '/^Mem/ {print "RAM: всего " $2 ", занято " $3 ", доступно " $7}'
+free -h | awk '/^Swap/ {print "Swap: всего " $2 ", занято " $3}'
+IPS=$(hostname -I 2>/dev/null)
+[ -z "$IPS" ] && IPS=$(ip -o -4 addr show 2>/dev/null | awk '$2 != "lo" {print $4}' | tr '\n' ' ')
+echo "IP: ${IPS:-нет данных}"
+GPU=$(lspci 2>/dev/null | grep -iE 'vga|3d controller|display' | cut -d: -f3- | sed 's/^ */  /')
+if [ -z "$GPU" ] && command -v nvidia-smi >/dev/null 2>&1; then
+  GPU=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | sed 's/^/  /')
+fi
+if [ -z "$GPU" ]; then
+  for V in /sys/class/drm/card[0-9]/device/vendor; do
+    [ -f "$V" ] || continue
+    case "$(cat "$V")" in 0x10de) VN=NVIDIA ;; 0x1002) VN=AMD ;; 0x8086) VN=Intel ;; *) VN="vendor $(cat "$V")" ;; esac
+    GPU="$GPU  $VN, device $(cat "$(dirname "$V")/device") (lspci не установлен)
+"
+  done
+fi
+echo "GPU:"
+echo "${GPU:-  нет данных}" | sed '/^$/d'
+echo "Диски:"
+df -hP -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null \
+  | awk 'NR > 1 {printf "  %-14s %5s из %5s (%s) %s\n", $6, $3, $2, $5, $1}'

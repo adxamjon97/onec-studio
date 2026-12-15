@@ -1,0 +1,14 @@
+{
+  "key": "NoComObject",
+  "name": "COM-объекты запрещены",
+  "description": "COMОбъект работает только на Windows и в толстом клиенте; на Linux-сервере код упадёт. Используйте платформенные средства (ТабличныйДокумент, ЧтениеXML и т.п.).",
+  "level": "error",
+  "type": "VULNERABILITY",
+  "severity": "CRITICAL",
+  "message": "Не создавайте {type}: работает только на Windows",
+  "query": "(new_expression type: (identifier) @type (#match? @type \"^(?i)(comобъект|comobject)$\")) @hit",
+  "examples": {
+    "bad": ["Excel = Новый COMОбъект(\"Excel.Application\");", "X = New COMObject(\"Word.Application\");"],
+    "good": ["Документ = Новый ТабличныйДокумент;"]
+  }
+}

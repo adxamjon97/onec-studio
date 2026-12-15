@@ -1,0 +1,933 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=9">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Релизы</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="MobileOptimized" content="320"/>
+    <meta name="HandheldFriendly" content="true"/>
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/css/normalize.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/css/jquery-ui-1.10.3.custom.min.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/qtip2/jquery.qtip.min.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/css/style.css?v=33">
+    <link rel="stylesheet" type="text/css" media="print"
+          href="/resources/resources/css/print.css?v=33">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/css/responsive-custom.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/font-awesome-4.2.0/css/font-awesome.min.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/select2/css/select2.min.css">
+    <link rel="stylesheet" type="text/css"
+          href="/resources/resources/css/localization.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
+    <!--[if lt IE 9]>
+    <![endif]-->
+    <!--[if lt IE 9]>
+    <![endif]-->
+</head>
+<body>
+<table class="common-container">
+    <tbody>
+    <tr class="header-container">
+        <td>
+            <div class="navbar">
+<div class="header">
+    <!-- Settings toolbar contains location and language components and so on -->
+    <div class="settings-toolbar">
+<li id="countryDropdown" class="dropdown">
+    <a class="dropdown-toggle"
+       data-toggle="dropdown"
+       href="javascript:void(0);">
+        <div class="countryFlagImg"></div>
+        <span class="textValue"></span>
+        <b class="caret"></b>
+    </a>
+    <ul class="dropdown-menu localizationDropDownMenu">
+    </ul>
+</li>
+<li id="localeDropdown" class="dropdown">
+    <a class="dropdown-toggle"
+       data-toggle="dropdown"
+       href="javascript:void(0);">
+        <span class="textValue"></span>
+        <b class="caret"></b>
+    </a>
+    <ul class="dropdown-menu localizationDropDownMenu">
+    </ul>
+</li>
+        <span class="portal-name">
+                <a href="https://portal.1c.ru">
+                        Портал 1С:ИТС
+                </a>
+            </span>
+            <span class="exit-btn">
+                    <span class="exit-btn-icon"><img
+                            src="/resources/resources/img/exit-btn-icon.png"/></span>
+                    <a href=" /exit">
+                        Выход
+                    </a>
+                </span>
+            <span class="login">
+                    <span class="login-icon"><img
+                            src="/resources/resources/img/login-icon.png"/></span>
+                    <a href="https://login.1c.ru/user/profile"><nobr>Пользователь</nobr></a>
+                </span>
+    </div>
+    <!-- Service toolbar contains service name and menu toolbar-->
+    <div class="service-toolbar">
+        <div class="service-icon">
+            <span><img src="/resources/resources/img/releases-service-icon.png"/></span>
+        </div>
+        <div class="service-info">
+            <div class="service-name">
+                <span>
+                    <a href="https://portal.1c.ru/applications/4">
+                        1C:Обновление программ
+                    </a>
+                </span>
+            </div>
+            <div class="menu-toolbar">
+                <span class="menu-main-page">
+                    <img src="/resources/resources/img/main-icon.svg"/>
+                    <a href="/">
+                        Главная
+                    </a>
+                </span>
+                <span class="menu-news-page">
+                        <img src="/resources/resources/img/news-icon.svg"/>
+                        <a href="/news">
+                            Новости
+                        </a>
+                </span>
+                    <span class="menu-classifiers-page">
+                        <span style="vertical-align:middle"><i class="fa fa-th-list" aria-hidden="false"></i></span>
+                        <a href="/classifiers/total">
+                            Классификаторы
+                        </a>
+                    </span>
+                    <span class="menu-external-component-page">
+                        <img src="/resources/resources/img/external_components.svg"/>
+                        <a href="/external-components/total">
+                            Внешние компоненты
+                        </a>
+                    </span>
+                <span class="menu-patches-page">
+                        <img src="/resources/resources/img/search-icon.svg"/>
+                        <a href="/patches/search">
+                            Поиск исправлений
+                        </a>
+                </span>
+                <span class="menu-profile-page">
+                        <img src="/resources/resources/img/profile-icon.svg"/>
+                        <a href="https://portal.1c.ru/software">
+                            Личный кабинет
+                        </a>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+            </div>
+        </td>
+    </tr>
+    <tr class="body-container">
+        <td style="vertical-align: top">
+            <div class="body-content">
+<div class="projects-list-container">
+    <div>
+        <img src="/resources/resources/img/configuration-icon.png"/>
+                <a href="/total?hideUnavailablePrograms=false ">
+                    Показывать недоступные конфигурации
+                </a>
+        <div class="page-content-helper">
+            <img class="help-icon help-icon-right" src="/resources/resources/img/help-icon.png"/>
+            <div class="page-information-dialog page-information-dialog-free-position">
+                Примечание. В течение недели обновленная информация отображается жирным шрифтом красного цвета, например <span class="recentlyChanged">01.01.2015</span>
+            </div>
+        </div>
+    </div>
+    <div class="formLine">
+        <table id="actualTable" class="customTable">
+            <colgroup>
+                <col width="340px"/>
+                <col width="140px"/>
+                <col width="125px"/>
+                <col width="80px"/>
+                <col width="125px"/>
+                <col width="125px"/>
+                <col width="86px"/>
+                <col width="125px"/>
+            </colgroup>
+            <thead>
+            <tr>
+                <th class="nameHead" rowspan="2">Название</th>
+                <th colspan="2" class="actualVersion">Актуальная версия</th>
+                <th colspan="3" class="planVersion">
+                    Планируемая версия
+                    <img class="help-icon help-icon-right-th "
+                         src="/resources/resources/img/help-icon.png"/>
+                    <div class="page-information-dialog page-information-dialog-table-position">
+                        Указанные сроки являются рабочим планом выпуска (ориентировочным) и могут быть изменены. Не следует указывать приведенные сроки в договорах и других юридически значимых документах. Также не следует использовать данные сроки в каких-либо других формах обязательств (устных, письменных и др.).
+                    </div>
+                </th>
+                <th colspan="2" class="testVersion">Версия для ознакомления</th>
+            </tr>
+            <tr class="second-level-th">
+                <th class="versionColumn">Номер версии</th>
+                <th class="releaseDate">Дата выхода</th>
+                <th class="versionColumn">Номер версии</th>
+                <th class="planReleaseDate">Ориентировочная дата выхода</th>
+                <th class="updateDate">Дата обновления плановых данных</th>
+                <th class="versionColumn">Номер версии</th>
+                <th class="publicationDate">Дата публикации</th>
+            </tr>
+            </thead>
+            <tbody>
+                    <tr group="481">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Технологические дистрибутивы</span>
+                        </td>
+                    </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/DevelopmentTools10">1C:Enterprise Development Tools</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=DevelopmentTools10&ver=2026.2.2">2026.2.2</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        23.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn">
+                                            <a href="/version_files?nick=DevelopmentTools10&ver=2026.2.1">2026.2.1</a>
+                                    <br/>
+                                            <a href="/version_files?nick=DevelopmentTools10&ver=2026.2.0">2026.2.0</a>
+                                    <br/>
+                            </td>
+                            <td class="publicationDate">
+                                        <span class="">
+                                            18.09.26
+                                        </span><br/>
+                                        <span class="">
+                                            04.08.26
+                                        </span><br/>
+                            </td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Analytics">1С:Аналитика</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Analytics&ver=1.89.9">1.89.9</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span  class="recentlyChanged">
+                                        07.12.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn">
+                                            <a href="/version_files?nick=Analytics&ver=1.90.4">1.90.4</a>
+                                    <br/>
+                            </td>
+                            <td class="publicationDate">
+                                        <span class=" recentlyChanged">
+                                            07.12.26
+                                        </span><br/>
+                            </td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Conversion">1С:Конвертация данных 2.0</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Conversion&ver=2.1.8.2">2.1.8.2</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        11.06.14
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Conversion30">1С:Конвертация данных 3</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Conversion30&ver=3.1.6.18">3.1.6.18</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        20.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Script">1С:Предприятие.Элемент Скрипт</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Script&ver=10.0.4-1">10.0.4-1</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        07.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/CollaborationSystem">1С:Сервер взаимодействия</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=CollaborationSystem&ver=30.0.50">30.0.50</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        30.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Tester">1С:Тестировщик</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Tester&ver=1.0.10.34">1.0.10.34</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        26.03.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/AddCompDB2">IBM DB2 Express-C</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=AddCompDB2&ver=22521">22521</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        21.10.09
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/AddCompPostgre">PostgreSQL</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=AddCompPostgre&ver=18.6-13.1C">18.6-13.1C</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        27.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/ACC">Автоматизированная проверка конфигураций</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=ACC&ver=1.2.9.124">1.2.9.124</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        03.04.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/AddCompDriverHASP">Драйвер аппаратных лицензий платформы 1С:Предприятия (Sentinel HASP)</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=AddCompDriverHASP&ver=7.63">7.63</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        14.05.18
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/AddCompNetHASP">Менеджер лицензий аппаратной защиты NetHASP</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=AddCompNetHASP&ver=8.31">8.31</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        01.01.07
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/mobile">Мобильная платформа 1С:Предприятия 8.3</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=mobile&ver=8.3.27.72">8.3.27.72</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        13.04.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/mobile85">Мобильная платформа 1С:Предприятия 8.5</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=mobile85&ver=8.5.1.199">8.5.1.199</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        26.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn">
+                                            <a href="/version_files?nick=mobile85&ver=8.5.1.207">8.5.1.207</a>
+                                    <br/>
+                                            <a href="/version_files?nick=mobile85&ver=8.5.4.43">8.5.4.43</a>
+                                    <br/>
+                            </td>
+                            <td class="publicationDate">
+                                        <span class=" recentlyChanged">
+                                            03.12.26
+                                        </span><br/>
+                                        <span class="">
+                                            06.11.26
+                                        </span><br/>
+                            </td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/TradeWareEpf82">Обработки обслуживания торгового оборудования - для Технологической платформы 8.2</a>
+                    </td>
+                            <td class="versionColumn"></td>
+                            <td class="releaseDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Platform80">Технологическая платформа 8.0</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Platform80&ver=8.0.18.2">8.0.18.2</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        19.12.06
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Platform81">Технологическая платформа 8.1</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Platform81&ver=8.1.15.14">8.1.15.14</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        30.10.09
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Platform82">Технологическая платформа 8.2</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Platform82&ver=8.2.19.130">8.2.19.130</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        13.02.15
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/PlTr">Технологическая платформа 8.2 (учебная версия)</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=PlTr&ver=8.2.19.130">8.2.19.130</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        13.02.15
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Platform83">Технологическая платформа 8.3</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Platform83&ver=8.3.27.2490">8.3.27.2490</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        24.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/PlTr83">Технологическая платформа 8.3 (учебная версия)</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=PlTr83&ver=8.3.27.2490">8.3.27.2490</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        24.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Platform85">Технологическая платформа 8.5</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Platform85&ver=8.5.4.2072">8.5.4.2072</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        25.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/PlTr85">Технологическая платформа 8.5 (учебная версия)</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=PlTr85&ver=8.5.4.2072">8.5.4.2072</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        25.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/PlatformUtil">Утилита администрирования конфигураций и информационных баз 1С:Предприятия 8</a>
+                    </td>
+                            <td class="versionColumn"></td>
+                            <td class="releaseDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn">
+                                            <a href="/version_files?nick=PlatformUtil&ver=8.2.13.219">8.2.13.219</a>
+                                    <br/>
+                            </td>
+                            <td class="publicationDate">
+                                        <span class="">
+                                            06.04.11
+                                        </span><br/>
+                            </td>
+                </tr>
+                <tr parent-group="481" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/EnterpriseLicenseTools">Утилита лицензирования 1С:Предприятия (1C:Enterprise License Tools)</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=EnterpriseLicenseTools&ver=0.15.2.8">0.15.2.8</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        31.08.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                    <tr group="1098">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Среды разработки и исполнения Java-программ для пользователей 1С:Предприятия</span>
+                        </td>
+                    </tr>
+                    <tr group="473">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Стандартные библиотеки</span>
+                        </td>
+                    </tr>
+                <tr parent-group="473" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/AIL">1С:Библиотека интеграции с 1С:Архивом, редакция 1.0</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=AIL&ver=1.0.4.5">1.0.4.5</a>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span >
+                                        02.10.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn"></td>
+                            <td class="publicationDate"><span class="noDate">Не определена</span></td>
+                </tr>
+                    <tr group="1014">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Международные конфигурации</span>
+                        </td>
+                    </tr>
+                    <tr group="4">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для России </span>
+                        </td>
+                    </tr>
+                <tr parent-group="4" style="
+                 ">
+                    <td class="nameColumn">
+                            <a href="/project/Trade110">Управление торговлей, редакция 11</a>
+                    </td>
+                            <td class="versionColumn actualVersionColumn">
+                                            <a href="/version_files?nick=Trade110&ver=11.6.3.45">11.6.3.45</a>
+                                            <br/>
+                                            <a href="/version_files?nick=Trade110&ver=11.5.27.117">11.5.27.117</a>
+                                                    <sup>
+                                                        <abbr title="Длительная поддержка до 30.04.27" style="border-bottom: initial; text-decoration: initial;">
+                                                            <small>ДП</small>
+                                                        </abbr>
+                                                    </sup>
+                                            <br/>
+                            </td>
+                            <td class="releaseDate">
+                                    <span  class="recentlyChanged">
+                                        08.12.26
+                                    </span>
+                                    <br/>
+                                    <span >
+                                        27.11.26
+                                    </span>
+                                    <br/>
+                            </td>
+                            <td class="versionColumn"></td>
+                            <td class="planReleaseDate"><span class="noDate">Не определена</span></td>
+                            <td class="updateDate"></td>
+                            <td class="versionColumn">
+                                            <a href="/version_files?nick=Trade110&ver=11.6.3.24">11.6.3.24</a>
+                                    <br/>
+                                            <a href="/version_files?nick=Trade110&ver=11.6.2.36">11.6.2.36</a>
+                                    <br/>
+                            </td>
+                            <td class="publicationDate">
+                                        <span class="">
+                                            05.11.26
+                                        </span><br/>
+                                        <span class="">
+                                            02.09.26
+                                        </span><br/>
+                            </td>
+                </tr>
+                    <tr group="633">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Азербайджана</span>
+                        </td>
+                    </tr>
+                    <tr group="648">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Армении</span>
+                        </td>
+                    </tr>
+                    <tr group="82">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Беларуси </span>
+                        </td>
+                    </tr>
+                    <tr group="548">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Грузии</span>
+                        </td>
+                    </tr>
+                    <tr group="93">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Казахстана</span>
+                        </td>
+                    </tr>
+                    <tr group="113">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Кыргызстана</span>
+                        </td>
+                    </tr>
+                    <tr group="126">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Молдовы</span>
+                        </td>
+                    </tr>
+                    <tr group="912">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Таджикистана</span>
+                        </td>
+                    </tr>
+                    <tr group="135">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Типовые конфигурации фирмы "1С" для Узбекистана</span>
+                        </td>
+                    </tr>
+                    <tr group="162">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Отраслевые решения</span>
+                        </td>
+                    </tr>
+                    <tr group="420">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Конфигурации проекта "На платформе 1С:Предприятие 8"</span>
+                        </td>
+                    </tr>
+                    <tr group="1">
+                        <td class="groupColumn" colspan="8">
+                            <span class="group "></span>
+                            <span class="group-name">Курсы и своды знаний на базе конфигурации "1С:Электронное обучение. Конструктор курсов" </span>
+                        </td>
+                    </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+            </div>
+        </td>
+    </tr>
+    <tr class="footer-container">
+        <td>
+            <footer class="footer">
+<div class="innerFooter">
+    <div class="footerInfo">
+        <span>
+                &copy; 1С-Софт, 2026. Все права защищены
+        </span>
+    </div>
+</div>
+            </footer>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

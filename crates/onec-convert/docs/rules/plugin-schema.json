@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edtconv.local/plugin-schema.json",
+  "title": "Правило edtconv check (JSON)",
+  "description": "Своё правило проверки BSL без пересборки edtconv. Файл кладут в .edtconv/rules/ (в проекте или выше) или передают папку через --plugin-rules. Проверка: edtconv rules test ПРАВИЛО.json [ПРИМЕР.bsl].",
+  "type": "object",
+  "required": ["key", "message"],
+  "oneOf": [{ "required": ["query"] }, { "required": ["regex"] }],
+  "properties": {
+    "$schema": { "type": "string" },
+    "key": {
+      "type": "string",
+      "pattern": "^[\\p{L}\\p{N}_]+$",
+      "description": "Ключ правила (как в --rules и в отчёте). Не должен совпадать со встроенным: edtconv rules list."
+    },
+    "name": { "type": "string", "description": "Короткое название (по умолчанию key)." },
+    "description": { "type": "string", "description": "Почему так плохо и как надо: показывает edtconv rules show." },
+    "level": {
+      "enum": ["error", "warning"],
+      "default": "warning",
+      "description": "error: надо исправить (edtconv check выходит с кодом 1). warning: рекомендация."
+    },
+    "type": {
+      "enum": ["ERROR", "VULNERABILITY", "SECURITY_HOTSPOT", "CODE_SMELL"],
+      "description": "Тип SonarQube (по умолчанию из level: ERROR или CODE_SMELL)."
+    },
+    "severity": {
+      "enum": ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"],
+      "default": "MAJOR",
+      "description": "Важность SonarQube."
+    },
+    "message": {
+      "type": "string",
+      "description": "Текст замечания. {text}: найденный текст; {имя}: текст захвата @имя из query."
+    },
+    "query": {
+      "type": "string",
+      "description": "Запрос tree-sitter по дереву BSL. Узел замечания помечают @hit (иначе берётся первый захват). Предикаты: #match? (регулярное выражение, (?i) - без учёта регистра), #eq?, #not-match?, #not-eq?. Имена узлов: edtconv rules node-kinds; дерево файла: edtconv rules tree ФАЙЛ.bsl."
+    },
+    "capture": { "type": "string", "default": "hit", "description": "Какой захват query - место замечания." },
+    "regex": {
+      "type": "string",
+      "description": "Вместо query: регулярное выражение по всему тексту модуля (комментарии и строки тоже). Синтаксис fancy-regex: (?i), (?m), просмотр вперёд/назад."
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "enum": ["Form", "Object", "Manager", "RecordSet", "Command", "Common", "ManagedApplication",
+                 "OrdinaryApplication", "Session", "ExternalConnection", "ValueManager", "HTTPService", "WebService"]
+      },
+      "description": "Только эти виды модулей (по пути файла). Пусто: все. Файл вне выгрузки (вид неизвестен) проверяется всегда."
+    },
+    "enabled": { "type": "boolean", "default": true, "description": "false: работает только если назван в --rules." },
+    "examples": {
+      "type": "object",
+      "description": "Самопроверка: edtconv rules test проверяет, что в каждом bad есть замечание, а в каждом good нет.",
+      "properties": {
+        "bad": { "type": ["string", "array"], "items": { "type": "string" } },
+        "good": { "type": ["string", "array"], "items": { "type": "string" } }
+      }
+    }
+  },
+  "additionalProperties": false
+}

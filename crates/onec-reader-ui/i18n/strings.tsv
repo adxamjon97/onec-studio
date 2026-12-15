@@ -1,0 +1,668 @@
+# ru	en	uz (the new Uzbek Latin: ö ğ ş ç). The Russian text is the key; see src/i18n.rs.
+ГБ	GB	GB
+МБ	MB	MB
+КБ	KB	KB
+Очистить	Clear	Tozalaş
+Закрыть	Close	Yopiş
+Копировать текст	Copy text	Matnni nusxalaş
+Вернуть размер	Restore size	Ölçamni tiklaş
+Развернуть	Maximize	Kattalaştiriş
+Свернуть	Minimize	Yiğiş
+Перетащите блок; двойной щелчок открывает таблицу	Drag the block; double-click opens the table	Blokni sudrang; ikki marta bosiş jadvalni oçadi
+1С Читатель	1C Reader	1C Öquvçi
+Файловые базы 1С (.1CD) без 1С. Файл открывается только для чтения.	1C file infobases (.1CD) without 1C. The file is opened read-only.	1C fayl bazalari (.1CD) 1C dasturisiz. Fayl faqat öqiş uçun oçiladi.
+Открыть файл…	Open file…	Faylni oçiş…
+или перетащите файл в окно	or drag a file into the window	yoki faylni oynaga sudrang
+НЕДАВНИЕ	RECENT	SÖNGGILAR
+Проверить	Check	Tekşiriş
+Страницы и объекты всех таблиц	Pages and objects of all tables	Barça jadvallarning sahifalari va obyektlari
+Проверка целостности	Integrity check	Butunlik tekşiruvi
+Полная проверка	Full check	Töliq tekşiruv
+Ещё и каждая запись, тексты и двоичные данные (долго)	Also every record, texts and binary data (slow)	Yana har bir yozuv, matnlar va ikkilik maʼlumotlar (uzoq)
+Конфигурация .cf	Configuration .cf	Konfiguratsiya .cf
+Сохранить конфигурацию базы (таблица CONFIG)	Save the infobase configuration (CONFIG table)	Baza konfiguratsiyasini saqlaş (CONFIG jadvali)
+Конфигурация	Configuration	Konfiguratsiya
+Сохранение конфигурации	Saving configuration	Konfiguratsiyani saqlaş
+Спасти данные	Rescue data	Maʼlumotlarni qutqariş
+Все таблицы в CSV; нечитаемые записи пропускаются	All tables to CSV; unreadable records are skipped	Barça jadvallar CSV ga; öqilmaydigan yozuvlar ötkazib yuboriladi
+Спасение данных	Data rescue	Maʼlumotlarni qutqariş
+Размер	Size	Hajm
+Формат	Format	Format
+файловая база 1С	1C file infobase	1C fayl bazasi
+Таблиц	Tables	Jadvallar
+Записей	Records	Yozuvlar
+по размеру таблиц, с удалёнными	by table size, including deleted	jadvallar hajmi böyiça, öçirilganlari bilan
+ЗАМЕЧАНИЯ ПРИ ОТКРЫТИИ	ISSUES ON OPENING	OÇIŞDAGI ESLATMALAR
+Заголовок файла и список таблиц прочитаны без замечаний. Выберите таблицу слева.	File header and table list were read without issues. Select a table on the left.	Fayl sarlavhasi va jadvallar röyxati eslatmalarsiz öqildi. Çapdan jadvalni tanlang.
+Данные	Data	Maʼlumotlar
+Структура	Structure	Tuzilma
+Связи	Relations	Boğlanişlar
+Найти в записях (Enter)	Find in records (Enter)	Yozuvlardan topiş (Enter)
+и в текстах	and in texts	va matnlarda
+Искать и в длинных текстах (медленнее)	Also search in long texts (slower)	Uzun matnlarda ham qidiriş (sekinroq)
+поиск	search	qidiruv
+Остановить поиск	Stop search	Qidiruvni töxtatiş
+Выгрузить записи (найденные, если был поиск)	Export records (found ones, if there was a search)	Yozuvlarni eksport qiliş (qidiruv bölgan bölsa — topilganlarini)
+\nЗаписей больше, чем строк на листе Excel: продолжение на следующих листах.	\nMore records than rows in an Excel sheet: continued on the next sheets.	\nYozuvlar Excel varağidagi qatorlardan köp: davomi keyingi varaqlarda.
+Не сохранилось	Not saved	Saqlanmadi
+Читаю связи таблиц…	Reading table relations…	Jadval boğlanişlari öqilmoqda…
+Читаю ссылки записей…	Reading record references…	Yozuv havolalari öqilmoqda…
+Связи не прочитались	Relations could not be read	Boğlanişlar öqilmadi
+Тёмная	Dark	Qoronği
+Светлая	Light	Yoruğ
+Минимализм	Minimalism	Minimalizm
+Плоские поверхности, спокойный фон, без движения	Flat surfaces, calm background, no motion	Tekis sirtlar, sokin fon, harakatsiz
+Движение фона	Background motion	Fon harakati
+Медленное движение фона, только когда окно впереди	Slow background motion, only when the window is in front	Fonning sekin harakati, faqat oyna oldinda bölganda
+Рамка окна системы	System window frame	Tizim oyna ramkasi
+Рамка и заголовок окна от системы вместо своих	Window frame and title from the system instead of custom ones	Oyna ramkasi va sarlavhasi öziniki örniga tizimniki
+СТИЛЬ ИЗ UI-КАТАЛОГА	STYLE FROM UI CATALOG	UI KATALOGIDAN USLUB
+Готово	Done	Tayyor
+Копировать	Copy	Nusxalaş
+Команды подменю заполняются 1С при открытии формы	Submenu commands are filled in by 1C when the form opens	Quyi menyu buyruqlari forma oçilganda 1C tomonidan töldiriladi
+типы объектов	object types	obyekt turlari
+у объекта нет модулей	the object has no modules	obyektda modul yöq
+Читаю типы объектов…	Reading object types…	Obyekt turlari öqilmoqda…
+Стандартные реквизиты	Standard attributes	Standart rekvizitlar
+У объекта нет реквизитов.	The object has no attributes.	Obyektda rekvizit yöq.
+подсчёт записей	counting records	yozuvlarni sanaş
+имена 1С из конфигурации	1C names from the configuration	konfiguratsiyadagi 1C nomlari
+ссылки между записями	references between records	yozuvlar orasidagi havolalar
+Файл не открылся	File did not open	Fayl oçilmadi
+База 1С	1C infobase	1C bazasi
+чтение списка записей	reading record list	yozuvlar röyxatini öqiş
+связи таблиц	table relations	jadval boğlanişlari
+Ссылки не прочитались	References could not be read	Havolalar öqilmadi
+Связи таблиц не прочитались	Table relations could not be read	Jadval boğlanişlari öqilmadi
+найдены ошибки	errors found	xatolar topildi
+готово	done	tayyor
+Записи не прочитались	Records could not be read	Yozuvlar öqilmadi
+Поиск не удался	Search failed	Qidiruv muvaffaqiyatsiz
+Поиск ссылок не удался	Reference search failed	Havolalarni qidiriş muvaffaqiyatsiz
+где используется	where used	qayerda işlatiladi
+только чтение	read-only	faqat öqiş
+Обзор файла	File overview	Fayl şarhi
+Сводка о файле: размер, таблицы, проверка, сохранение .cf	File summary: size, tables, check, saving .cf	Fayl haqida qisqaça: hajm, jadvallar, tekşiruv, .cf saqlaş
+Код конфигурации	Configuration code	Konfiguratsiya kodi
+Модули конфигурации: просмотр и выгрузка в .bsl	Configuration modules: view and export to .bsl	Konfiguratsiya modullari: köriş va .bsl ga eksport
+Оформление	Appearance	Köriniş
+Открыть	Open	Oçiş
+Открыть файл .1CD (Ctrl+O)	Open .1CD file (Ctrl+O)	.1CD faylni oçiş (Ctrl+O)
+Остановить	Stop	Töxtatiş
+Отпустите, чтобы открыть	Release to open	Oçiş uçun qöyib yuboring
+Модули не прочитались	Modules could not be read	Modullar öqilmadi
+модули конфигурации	configuration modules	konfiguratsiya modullari
+методы модулей	module methods	modul metodlari
+Замечаний нет	No issues	Eslatmalar yöq
+Проверка не удалась	Check failed	Tekşiruv muvaffaqiyatsiz
+Исправлять нечего	Nothing to fix	Tuzatiladigan narsa yöq
+Текст уже изменился: проверьте модуль снова	The text has already changed: check the module again	Matn allaqaçon özgardi: modulni qayta tekşiring
+Модуль изменён в окне; сохранить в файл — кнопка с дискетой	Module changed in the window; to save to a file, use the floppy-disk button	Modul oynada özgartirildi; faylga saqlaş — disketli tugma
+проверка модуля	module check	modul tekşiruvi
+Найти модуль или объект	Find module or object	Modul yoki obyektni topiş
+Читаю модули конфигурации…	Reading configuration modules…	Konfiguratsiya modullari öqilmoqda…
+Читаю имена объектов…	Reading object names…	Obyekt nomlari öqilmoqda…
+Модули не найдены	No modules found	Modullar topilmadi
+· читаю методы…	· reading methods…	· metodlar öqilmoqda…
+Свернуть всё дерево	Collapse the whole tree	Butun daraxtni yiğiş
+В этой базе нет конфигурации: база пустая или конфигурация в неё ещё не загружена.	This infobase has no configuration: the infobase is empty or the configuration has not been loaded into it yet.	Bu bazada konfiguratsiya yöq: baza böş yoki unga konfiguratsiya hali yuklanmagan.
+Выберите модуль, форму или объект в дереве слева	Select a module, form or object in the tree on the left	Çapdagi daraxtdan modul, forma yoki obyektni tanlang
+форма	form	forma
+свойства формы	form properties	forma xossalari
+Выгрузить все…	Export all…	Barçasini eksport qiliş…
+Все модули в папку: Справочники/Номенклатура/МодульОбъекта.bsl, формы — в «Формы»	All modules to a folder: Справочники/Номенклатура/МодульОбъекта.bsl, forms to «Формы»	Barça modullar jildga: Справочники/Номенклатура/МодульОбъекта.bsl, formalar — «Формы» ga
+Выгрузка модулей	Exporting modules	Modullarni eksport qiliş
+Назад: туда, откуда был переход	Back: to where you came from	Orqaga: qayerdan ötilgan bölsa, öşa joyga
+изменён	modified	özgartirilgan
+Настройки редактора: шрифт, табуляция, цвета, проверка	Editor settings: font, tabs, colors, check	Muharrir sozlamalari: şrift, tabulyatsiya, ranglar, tekşiruv
+Проверка идёт…	Checking…	Tekşirilmoqda…
+Проверить код (свои правила, как edtconv check): ошибки, предупреждения, советы	Check code (own rules, like edtconv check): errors, warnings, tips	Kodni tekşiriş (öz qoidalari, edtconv check kabi): xatolar, ogohlantirişlar, maslahatlar
+Выровнять код по правилам из настроек: отступы по блокам, пробелы вместо табуляции, пустые строки у блоков, вид запросов, пробел после запятой	Format code by the rules from settings: indentation by blocks, spaces instead of tabs, blank lines around blocks, query layout, space after comma	Kodni sozlamalardagi qoidalar böyiça tekislaş: bloklar böyiça çekinişlar, tabulyatsiya örniga böşliqlar, bloklar atrofida böş qatorlar, sörovlar körinişi, verguldan keyin böşliq
+Код уже выровнен	Code is already formatted	Kod allaqaçon tekislangan
+Код выровнен	Code formatted	Kod tekislandi
+Сохранить в файл — кнопка с дискетой	Save to file — floppy-disk button	Faylga saqlaş — disketli tugma
+Вернуть текст из базы	Restore text from the infobase	Matnni bazadan qaytariş
+Изменить	Edit	Tahrirlaş
+Сохранить модуль в файл .bsl	Save module to a .bsl file	Modulni .bsl faylga saqlaş
+Модуль 1С	1C module	1C moduli
+Модуль сохранён	Module saved	Modul saqlandi
+Копировать весь текст	Copy all text	Butun matnni nusxalaş
+Текст модуля скопирован	Module text copied	Modul matni nusxalandi
+Найти в тексте (Enter)	Find in text (Enter)	Matndan topiş (Enter)
+Не найдено	Not found	Topilmadi
+В Читателе команды 1С не выполняются: форма открыта только для просмотра	1C commands do not run in the Reader: the form is open for viewing only	Öquvçida 1C buyruqlari bajarilmaydi: forma faqat köriş uçun oçilgan
+Форма	Form	Forma
+Имя	Name	Nomi
+Представление	Presentation	Taqdimot
+Объект	Object	Obyekt
+управляемая	managed	boşqariladigan
+Вид	Kind	Turi
+Файл в конфигурации	File in configuration	Konfiguratsiyadagi fayl
+Модуль	Module	Modul
+Открыть форму	Open form	Formani oçiş
+Открыть модуль	Open module	Modulni oçiş
+События формы	Form events	Forma hodisalari
+в модуле нет обработчиков событий формы	the module has no form event handlers	modulda forma hodisalari işlovçilari yöq
+Элементы	Items	Elementlar
+Всего	Total	Jami
+Перейти к определению	Go to definition	Taʼrifga ötiş
+Копировать строку	Copy line	Qatorni nusxalaş
+ и больше	 and more	 va undan köp
+Закрыть список	Close list	Röyxatni yopiş
+Проверяю модуль…	Checking module…	Modul tekşirilmoqda…
+Исправить все замечания, у которых исправление однозначно: написание ключевых слов, пробел после //, точка с запятой, пробелы у знаков, лишние пустые строки и «;»	Fix all issues that have an unambiguous fix: keyword spelling, space after //, semicolon, spaces around operators, extra blank lines and «;»	Aniq tuzatişi bor barça eslatmalarni tuzatiş: kalit sözlar yozilişi, // dan keyin böşliq, nuqtali vergul, belgilar atrofidagi böşliqlar, ortiqça böş qatorlar va «;»
+Исправить	Fix	Tuzatiş
+группа	group	guruh
+страницы	pages	sahifalar
+страница	page	sahifa
+командная панель	command bar	buyruqlar paneli
+подменю	submenu	quyi menyu
+группа кнопок	button group	tugmalar guruhi
+поле ввода	input field	kiritiş maydoni
+поле надписи	label field	yozuv maydoni
+флажок	check box	belgi katakçasi
+переключатель	radio button	almaştirgiç
+поле картинки	picture field	rasm maydoni
+поле	field	maydon
+декорация	decoration	bezak
+картинка	picture	rasm
+кнопка	button	tugma
+гиперссылка	hyperlink	giperhavola
+таблица	table	jadval
+элемент	item	element
+Найти таблицу	Find table	Jadvalni topiş
+Что показывать	What to show	Nimani körsatiş
+Имена 1С: Справочник.Номенклатура вместо _Reference212	1C names: Справочник.Номенклатура instead of _Reference212	1C nomlari: _Reference212 örniga Справочник.Номенклатура
+Имена 1С	1C names	1C nomlari
+Справочник.Номенклатура вместо _Reference212	Справочник.Номенклатура instead of _Reference212	_Reference212 örniga Справочник.Номенклатура
+С записями	With records	Yozuvlari borlar
+Скрыть таблицы без записей	Hide tables without records	Yozuvsiz jadvallarni yaşiriş
+Все таблицы	All tables	Barça jadvallar
+ТАБЛИЦЫ	TABLES	JADVALLAR
+Ничего не нашлось	Nothing found	Heç narsa topilmadi
+ПОКАЗЫВАТЬ	SHOW	KÖRSATIŞ
+Скрыть пустые	Hide empty	Böşlarini yaşiriş
+Таблицы без записей не показывать	Do not show tables without records	Yozuvsiz jadvallarni körsatmaslik
+В таблице нет записей	The table has no records	Jadvalda yozuvlar yöq
+, может быть NULL	, can be NULL	, NULL bölişi mumkin
+Копировать значение	Copy value	Qiymatni nusxalaş
+пустая ссылка	empty reference	böş havola
+Закрыть (Esc)	Close (Esc)	Yopiş (Esc)
+Копировать запись	Copy record	Yozuvni nusxalaş
+Где используется: записи всей базы, которые ссылаются на эту	Where used: records of the whole infobase that refer to this one	Qayerda işlatiladi: butun bazadagi bunga havola qiladigan yozuvlar
+Ищу, где используется…	Searching where used…	Qayerda işlatilişi qidirilmoqda…
+Сохранить…	Save…	Saqlaş…
+пусто	empty	böş
+Открыть эту запись	Open this record	Bu yozuvni oçiş
+Нигде не используется	Not used anywhere	Heç qayerda işlatilmaydi
+нет	no	yöq
+Поле	Field	Maydon
+Имя 1С	1C name	1C nomi
+Тип	Type	Tur
+Длина	Length	Uzunlik
+Точность	Precision	Aniqlik
+да	yes	ha
+ИНДЕКСЫ	INDEXES	INDEKSLAR
+уникальный	unique	noyob
+Описание в файле	Description in file	Fayldagi tavsif
+работа прервана	operation aborted	iş töxtatildi
+Открыть раздел	Open section	Bölimni oçiş
+Командная строка: 1C_Studio help	Command line: 1C_Studio help	Buyruqlar satri: 1C_Studio help
+Распаковать контейнер cf/cfe/epf/erf в каталог	Unpack a cf/cfe/epf/erf container into a directory	cf/cfe/epf/erf konteynerini katalogga çiqariş
+Собрать распакованный каталог обратно в контейнер	Pack an unpacked directory back into a container	Çiqarilgan katalogni qayta konteynerga yiğiş
+Конвертация не запустилась	Conversion did not start	Konvertatsiya boşlanmadi
+Конвертация готова	Conversion complete	Konvertatsiya tayyor
+Конвертация не удалась	Conversion failed	Konvertatsiya muvaffaqiyatsiz
+cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платформы 1С и EDT	cf/cfe/epf/erf ↔ XML dump ↔ EDT project, without the 1C platform and EDT	cf/cfe/epf/erf ↔ XML eksport ↔ EDT loyihasi, 1C platformasi va EDT kerak emas
+Что во что	From what to what	Nimadan nimaga
+Источник	Source	Manba
+файл или каталог	file or directory	fayl yoki katalog
+Результат	Result	Natija
+Подставить рядом с источником	Place next to the source	Manba yoniga qöyiş
+Формат контейнера	Container format	Konteyner formati
+как у источника	same as source	manbadagidek
+Основной проект (для расширения)	Base project (for an extension)	Asosiy loyiha (kengaytma uçun)
+Конвертировать	Convert	Konvertatsiya qiliş
+Открыть результат	Open result	Natijani oçiş
+Исходные файлы только читаются. Тот же конвертер без окна: 1C_Studio convert <направление> ИСТОЧНИК РЕЗУЛЬТАТ (= edtconv).	Source files are only read. The same converter without a window: 1C_Studio convert <direction> SOURCE RESULT (= edtconv).	Manba fayllar faqat öqiladi. Oynasiz xuddi şu konvertor: 1C_Studio convert <yönaliş> MANBA NATIJA (= edtconv).
+Здесь будет ход конвертации	Conversion progress will appear here	Bu yerda konvertatsiya jarayoni körinadi
+Выберите направление, источник и результат	Choose the direction, source and result	Yönaliş, manba va natijani tanlang
+Ошибка	Error	Xato
+код {} · {}: см. вывод	code {} · {}: see output	kod {} · {}: çiqişni qarang
+{} — {} (в разработке)	{} — {} (in development)	{} — {} (işlab çiqilmoqda)
+{} · код {}	{} · code {}	{} · kod {}
+проверка	check	tekşiruv
+Проверка закончена	Check finished	Tekşiruv tugadi
+Проверка BSL без Java: правила BSL Language Server на tree-sitter-bsl	BSL check without Java: BSL Language Server rules on tree-sitter-bsl	Javasiz BSL tekşiruvi: tree-sitter-bsl asosida BSL Language Server qoidalari
+Что проверить: модуль .bsl/.os, каталог, XML-выгрузка или проект EDT	What to check: .bsl/.os module, directory, XML dump or EDT project	Nimani tekşiriş: .bsl/.os modul, katalog, XML eksport yoki EDT loyihasi
+/путь/к/выгрузке	/path/to/dump	/eksport/yöli
+Выберите, что проверить	Choose what to check	Nimani tekşirişni tanlang
+Замечания появятся здесь; щелчок — строка модуля	Issues will appear here; click to go to the module line	Eslatmalar şu yerda paydo böladi; bosiş — modul qatori
+Текст модуля	Module text	Modul matni
+Файл, правило, текст	File, rule, text	Fayl, qoida, matn
+Все правила	All rules	Barça qoidalar
+Только ошибки	Errors only	Faqat xatolar
+Выберите замечание	Select an issue	Eslatmani tanlang
+Здесь откроется модуль на строке замечания	The module will open here at the issue line	Bu yerda modul eslatma qatorida oçiladi
+Открыть модуль в редакторе	Open module in editor	Modulni muharrirda oçiş
+файлов {} · ошибок {} · предложений {} · {}	files {} · errors {} · suggestions {} · {}	fayllar {} · xatolar {} · takliflar {} · {}
+код {}: {}	code {}: {}	kod {}: {}
+Проверка · {}	Check · {}	Tekşiruv · {}
+файлов {}	files {}	fayllar {}
+ошибок {}	errors {}	xatolar {}
+предложений {}	suggestions {}	takliflar {}
+платформа не найдена	platform not found	platforma topilmadi
+укажите имя базы	enter the infobase name	baza nomini kiriting
+укажите каталог базы	enter the infobase directory	baza katalogini körsating
+в каталоге уже есть база (1Cv8.1CD): снимите «создать пустую»	the directory already contains an infobase (1Cv8.1CD): clear «create empty»	katalogda allaqaçon baza bor (1Cv8.1CD): «böşini yaratiş» belgisini oling
+в каталоге нет базы (1Cv8.1CD): выберите другой или отметьте «создать пустую»	the directory has no infobase (1Cv8.1CD): choose another one or tick «create empty»	katalogda baza yöq (1Cv8.1CD): boşqasini tanlang yoki «böşini yaratiş» ni belgilang
+укажите сервер и имя базы на сервере	enter the server and the infobase name on the server	server va serverdagi baza nomini kiriting
+адрес веб-базы начинается с http:// или https://	web infobase address starts with http:// or https://	veb-baza manzili http:// yoki https:// bilan boşlanadi
+кавычка в адресе недопустима	quotation marks are not allowed in the address	manzilda qoştirnoq bölişi mumkin emas
+нет платформы {}	platform {} not found	{} platformasi yöq
+база «{}» уже есть в списке	infobase «{}» is already in the list	«{}» bazasi röyxatda allaqaçon bor
+{} ГБ	{} GB	{} GB
+{} МБ	{} MB	{} MB
+{} с	{} s	{} s
+{} мин {} с	{} min {} s	{} daq {} s
+ЯЗЫК	LANGUAGE	TIL
+ОФОРМЛЕНИЕ	APPEARANCE	KÖRINIŞ
+Тема	Theme	Mavzu
+стиль из каталога UI, тёмный или светлый, Minimal	style from the UI catalog, dark or light, Minimal	UI katalogidan uslub, qoronği yoki yoruğ, Minimal
+Медленное движение фона у стилей, где оно есть	Slow background motion for styles that have it	Uslublarda (bor bölsa) fonning sekin harakati
+ЗАПУСК 1С	LAUNCHING 1C	1C NI IŞGA TUŞIRIŞ
+Такси в режиме киоска	Taxi in kiosk mode	Kiosk rejimida Taksi
+/iTaxi /MainWindowMode Kiosk для 1С:Предприятия	/iTaxi /MainWindowMode Kiosk for 1C:Enterprise	1C:Enterprise uçun /iTaxi /MainWindowMode Kiosk
+Пользователь 1С (/N), необязательно; пароль не хранится	1C user (/N), optional; the password is not stored	1C foydalanuvçisi (/N), ixtiyoriy; parol saqlanmaydi
+БАЗЫ И ПЛАТФОРМЫ	INFOBASES AND PLATFORMS	BAZALAR VA PLATFORMALAR
+Список баз (пусто — ibases.v8i самой 1С)	Infobase list (empty — 1C's own ibases.v8i)	Bazalar röyxati (böş — 1C ning öz ibases.v8i fayli)
+Убрать папку	Remove folder	Jildni olib taşlaş
+Ещё папка с платформами	Another platforms folder	Platformalar uçun yana bir jild
+Добавить папку	Add folder	Jild qöşiş
+РЕДАКТОР КОДА («Чтение базы»)	CODE EDITOR («Base reader»)	KOD MUHARRIRI («Baza öqiş»)
+РЕЛИЗЫ (releases.1c.ru)	RELEASES (releases.1c.ru)	RELIZLAR (releases.1c.ru)
+Вход не выполнен.	Not signed in.	Kirilmagan.
+Логин	Login	Login
+Пароль	Password	Parol
+сохранён	saved	saqlangan
+не сохранён	not saved	saqlanmagan
+Войти	Sign in	Kiriş
+Сменить вход	Change sign-in	Kirişni almaştiriş
+Забыть пароль	Forget password	Parolni unutiş
+Удалить сохранённый пароль? Для загрузок нужно будет войти снова.	Delete the saved password? You will need to sign in again for downloads.	Saqlangan parol öçirilsinmi? Yuklab oliş uçun qayta kiriş kerak böladi.
+Удалить	Delete	Öçiriş
+Пароль удалён	Password deleted	Parol öçirildi
+Не удалён	Not deleted	Öçirilmadi
+Отмена	Cancel	Bekor qiliş
+Папка загрузок	Downloads folder	Yuklanmalar jildi
+Сохранить папку загрузок	Save downloads folder	Yuklanmalar jildini saqlaş
+Папка не сохранена	Folder not saved	Jild saqlanmadi
+Шаблоны 1С	1C templates	1C şablonlari
+ПЕРЕНОСНОЙ РЕЖИМ	PORTABLE MODE	KÖÇMA REJIM
+Настройки — в папке data рядом с программой (для флешки). Включается файлом 1C_Studio.portable или папкой data.	Settings are kept in the data folder next to the program (for a USB stick). Enabled by the 1C_Studio.portable file or the data folder.	Sozlamalar — dastur yonidagi data jildida (fleşka uçun). 1C_Studio.portable fayli yoki data jildi bilan yoqiladi.
+Переносной режим	Portable mode	Köçma rejim
+выключен со следующего запуска	off from the next start	keyingi işga tuşirişdan öçiq
+Не получилось	Failed	Bölmadi
+О ПРОГРАММЕ	ABOUT	DASTUR HAQIDA
+Версия	Version	Versiya
+Командная строка	Command line	Buyruqlar satri
+1C_Studio help (то же, что 1C_Studio_cli)	1C_Studio help (same as 1C_Studio_cli)	1C_Studio help (1C_Studio_cli bilan bir xil)
+Папка настроек: {}	Settings folder: {}	Sozlamalar jildi: {}
+Найдено платформ: {}	Platforms found: {}	Topilgan platformalar: {}
+нет папки данных	no data folder	maʼlumotlar jildi yöq
+занято	used	band
+платформа	platform	platforma
+конфигурация	configuration	konfiguratsiya
+другое	other	boşqa
+данные загрузчика заняты	loader data is in use	yuklagiç maʼlumotlari band
+версии	versions	versiyalar
+файлы версии	version files	versiya fayllari
+Нужен вход	Sign-in required	Kiriş kerak
+вход	sign-in	kiriş
+вход не выполнен	not signed in	kirilmagan
+Каталог	Catalog	Katalog
+Библиотеки	Libraries	Kutubxonalar
+библиотеки	libraries	kutubxonalar
+Загрузчик недоступен	Loader unavailable	Yuklagiç mavjud emas
+Вход на releases.1c.ru	Sign in to releases.1c.ru	releases.1c.ru ga kiriş
+Логин и пароль портала 1С:ИТС. Пароль хранится в системном хранилище (или зашифрованным файлом), если отмечено «запомнить».	1C:ITS portal login and password. The password is stored in the system keyring (or in an encrypted file) if «remember» is checked.	1C:ITS portali logini va paroli. «Eslab qoliş» belgilangan bölsa, parol tizim omborida (yoki şifrlangan faylda) saqlanadi.
+Запомнить пароль	Remember password	Parolni eslab qoliş
+Вход	Sign in	Kiriş
+Продукт	Product	Mahsulot
+Обновить каталог с сайта	Refresh catalog from the site	Katalogni saytdan yangilaş
+каталог	catalog	katalog
+Каталог с сайта	Catalog from the site	Saytdagi katalog
+Каталог пуст: войдите и обновите его с сайта (кнопка справа от поиска).	Catalog is empty: sign in and refresh it from the site (button to the right of the search).	Katalog böş: kiring va uni saytdan yangilang (qidiruvning öng tomonidagi tugma).
+Выберите продукт	Select a product	Mahsulotni tanlang
+Версии берутся из кэша	Versions are taken from the cache	Versiyalar keşdan olinadi
+Файлы версии	Version files	Versiya fayllari
+Здесь — файлы для загрузки	Files to download appear here	Bu yerda — yuklab oliş uçun fayllar
+Версии с сайта	Versions from the site	Saytdagi versiyalar
+Версии	Versions	Versiyalar
+установлена	installed	örnatilgan
+скачана	downloaded	yuklab olingan
+новее	newer	yangiroq
+Выберите версию	Select a version	Versiyani tanlang
+Файлы версии, загрузка и установка	Version files, download and installation	Versiya fayllari, yuklab oliş va örnatiş
+Файлы с сайта	Files from the site	Saytdagi fayllar
+Файлы	Files	Fayllar
+Докачивается с места обрыва (.part); «Остановить» — прервать	Resumes from where it broke off (.part); «Stop» aborts	Uzilgan joydan davom etadi (.part); «Töxtatiş» — bekor qiliş
+загрузка	download	yuklab oliş
+Установить в шаблоны	Install into templates	Şablonlarga örnatiş
+Распаковать 1cv8.efd в каталог шаблонов 1С (для создания базы и обновления)	Unpack 1cv8.efd into the 1C templates directory (for creating infobases and updates)	1cv8.efd ni 1C şablonlar katalogiga çiqariş (baza yaratiş va yangilaş uçun)
+установка	installation	örnatiş
+Открыть папку загрузки	Open download folder	Yuklanma jildini oçiş
+как установить?	how to install?	qanday örnatiş kerak?
+Список файлов пуст.	File list is empty.	Fayllar röyxati böş.
+Библиотеки — папки, где лежат скачанные релизы (как библиотеки Steam). Новые загрузки идут в библиотеку по умолчанию.	Libraries are folders that hold downloaded releases (like Steam libraries). New downloads go to the default library.	Kutubxonalar — yuklab olingan relizlar turadigan jildlar (Steam kutubxonalari kabi). Yangi yuklanmalar standart kutubxonaga tuşadi.
+Подсчёт	Counting	Hisoblaş
+по умолчанию	default	standart
+Сделать основной	Make default	Asosiy qiliş
+нет папки	no folder	jild yöq
+Папка	Folder	Jild
+Занято	Used	Band
+НОВАЯ БИБЛИОТЕКА	NEW LIBRARY	YANGI KUTUBXONA
+Добавить библиотеку	Add library	Kutubxona qöşiş
+папка данных 1C_Loader не открылась: {}	1C_Loader data folder did not open: {}	1C_Loader maʼlumotlar jildi oçilmadi: {}
+вход: {}	sign-in: {}	kiriş: {}
+releases.1c.ru · {} · каталог от {}	releases.1c.ru · {} · catalog of {}	releases.1c.ru · {} · {} holatidagi katalog
+Вход выполнен: {}; пароль сохранён в системном хранилище	Signed in: {}; password saved in the system keyring	Kirildi: {}; parol tizim omborida saqlandi
+Вход выполнен: {}; пароль — в зашифрованном файле ({})	Signed in: {}; password is in an encrypted file ({})	Kirildi: {}; parol şifrlangan faylda ({})
+Вход выполнен: {}; пароль не сохранён: {}	Signed in: {}; password not saved: {}	Kirildi: {}; parol saqlanmadi: {}
+Вход выполнен: {}	Signed in: {}	Kirildi: {}
+Скачать ({})	Download ({})	Yuklab oliş ({})
+Скачано файлов: {} в {}	Files downloaded: {} to {}	{} ta fayl {} ga yuklab olindi
+{} ({}) установлена в {}	{} ({}) installed to {}	{} ({}) {} ga örnatildi
+{} · релизов {} · свободно {}	{} · releases {} · free {}	{} · relizlar {} · böş joy {}
+Базы	Infobases	Bazalar
+Загрузка	Downloads	Yuklab oliş
+Конвертация	Conversion	Konvertatsiya
+Чтение базы	Base reader	Baza öqiş
+Проверка кода	Code check	Kod tekşiruvi
+Руководство	Guide	Qöllanma
+Настройки	Settings	Sozlamalar
+Список баз 1С, запуск 1С:Предприятия, Конфигуратора и EDT, новая база	1C infobase list, launching 1C:Enterprise, Designer and EDT, new infobase	1C bazalari röyxati, 1C:Enterprise, Konfigurator va EDT ni işga tuşiriş, yangi baza
+Релизы 1С с releases.1c.ru: версии, файлы, загрузка, установка шаблонов	1C releases from releases.1c.ru: versions, files, download, template installation	releases.1c.ru dan 1C relizlari: versiyalar, fayllar, yuklab oliş, şablonlarni örnatiş
+cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf ↔ XML ↔ EDT project without the 1C platform	cf/cfe/epf ↔ XML ↔ EDT loyihasi, 1C platformasisiz
+Файловая база .1CD, cf, cfe, epf или проект EDT без 1С — только чтение	.1CD file infobase, cf, cfe, epf or EDT project without 1C — read-only	.1CD fayl bazasi, cf, cfe, epf yoki EDT loyihasi 1C dasturisiz — faqat öqiş
+Проверка кода BSL без Java: замечания по правилам BSL LS	BSL code check without Java: issues by BSL LS rules	Javasiz BSL kod tekşiruvi: BSL LS qoidalari böyiça eslatmalar
+Как пользоваться каждой частью программы	How to use each part of the program	Dasturning har bir qismidan qanday foydalaniş
+Все настройки: язык, оформление, пути, запуск 1С, редактор кода, вход	All settings: language, appearance, paths, 1C launch, code editor, sign-in	Barça sozlamalar: til, köriniş, yöllar, 1C ni işga tuşiriş, kod muharriri, kiriş
+1C_Studio: настройки — в папке data рядом с программой\n	1C_Studio: settings are in the data folder next to the program\n	1C_Studio: sozlamalar — dastur yonidagi data jildida\n
+Выбрать…	Choose…	Tanlaş…
+Сведения не прочитаны	Details not read	Maʼlumotlar öqilmagan
+База добавлена	Infobase added	Baza qöşildi
+Нет платформы	No platform	Platforma yöq
+Конфигуратор	Designer	Konfigurator
+1С:Предприятие	1C:Enterprise	1C:Enterprise
+1С не запустилась	1C did not start	1C işga tuşmadi
+Новая база	New infobase	Yangi baza
+Перечитать список баз	Reload infobase list	Bazalar röyxatini qayta öqiş
+Поиск: имя, группа, путь	Search: name, group, path	Qidiruv: nom, guruh, yöl
+Список баз не прочитан	Infobase list not read	Bazalar röyxati öqilmadi
+Список пуст	List is empty	Röyxat böş
+Ничего не найдено	Nothing found	Heç narsa topilmadi
+Добавьте базу кнопкой «Новая база»	Add an infobase with the «New infobase» button	«Yangi baza» tugmasi bilan baza qöşing
+Выберите базу	Select an infobase	Bazani tanlang
+Двойной щелчок — запуск 1С:Предприятия	Double-click launches 1C:Enterprise	Ikki marta bosiş — 1C:Enterprise ni işga tuşiriş
+файловая	file	fayl
+серверная	server	server
+веб	web	veb
+другая	other	boşqa
+нет каталога	no directory	katalog yöq
+Запуск (двойной щелчок по базе)	Launch (double-click the infobase)	Işga tuşiriş (bazani ikki marta bosing)
+Открыть в «Чтение базы»	Open in «Base reader»	«Baza öqiş» da oçiş
+Таблицы и код базы без 1С, только чтение	Infobase tables and code without 1C, read-only	Baza jadvallari va kodi 1C dasturisiz, faqat öqiş
+Открыть каталог базы	Open infobase directory	Baza katalogini oçiş
+Убрать из списка (файлы базы не трогаются)	Remove from list (infobase files are not touched)	Röyxatdan olib taşlaş (baza fayllariga tegilmaydi)
+Убрать базу из списка? Сама база и её файлы останутся; прежний список сохранится как ibases.v8i.bak.	Remove the infobase from the list? The infobase itself and its files will stay; the previous list will be saved as ibases.v8i.bak.	Baza röyxatdan olib taşlansinmi? Bazaning özi va fayllari qoladi; avvalgi röyxat ibases.v8i.bak sifatida saqlanadi.
+Убрать	Remove	Olib taşlaş
+Убрана из списка	Removed from list	Röyxatdan olib taşlandi
+Не убрана	Not removed	Olib taşlanmadi
+РАСПОЛОЖЕНИЕ	LOCATION	JOYLAŞUV
+Группа	Group	Guruh
+Путь	Path	Yöl
+Клиент	Client	Klient
+Параметры	Parameters	Parametrlar
+ПЛАТФОРМА	PLATFORM	PLATFORMA
+любая	any	istalgan
+ (без клиента)	 (no client)	 (klientsiz)
+Такси, киоск	Taxi, kiosk	Taksi, kiosk
+обычное окно	normal window	oddiy oyna
+ФАЙЛ БАЗЫ	INFOBASE FILE	BAZA FAYLI
+Изменена	Modified	Özgartirilgan
+Файла 1Cv8.1CD нет в каталоге базы.	There is no 1Cv8.1CD file in the infobase directory.	Baza katalogida 1Cv8.1CD fayli yöq.
+КОНФИГУРАЦИЯ	CONFIGURATION	KONFIGURATSIYA
+Выгрузка конфигурации (ibcmd)	Configuration export (ibcmd)	Konfiguratsiyani eksport qiliş (ibcmd)
+Синоним	Synonym	Sinonim
+Поставщик	Vendor	Yetkazib beruvçi
+Совместимость	Compatibility	Moslik
+Объектов	Objects	Obyektlar
+Расширения	Extensions	Kengaytmalar
+Имя, версия и состав конфигурации: выгрузка через ibcmd (база только читается; результат кэшируется).	Configuration name, version and contents: exported via ibcmd (the infobase is only read; the result is cached).	Konfiguratsiya nomi, versiyasi va tarkibi: ibcmd orqali eksport (baza faqat öqiladi; natija keşlanadi).
+Прочитать сведения	Read details	Maʼlumotlarni öqiş
+сведения о конфигурации	configuration details	konfiguratsiya haqida maʼlumot
+База добавляется в список 1С (ibases.v8i); прежний список сохраняется как ibases.v8i.bak.	The infobase is added to the 1C list (ibases.v8i); the previous list is saved as ibases.v8i.bak.	Baza 1C röyxatiga (ibases.v8i) qöşiladi; avvalgi röyxat ibases.v8i.bak sifatida saqlanadi.
+Файловая	File	Fayl
+Серверная	Server	Server
+Веб	Web	Veb
+Имя в списке	Name in list	Röyxatdagi nom
+Группа (необязательно)	Group (optional)	Guruh (ixtiyoriy)
+например, Склад	e.g. Warehouse	masalan, Ombor
+Каталог базы	Infobase directory	Baza katalogi
+Создать пустую базу в этом каталоге	Create an empty infobase in this directory	Şu katalogda böş baza yaratiş
+1cv8 CREATEINFOBASE: новая база без конфигурации	1cv8 CREATEINFOBASE: new infobase without configuration	1cv8 CREATEINFOBASE: konfiguratsiyasiz yangi baza
+Сервер	Server	Server
+Имя базы на сервере	Infobase name on the server	Serverdagi baza nomi
+Адрес	Address	Manzil
+Версия платформы (маска, необязательно)	Platform version (mask, optional)	Platforma versiyasi (niqob, ixtiyoriy)
+Создание базы	Creating infobase	Baza yaratiş
+Создать и добавить	Create and add	Yaratiş va qöşiş
+Добавить	Add	Qöşiş
+нет платформы 1С, чтобы создать базу	no 1C platform to create an infobase	baza yaratiş uçun 1C platformasi yöq
+новая база	new infobase	yangi baza
+{} запускается	{} is starting	{} işga tuşmoqda
+версия {}	version {}	versiya {}
+Авто: {}	Auto: {}	Avto: {}
+Авто по маске «{}»	Auto by mask «{}»	«{}» niqobi böyiça avto
+{}{} — меняется в «Настройках»	{}{} — change it in «Settings»	{}{} — «Sozlamalar» da özgartiriladi
+ · пользователь {}	 · user {}	 · foydalanuvçi {}
+--record: нужно число	--record: a number is required	--record: son kerak
+--size: ШИРИНАxВЫСОТА	--size: WIDTHxHEIGHT	--size: ENIxBALANDLIK
+Настройки не сохранились	Settings were not saved	Sozlamalar saqlanmadi
+Свернуть меню до значков	Collapse menu to icons	Menyuni belgilarga qadar yiğiş
+Развернуть меню	Expand menu	Menyuni yoyiş
+тёмная	dark	qoronği
+светлая	light	yoruğ
+Свернуть все процедуры и функции	Fold all procedures and functions	Barça protsedura va funksiyalarni yiğiş
+Развернуть всё	Unfold all	Hammasini oçiş
+в платформе {} нет тонкого клиента (1cv8c)	platform {} has no thin client (1cv8c)	{} platformasida yupqa mijoz (1cv8c) yöq
+не выбрана рабочая область EDT	no EDT workspace chosen	EDT işçi sohasi tanlanmagan
+Все подсистемы	All subsystems	Barça quyi tizimlar
+Снять отбор по подсистеме	Clear the subsystem filter	Quyi tizim böyiça saralaşni olib taşlaş
+объекты и подсистемы	objects and subsystems	obyektlar va quyi tizimlar
+{}: нужна выгрузка XML (Configuration.xml) или проект 1C:EDT	{}: an XML dump (Configuration.xml) or a 1C:EDT project is needed	{}: XML eksport (Configuration.xml) yoki 1C:EDT loyihasi kerak
+База или исходники 1С	1C infobase or sources	1C bazasi yoki manba kodi
+Конфигурация, расширение, обработка, отчёт	Configuration, extension, data processor, report	Konfiguratsiya, kengaytma, işlov beriş, hisobot
+Файл не распаковался	The file was not unpacked	Fayl oçilmadi
+Это не исходники 1С	These are not 1C sources	Bu 1C manba kodi emas
+распаковка в XML	unpacking to XML	XML ga oçiş
+Не входит ни в одну подсистему.	Not in any subsystem.	Heç bir quyi tizimga kirmaydi.
+ПОДСИСТЕМЫ	SUBSYSTEMS	QUYI TIZIMLAR
+Показать в дереве только эту подсистему	Show only this subsystem in the tree	Daraxtda faqat şu quyi tizimni körsatiş
+У объекта нет модулей.	The object has no modules.	Obyektda modullar yöq.
+Выгрузка XML (Configuration.xml) или проект 1C:EDT	XML dump (Configuration.xml) or a 1C:EDT project	XML eksport (Configuration.xml) yoki 1C:EDT loyihasi
+Открыть папку…	Open folder…	Jildni oçiş…
+Файловые базы 1С (.1CD), .cf, .cfe, .epf, .erf, выгрузка XML и проект EDT — без 1С, только чтение.	1C file infobases (.1CD), .cf, .cfe, .epf, .erf, XML dumps and EDT projects — without 1C, read-only.	1C fayl bazalari (.1CD), .cf, .cfe, .epf, .erf, XML eksport va EDT loyihasi — 1C siz, faqat öqiş uçun.
+1C:EDT запускается	1C:EDT is starting	1C:EDT işga tuşmoqda
+1C:EDT не запустилась	1C:EDT did not start	1C:EDT işga tuşmadi
+1C:EDT не найдена	1C:EDT not found	1C:EDT topilmadi
+1C:EDT с рабочей областью {}	1C:EDT with workspace {}	1C:EDT, işçi soha {}
+1C:EDT: выбрать рабочую область для этой базы	1C:EDT: choose a workspace for this infobase	1C:EDT: bu baza uçun işçi sohani tanlaş
+1С:Предприятие в тонком клиенте (1cv8c)	1C:Enterprise in the thin client (1cv8c)	1C:Korxona yupqa mijozda (1cv8c)
+Забыть рабочую область	Forget the workspace	Işçi sohani unutiş
+Открыть в 1C:EDT	Open in 1C:EDT	1C:EDT da oçiş
+Папка рабочей области	Workspace folder	Işçi soha jildi
+Рабочая область 1C:EDT для этой базы (запомнится; забыть — крестик у её пути):	1C:EDT workspace for this infobase (remembered; to forget it, use the cross by its path):	Bu baza uçun 1C:EDT işçi sohasi (eslab qolinadi; unutiş — yölidagi xoç belgisi):
+Рабочая область EDT	EDT workspace	EDT işçi sohasi
+Тонкий клиент	Thin client	Yupqa mijoz
+Установите 1C:EDT (раздел «Загрузка») или укажите её папку в 1C_Loader	Install 1C:EDT («Download» section) or set its folder in 1C_Loader	1C:EDT ni örnating («Yuklab oliş» bölimi) yoki uning jildini 1C_Loader da körsating
+Во что	Into	Nimaga
+Выгрузка XML	XML dump	XML eksport
+Из чего	From	Nimadan
+Контейнер	Container	Konteyner
+Обработка	Data processor	Işlov beriş
+Отчёт	Report	Hisobot
+Проект EDT	EDT project	EDT loyihasi
+Распакованный	Unpacked	Oçilgan
+Расширение	Extension	Kengaytma
+Это направление конвертера ещё в разработке	This converter direction is still in development	Konverterning bu yönalişi hali işlab çiqilmoqda
+скоро	soon	tez orada
+Версии…	Versions…	Versiyalar…
+Выберите продукт и версию	Choose a product and version	Mahsulot va versiyani tanlang
+Другое	Other	Boşqa
+Конфигурации	Configurations	Konfiguratsiyalar
+Платформа и EDT	Platform and EDT	Platforma va EDT
+Размер шрифта	Font size	Şrift ölçami
+Ширина табуляции	Tab width	Tabulyatsiya kengligi
+Пробелы	Whitespace	Böşliqlar
+Показывать пробелы точками и табуляцию стрелками	Show spaces as dots and tabs as arrows	Böşliqlarni nuqta, tabulyatsiyani strelka bilan körsatiş
+Длина строки	Line length	Qator uzunligi
+Выравнивание	Formatting	Tekislaş
+Табуляцию заменять пробелами (по ширине табуляции)	Replace tabs with spaces (by tab width)	Tabulyatsiyani böşliqlarga almaştiriş (tabulyatsiya kengligida)
+Без пустых строк в начале и в конце блока	No blank lines at the start and end of a block	Blok boşi va oxirida böş qatorlarsiz
+Запросы: Текст = " / |ВЫБРАТЬ … / |";	Queries: Текст = " / |ВЫБРАТЬ … / |";	Sörovlar: Текст = " / |ВЫБРАТЬ … / |";
+Пробел после запятой	Space after a comma	Verguldan keyin böşliq
+Отступы	Indents	Çekinişlar
+Уровни отступа разными цветами (indent-rainbow)	Indent levels in different colours (indent-rainbow)	Çekiniş darajalari har xil rangda (indent-rainbow)
+Скобки	Brackets	Qavslar
+Парные скобки разными цветами (Rainbow Brackets)	Paired brackets in different colours (Rainbow Brackets)	Juft qavslar har xil rangda (Rainbow Brackets)
+Цвета	Colours	Ranglar
+Проверка кода — свои правила (edtconv check, без Java)	Code check — own rules (edtconv check, no Java)	Kod tekşiruvi — öz qoidalar (edtconv check, Java'siz)
+Проверять модуль сразу при открытии	Check a module as soon as it opens	Modulni oçilişi bilan tekşiriş
+Читатель	Reader	Öquvçi
+Яркая	Vivid	Yorqin
+Своя	Custom	Öziniki
+Ключевые слова	Keywords	Kalit sözlar
+Строки	Strings	Satrlar
+Комментарии	Comments	Izohlar
+Числа	Numbers	Sonlar
+Препроцессор и директивы	Preprocessor and directives	Preprotsessor va direktivalar
+Имена	Names	Nomlar
+{}\nфайл {}	{}\nfile {}	{}\nfayl {}
+{}  ·  строка {}	{}  ·  line {}	{}  ·  qator {}
+{} строк, процедур и функций {}	{} lines, {} procedures and functions	{} qator, protsedura va funksiyalar {}
+«{}» используется: {}{}	«{}» is used: {}{}	«{}» işlatilgan: {}{}
+Вид формы не читается: {}	The form layout cannot be read: {}	Forma körinişi öqilmaydi: {}
+Выгружено модулей: {}\n{}	Modules saved: {}\n{}	Saqlangan modullar: {}\n{}
+Где используется «{}»	Where «{}» is used	«{}» qayerda işlatilgan
+Исправить все ({})	Fix all ({})	Hammasini tuzatiş ({})
+Исправлено: {}	Fixed: {}	Tuzatildi: {}
+Ищу «{}» во всех модулях… {}%	Searching for «{}» in all modules… {}%	«{}» barça modullarda qidirilmoqda… {}%
+Команда «{}»	Command «{}»	«{}» buyruği
+Модули не прочитались: {}	Modules could not be read: {}	Modullar öqilmadi: {}
+Основная конфигурация базы (CONFIG) пустая: обновление конфигурации не завершено. Показана конфигурация конфигуратора из {}.	The main configuration of the infobase (CONFIG) is empty: the configuration update is not finished. The Designer configuration from {} is shown.	Bazaning asosiy konfiguratsiyasi (CONFIG) böş: konfiguratsiyani yangilaş tugallanmagan. {} dan Konfigurator konfiguratsiyasi körsatilgan.
+Проверка: ошибок {}, предупреждений {}, замечаний {}, советов {}	Check: {} errors, {} warnings, {} notes, {} hints	Tekşiruv: xatolar {}, ogohlantirişlar {}, izohlar {}, maslahatlar {}
+Свёрнуто строк: {}	Folded lines: {}	Yiğilgan qatorlar: {}
+Текст не читается: {}	The text cannot be read: {}	Matn öqilmaydi: {}
+модулей: {} из {}	modules: {} of {}	modullar: {} / {}
+строка {}	line {}	qator {}
+Редактор кода	Code editor	Kod muharriri
+Сбросить	Reset	Tiklaş
+{}  ↻ на себя	{}  ↻ to itself	{}  ↻ öziga
+{}\nУИД {}	{}\nUUID {}	{}\nUUID {}
+Запись {}	Record {}	Yozuv {}
+Запись {} байт · мест под записи: {} · объекты: данные {}, тексты {}, индексы {}	Record {} bytes · record slots: {} · objects: data {}, texts {}, indexes {}	Yozuv {} bayt · yozuv örinlari: {} · obyektlar: ma'lumot {}, matnlar {}, indekslar {}
+Запись не читается: {}	The record cannot be read: {}	Yozuv öqilmaydi: {}
+Используется: {}{}	Used: {}{}	Işlatilgan: {}{}
+двоичные данные, {}	binary data, {}	ikkilik ma'lumot, {}
+запись {} · {}	record {} · {}	yozuv {} · {}
+ошибка: {}	error: {}	xato: {}
+{} — 1С Читатель	{} — 1C Reader	{} — 1C Öquvçi
+{}: остановлено	{}: stopped	{}: töxtatildi
+Свойства не читаются: {}	Properties cannot be read: {}	Xossalar öqilmaydi: {}
+табличная часть, колонок: {}	tabular section, columns: {}	jadval qismi, ustunlar: {}
+\nНе прочитано записей: {}	\nRecords not read: {}	\nÖqilmagan yozuvlar: {}
+{}\nПапка: {}	{}\nFolder: {}	{}\nJild: {}
+Выгружено записей: {}\n{}	Records saved: {}\n{}	Saqlangan yozuvlar: {}\n{}
+Выгрузка {}	Export {}	Eksport {}
+Записей: {}	Records: {}	Yozuvlar: {}
+Найдено {} из {}	Found {} of {}	Topildi {} / {}
+Сохранено файлов конфигурации: {}\n{}	Configuration files saved: {}\n{}	Saqlangan konfiguratsiya fayllari: {}\n{}
+нечитаемых {}	unreadable {}	öqilmaydigan {}
+с записями {}	with records {}	yozuvli {}
+страница {} КБ	page {} KB	sahifa {} KB
+считаю… {}%	counting… {}%	sanalmoqda… {}%
+читаю записи… {}%	reading records… {}%	yozuvlar öqilmoqda… {}%
+{}\n{}\nзаписей: {}	{}\n{}\nrecords: {}	{}\n{}\nyozuvlar: {}
+{}\nзаписей: {}	{}\nrecords: {}	{}\nyozuvlar: {}
+{} из {}	{} of {}	{} / {}
+имён нет: {}	no names: {}	nomlar yöq: {}
+читаю имена… {}%	reading names… {}%	nomlar öqilmoqda… {}%
+до 1 с	under 1 s	1 s gaça
+≈ {} с	≈ {} s	≈ {} s
+≈ {} мин	≈ {} min	≈ {} daq
+≈ {} мин {} с	≈ {} min {} s	≈ {} daq {} s
+прошло {} · осталось {}	{} elapsed · {} left	{} ötdi · {} qoldi
+прошло {} · дольше оценки	{} elapsed · longer than estimated	{} ötdi · bahodan uzoqroq
+по прошлым запускам	from past runs	ötgan işga tuşirişlar böyiça
+по замерам	from measurements	ölçovlar böyiça
+Примерное время: {}{} · {}	Estimated time: {}{} · {}	Taxminiy vaqt: {}{} · {}
+Системная рамка окна	System window frame	Tizim oyna ramkasi
+Авто	Auto	Avto
+Баз пока нет	No bases yet	Hozirça baza yöq
+Веб-клиент	Web client	Veb-klient
+Журнал запуска	Start log	Işga tuşiriş jurnali
+Журнал скопирован	Log copied	Jurnal nusxalandi
+Запускать платформой {}	Start with platform {}	{} platformasi bilan işga tuşiriş
+Изменить свойства базы	Edit the base's properties	Baza xossalarini özgartiriş
+Имя, группа, расположение, версия платформы, клиент, параметры	Name, group, location, platform version, client, parameters	Nom, guruh, joylaşuv, platforma versiyasi, klient, parametrlar
+Команда скопирована	Command copied	Buyruq nusxalandi
+Копировать журнал	Copy log	Jurnalni nusxalaş
+Копировать команду установки	Copy the install command	Örnatiş buyruğini nusxalaş
+Маска версии убрана	Version mask removed	Versiya niqobi olib taşlandi
+Меняется только список 1С (ibases.v8i; прежний сохраняется как ibases.v8i.bak). Сама база и пароль в строке соединения не трогаются.	Only the 1C list changes (ibases.v8i; the old one is kept as ibases.v8i.bak). The base itself and the password in the connection string are not touched.	Faqat 1C röyxati özgaradi (ibases.v8i; eskisi ibases.v8i.bak bölib qoladi). Bazaning özi va ulaniş satridagi parol tegilmaydi.
+Не сохранено	Not saved	Saqlanmadi
+Открыть каталог	Open folder	Papkani oçiş
+ПРОВЕРКА ЗАПУСКА	START CHECK	IŞGA TUŞIRIŞ TEKŞIRUVI
+Параметры запуска (необязательно)	Start parameters (optional)	Işga tuşiriş parametrlari (ixtiyoriy)
+Платформа выбрана	Platform chosen	Platforma tanlandi
+Проверить снова	Check again	Qayta tekşiriş
+Свойства базы	Base properties	Baza xossalari
+Свойства сохранены	Properties saved	Xossalar saqlandi
+Скрыть	Hide	Yaşiriş
+Сохранить	Save	Saqlaş
+Список 1С ({}) ещё не создан: добавьте базу кнопкой «Новая база»	The 1C list ({}) does not exist yet: add a base with «New base»	1C röyxati ({}) hali yaratilmagan: «Yangi baza» tugmasi bilan baza qöşing
+Толстый клиент	Thick client	Qalin klient
+Убрать маску версии	Remove the version mask	Versiya niqobini olib taşlaş
+Что 1С вывела при запуске: для поддержки или поиска	What 1C printed at start: for support or a search	1C işga tuşganda nima çiqardi: yordam yoki qidiruv uçun
+код завершения	exit code	çiqiş kodi
+сигнал	signal	signal
+Платформа 1С не найдена	1C platform not found	1C platformasi topilmadi
+Нет платформы для этой базы	No platform for this base	Bu baza uçun platforma yöq
+Маска версии в списке баз	Version mask in the base list	Bazalar röyxatida versiya niqobi
+В платформе нет клиента	The platform has no client	Platformada klient yöq
+Нет тонкого клиента	No thin client	Yupqa klient yöq
+Нет каталога базы	Base folder missing	Baza papkasi yöq
+В каталоге нет файла базы	No base file in the folder	Papkada baza fayli yöq
+Файл базы только для чтения	Base file is read-only	Baza fayli faqat öqiş uçun
+Непонятно, где база	Base location unknown	Baza qayerdaligi noma'lum
+Не хватает библиотеки	A library is missing	Kutubxona yetişmaydi
+Нет графического экрана	No graphical display	Grafik ekran yöq
+Нет лицензии 1С	No 1C license	1C litsenziyasi yöq
+База занята	Base is busy	Baza band
+База новее платформы	Base is newer than the platform	Baza platformadan yangiroq
+Нет прав	No permission	Huquq yöq
+1С упала	1C crashed	1C qulab tuşdi
+1С завершилась сразу	1C exited at once	1C darhol yopildi
+Выберите версию и нажмите «Скачать и установить»	Choose the version and press «Download and install»	Versiyani tanlang va «Yuklab olib örnatiş»ni bosing
+Установка библиотек: система спросит пароль в своём окне	Installing libraries: the system asks the password in its own window	Kutubxonalar örnatilmoqda: tizim parolni öz oynasida söraydi
+Установка не запустилась	The install did not start	Örnatiş boşlanmadi
+Установить платформу	Install the platform	Platformani örnatiş
+Установить платформу {}	Install platform {}	{} platformasini örnatiş
+Установить библиотеки	Install the libraries	Kutubxonalarni örnatiş
+Встроенные библиотеки для 1С	Bundled libraries for 1C	1C uçun içki kutubxonalar
+libwoff2dec.so.1.0.2 и др., если их нет в системе (лицензия MIT)	libwoff2dec.so.1.0.2 and others, when the system lacks them (MIT license)	libwoff2dec.so.1.0.2 va boşqalar, tizimda yöq bölsa (MIT litsenziyasi)
+Встроенные библиотеки включены	Bundled libraries turned on	Içki kutubxonalar yoqildi
+Запустите базу ещё раз	Start the base again	Bazani qayta işga tuşiring
+Использовать встроенные библиотеки	Use the bundled libraries	Içki kutubxonalardan foydalaniş

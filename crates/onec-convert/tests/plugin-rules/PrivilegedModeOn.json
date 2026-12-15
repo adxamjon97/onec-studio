@@ -1,0 +1,14 @@
+{
+  "key": "PrivilegedModeOn",
+  "name": "Включение привилегированного режима",
+  "description": "Привилегированный режим отключает проверку прав. Включайте его только в общем модуле с флагом Привилегированный или с комментарием, почему это безопасно.",
+  "level": "warning",
+  "severity": "CRITICAL",
+  "message": "Проверьте, нужен ли привилегированный режим: {name}",
+  "modules": ["Form", "Object", "Manager"],
+  "query": "(method_call name: (identifier) @name (#match? @name \"^(?i)(установитьпривилегированныйрежим|setprivilegedmode)$\") arguments: (arguments (expression (const_expression (boolean (TRUE_KEYWORD)))))) @hit",
+  "examples": {
+    "bad": "УстановитьПривилегированныйРежим(Истина);",
+    "good": ["УстановитьПривилегированныйРежим(Ложь);", "ПривилегированныйРежим();"]
+  }
+}

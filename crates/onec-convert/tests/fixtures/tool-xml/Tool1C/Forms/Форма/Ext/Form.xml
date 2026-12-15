@@ -1,0 +1,1189 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcssch="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<AutoTitle>false</AutoTitle>
+	<CommandBarLocation>None</CommandBarLocation>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
+		<Autofill>false</Autofill>
+	</AutoCommandBar>
+	<Events>
+		<Event name="OnOpen">ПриОткрытии</Event>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<Pages name="Страницы" id="153">
+			<PagesRepresentation>TabsOnTop</PagesRepresentation>
+			<ExtendedTooltip name="СтраницыРасширеннаяПодсказка" id="154"/>
+			<Events>
+				<Event name="OnCurrentPageChange">СтраницыПриСменеСтраницы</Event>
+			</Events>
+			<ChildItems>
+				<Page name="СтраницаКонфигурация" id="68">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Конфигурация</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаКонфигурацияРасширеннаяПодсказка" id="69"/>
+					<ChildItems>
+						<UsualGroup name="КонфигурацияШапка" id="6">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="КонфигурацияШапкаРасширеннаяПодсказка" id="7"/>
+							<ChildItems>
+								<Button name="КнопкаПосчитать" id="1">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.Посчитать</CommandName>
+									<ExtendedTooltip name="КнопкаПосчитатьРасширеннаяПодсказка" id="2"/>
+								</Button>
+								<LabelDecoration name="СводкаБазы" id="3">
+									<ContextMenu name="СводкаБазыКонтекстноеМеню" id="4"/>
+									<ExtendedTooltip name="СводкаБазыРасширеннаяПодсказка" id="5"/>
+								</LabelDecoration>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="КонфигурацияКолонки" id="32">
+							<VerticalStretch>true</VerticalStretch>
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="КонфигурацияКолонкиРасширеннаяПодсказка" id="33"/>
+							<ChildItems>
+								<Table name="ДеревоОбъектов" id="23">
+									<Representation>Tree</Representation>
+									<CommandBarLocation>None</CommandBarLocation>
+									<ReadOnly>true</ReadOnly>
+									<Width>75</Width>
+									<HeightInTableRows>12</HeightInTableRows>
+									<DataPath>ДеревоОбъектов</DataPath>
+									<ContextMenu name="ДеревоОбъектовКонтекстноеМеню" id="24"/>
+									<AutoCommandBar name="ДеревоОбъектовКоманднаяПанель" id="25"/>
+									<ExtendedTooltip name="ДеревоОбъектовРасширеннаяПодсказка" id="26"/>
+									<SearchStringAddition name="ДеревоОбъектовСтрокаПоиска" id="155">
+										<AdditionSource>
+											<Item>ДеревоОбъектов</Item>
+											<Type>SearchStringRepresentation</Type>
+										</AdditionSource>
+										<ContextMenu name="ДеревоОбъектовСтрокаПоискаКонтекстноеМеню" id="156"/>
+										<ExtendedTooltip name="ДеревоОбъектовСтрокаПоискаРасширеннаяПодсказка" id="157"/>
+									</SearchStringAddition>
+									<ViewStatusAddition name="ДеревоОбъектовСостояниеПросмотра" id="158">
+										<AdditionSource>
+											<Item>ДеревоОбъектов</Item>
+											<Type>ViewStatusRepresentation</Type>
+										</AdditionSource>
+										<ContextMenu name="ДеревоОбъектовСостояниеПросмотраКонтекстноеМеню" id="159"/>
+										<ExtendedTooltip name="ДеревоОбъектовСостояниеПросмотраРасширеннаяПодсказка" id="160"/>
+									</ViewStatusAddition>
+									<SearchControlAddition name="ДеревоОбъектовУправлениеПоиском" id="161">
+										<AdditionSource>
+											<Item>ДеревоОбъектов</Item>
+											<Type>SearchControl</Type>
+										</AdditionSource>
+										<ContextMenu name="ДеревоОбъектовУправлениеПоискомКонтекстноеМеню" id="162"/>
+										<ExtendedTooltip name="ДеревоОбъектовУправлениеПоискомРасширеннаяПодсказка" id="163"/>
+									</SearchControlAddition>
+									<Events>
+										<Event name="OnActivateRow">ДеревоОбъектовПриАктивизацииСтроки</Event>
+									</Events>
+									<ChildItems>
+										<InputField name="ДеревоОбъектовПредставление" id="8">
+											<DataPath>ДеревоОбъектов.Представление</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>34</Width>
+											<ContextMenu name="ДеревоОбъектовПредставлениеКонтекстноеМеню" id="9"/>
+											<ExtendedTooltip name="ДеревоОбъектовПредставлениеРасширеннаяПодсказка" id="10"/>
+										</InputField>
+										<InputField name="ДеревоОбъектовЗаписей" id="11">
+											<DataPath>ДеревоОбъектов.Записей</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>10</Width>
+											<ContextMenu name="ДеревоОбъектовЗаписейКонтекстноеМеню" id="12"/>
+											<ExtendedTooltip name="ДеревоОбъектовЗаписейРасширеннаяПодсказка" id="13"/>
+										</InputField>
+										<InputField name="ДеревоОбъектовРазмерТекст" id="14">
+											<DataPath>ДеревоОбъектов.РазмерТекст</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>9</Width>
+											<ContextMenu name="ДеревоОбъектовРазмерТекстКонтекстноеМеню" id="15"/>
+											<ExtendedTooltip name="ДеревоОбъектовРазмерТекстРасширеннаяПодсказка" id="16"/>
+										</InputField>
+										<InputField name="ДеревоОбъектовПроведено" id="17">
+											<DataPath>ДеревоОбъектов.Проведено</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>9</Width>
+											<ContextMenu name="ДеревоОбъектовПроведеноКонтекстноеМеню" id="18"/>
+											<ExtendedTooltip name="ДеревоОбъектовПроведеноРасширеннаяПодсказка" id="19"/>
+										</InputField>
+										<InputField name="ДеревоОбъектовПомечено" id="20">
+											<DataPath>ДеревоОбъектов.Помечено</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>9</Width>
+											<ContextMenu name="ДеревоОбъектовПомеченоКонтекстноеМеню" id="21"/>
+											<ExtendedTooltip name="ДеревоОбъектовПомеченоРасширеннаяПодсказка" id="22"/>
+										</InputField>
+									</ChildItems>
+								</Table>
+								<UsualGroup name="ГруппаПодробности" id="30">
+									<Title>
+										<v8:item>
+											<v8:lang>ru</v8:lang>
+											<v8:content>Выбранный объект</v8:content>
+										</v8:item>
+									</Title>
+									<Width>50</Width>
+									<HorizontalStretch>false</HorizontalStretch>
+									<VerticalStretch>true</VerticalStretch>
+									<Group>Vertical</Group>
+									<Representation>NormalSeparation</Representation>
+									<ExtendedTooltip name="ГруппаПодробностиРасширеннаяПодсказка" id="31"/>
+									<ChildItems>
+										<InputField name="ПодробностиОбъекта" id="27">
+											<DataPath>ПодробностиОбъекта</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<TitleLocation>None</TitleLocation>
+											<Width>50</Width>
+											<AutoMaxWidth>false</AutoMaxWidth>
+											<Height>10</Height>
+											<AutoMaxHeight>false</AutoMaxHeight>
+											<HorizontalStretch>true</HorizontalStretch>
+											<VerticalStretch>true</VerticalStretch>
+											<MultiLine>true</MultiLine>
+											<ContextMenu name="ПодробностиОбъектаКонтекстноеМеню" id="28"/>
+											<ExtendedTooltip name="ПодробностиОбъектаРасширеннаяПодсказка" id="29"/>
+										</InputField>
+									</ChildItems>
+								</UsualGroup>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаРасширения" id="59">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Расширения конфигурации</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Vertical</Group>
+							<Representation>NormalSeparation</Representation>
+							<ExtendedTooltip name="ГруппаРасширенияРасширеннаяПодсказка" id="60"/>
+							<ChildItems>
+								<Table name="Расширения" id="55">
+									<CommandBarLocation>None</CommandBarLocation>
+									<ReadOnly>true</ReadOnly>
+									<HeightInTableRows>4</HeightInTableRows>
+									<VerticalStretch>false</VerticalStretch>
+									<DataPath>Расширения</DataPath>
+									<RowFilter xsi:nil="true"/>
+									<ContextMenu name="РасширенияКонтекстноеМеню" id="56"/>
+									<AutoCommandBar name="РасширенияКоманднаяПанель" id="57"/>
+									<ExtendedTooltip name="РасширенияРасширеннаяПодсказка" id="58"/>
+									<SearchStringAddition name="РасширенияСтрокаПоиска" id="164">
+										<AdditionSource>
+											<Item>Расширения</Item>
+											<Type>SearchStringRepresentation</Type>
+										</AdditionSource>
+										<ContextMenu name="РасширенияСтрокаПоискаКонтекстноеМеню" id="165"/>
+										<ExtendedTooltip name="РасширенияСтрокаПоискаРасширеннаяПодсказка" id="166"/>
+									</SearchStringAddition>
+									<ViewStatusAddition name="РасширенияСостояниеПросмотра" id="167">
+										<AdditionSource>
+											<Item>Расширения</Item>
+											<Type>ViewStatusRepresentation</Type>
+										</AdditionSource>
+										<ContextMenu name="РасширенияСостояниеПросмотраКонтекстноеМеню" id="168"/>
+										<ExtendedTooltip name="РасширенияСостояниеПросмотраРасширеннаяПодсказка" id="169"/>
+									</ViewStatusAddition>
+									<SearchControlAddition name="РасширенияУправлениеПоиском" id="170">
+										<AdditionSource>
+											<Item>Расширения</Item>
+											<Type>SearchControl</Type>
+										</AdditionSource>
+										<ContextMenu name="РасширенияУправлениеПоискомКонтекстноеМеню" id="171"/>
+										<ExtendedTooltip name="РасширенияУправлениеПоискомРасширеннаяПодсказка" id="172"/>
+									</SearchControlAddition>
+									<ChildItems>
+										<InputField name="РасширенияИмя" id="34">
+											<DataPath>Расширения.Имя</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>20</Width>
+											<ContextMenu name="РасширенияИмяКонтекстноеМеню" id="35"/>
+											<ExtendedTooltip name="РасширенияИмяРасширеннаяПодсказка" id="36"/>
+										</InputField>
+										<InputField name="РасширенияСиноним" id="37">
+											<DataPath>Расширения.Синоним</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>30</Width>
+											<ContextMenu name="РасширенияСинонимКонтекстноеМеню" id="38"/>
+											<ExtendedTooltip name="РасширенияСинонимРасширеннаяПодсказка" id="39"/>
+										</InputField>
+										<InputField name="РасширенияВерсия" id="40">
+											<DataPath>Расширения.Версия</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>12</Width>
+											<ContextMenu name="РасширенияВерсияКонтекстноеМеню" id="41"/>
+											<ExtendedTooltip name="РасширенияВерсияРасширеннаяПодсказка" id="42"/>
+										</InputField>
+										<InputField name="РасширенияНазначение" id="43">
+											<DataPath>Расширения.Назначение</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>14</Width>
+											<ContextMenu name="РасширенияНазначениеКонтекстноеМеню" id="44"/>
+											<ExtendedTooltip name="РасширенияНазначениеРасширеннаяПодсказка" id="45"/>
+										</InputField>
+										<CheckBoxField name="РасширенияАктивно" id="46">
+											<DataPath>Расширения.Активно</DataPath>
+											<CheckBoxType>Auto</CheckBoxType>
+											<ContextMenu name="РасширенияАктивноКонтекстноеМеню" id="47"/>
+											<ExtendedTooltip name="РасширенияАктивноРасширеннаяПодсказка" id="48"/>
+										</CheckBoxField>
+										<CheckBoxField name="РасширенияБезопасныйРежим" id="49">
+											<DataPath>Расширения.БезопасныйРежим</DataPath>
+											<CheckBoxType>Auto</CheckBoxType>
+											<ContextMenu name="РасширенияБезопасныйРежимКонтекстноеМеню" id="50"/>
+											<ExtendedTooltip name="РасширенияБезопасныйРежимРасширеннаяПодсказка" id="51"/>
+										</CheckBoxField>
+										<InputField name="РасширенияРазмер" id="52">
+											<DataPath>Расширения.Размер</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<Width>10</Width>
+											<ContextMenu name="РасширенияРазмерКонтекстноеМеню" id="53"/>
+											<ExtendedTooltip name="РасширенияРазмерРасширеннаяПодсказка" id="54"/>
+										</InputField>
+									</ChildItems>
+								</Table>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ПодвалКонфигурации" id="66">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ПодвалКонфигурацииРасширеннаяПодсказка" id="67"/>
+							<ChildItems>
+								<LabelDecoration name="ОбОбработке" id="61">
+									<ContextMenu name="ОбОбработкеКонтекстноеМеню" id="62"/>
+									<ExtendedTooltip name="ОбОбработкеРасширеннаяПодсказка" id="63"/>
+								</LabelDecoration>
+								<Button name="КнопкаСправка" id="64">
+									<Type>Hyperlink</Type>
+									<CommandName>Form.StandardCommand.Help</CommandName>
+									<ExtendedTooltip name="КнопкаСправкаРасширеннаяПодсказка" id="65"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаТерминал" id="116">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Терминал</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаТерминалРасширеннаяПодсказка" id="117"/>
+					<ChildItems>
+						<UsualGroup name="Колонки" id="114">
+							<VerticalStretch>true</VerticalStretch>
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="КолонкиРасширеннаяПодсказка" id="115"/>
+							<ChildItems>
+								<UsualGroup name="Терминал" id="84">
+									<HorizontalStretch>true</HorizontalStretch>
+									<VerticalStretch>true</VerticalStretch>
+									<Group>Vertical</Group>
+									<Representation>None</Representation>
+									<ShowTitle>false</ShowTitle>
+									<ExtendedTooltip name="ТерминалРасширеннаяПодсказка" id="85"/>
+									<ChildItems>
+										<InputField name="Вывод" id="70">
+											<DataPath>Вывод</DataPath>
+											<ReadOnly>true</ReadOnly>
+											<TitleLocation>None</TitleLocation>
+											<Width>80</Width>
+											<AutoMaxWidth>false</AutoMaxWidth>
+											<Height>12</Height>
+											<AutoMaxHeight>false</AutoMaxHeight>
+											<HorizontalStretch>true</HorizontalStretch>
+											<VerticalStretch>true</VerticalStretch>
+											<MultiLine>true</MultiLine>
+											<ContextMenu name="ВыводКонтекстноеМеню" id="71"/>
+											<ExtendedTooltip name="ВыводРасширеннаяПодсказка" id="72"/>
+										</InputField>
+										<UsualGroup name="СтрокаКоманды" id="82">
+											<Group>AlwaysHorizontal</Group>
+											<Representation>None</Representation>
+											<ShowTitle>false</ShowTitle>
+											<ExtendedTooltip name="СтрокаКомандыРасширеннаяПодсказка" id="83"/>
+											<ChildItems>
+												<InputField name="Команда" id="73">
+													<DataPath>Команда</DataPath>
+													<TitleLocation>None</TitleLocation>
+													<Width>60</Width>
+													<AutoMaxWidth>false</AutoMaxWidth>
+													<Height>3</Height>
+													<AutoMaxHeight>false</AutoMaxHeight>
+													<HorizontalStretch>true</HorizontalStretch>
+													<VerticalStretch>false</VerticalStretch>
+													<MultiLine>true</MultiLine>
+													<InputHint>
+														<v8:item>
+															<v8:lang>ru</v8:lang>
+															<v8:content>Команда ОС; Ctrl+Enter - выполнить</v8:content>
+														</v8:item>
+													</InputHint>
+													<ContextMenu name="КомандаКонтекстноеМеню" id="74"/>
+													<ExtendedTooltip name="КомандаРасширеннаяПодсказка" id="75"/>
+												</InputField>
+												<UsualGroup name="Кнопки" id="80">
+													<Group>Vertical</Group>
+													<Representation>None</Representation>
+													<ShowTitle>false</ShowTitle>
+													<ExtendedTooltip name="КнопкиРасширеннаяПодсказка" id="81"/>
+													<ChildItems>
+														<Button name="КнопкаВыполнить" id="76">
+															<Type>UsualButton</Type>
+															<DefaultButton>true</DefaultButton>
+															<Width>11</Width>
+															<CommandName>Form.Command.Выполнить</CommandName>
+															<ExtendedTooltip name="КнопкаВыполнитьРасширеннаяПодсказка" id="77"/>
+														</Button>
+														<Button name="КнопкаОчистить" id="78">
+															<Type>UsualButton</Type>
+															<Width>11</Width>
+															<CommandName>Form.Command.Очистить</CommandName>
+															<ExtendedTooltip name="КнопкаОчиститьРасширеннаяПодсказка" id="79"/>
+														</Button>
+													</ChildItems>
+												</UsualGroup>
+											</ChildItems>
+										</UsualGroup>
+									</ChildItems>
+								</UsualGroup>
+								<UsualGroup name="Панель" id="112">
+									<Width>46</Width>
+									<HorizontalStretch>false</HorizontalStretch>
+									<VerticalStretch>true</VerticalStretch>
+									<Group>Vertical</Group>
+									<Representation>None</Representation>
+									<ShowTitle>false</ShowTitle>
+									<ExtendedTooltip name="ПанельРасширеннаяПодсказка" id="113"/>
+									<ChildItems>
+										<UsualGroup name="Настройки" id="103">
+											<Title>
+												<v8:item>
+													<v8:lang>ru</v8:lang>
+													<v8:content>Настройки</v8:content>
+												</v8:item>
+											</Title>
+											<Group>Vertical</Group>
+											<Representation>NormalSeparation</Representation>
+											<ExtendedTooltip name="НастройкиРасширеннаяПодсказка" id="104"/>
+											<ChildItems>
+												<InputField name="Оболочка" id="86">
+													<DataPath>Оболочка</DataPath>
+													<ListChoiceMode>true</ListChoiceMode>
+													<ContextMenu name="ОболочкаКонтекстноеМеню" id="87"/>
+													<ExtendedTooltip name="ОболочкаРасширеннаяПодсказка" id="88"/>
+												</InputField>
+												<InputField name="РабочийКаталог" id="89">
+													<DataPath>РабочийКаталог</DataPath>
+													<TitleLocation>Top</TitleLocation>
+													<AutoMaxWidth>false</AutoMaxWidth>
+													<AutoMaxHeight>false</AutoMaxHeight>
+													<HorizontalStretch>true</HorizontalStretch>
+													<ContextMenu name="РабочийКаталогКонтекстноеМеню" id="90"/>
+													<ExtendedTooltip name="РабочийКаталогРасширеннаяПодсказка" id="91"/>
+												</InputField>
+												<UsualGroup name="ТаймаутИКодировка" id="98">
+													<Group>AlwaysHorizontal</Group>
+													<Representation>None</Representation>
+													<ShowTitle>false</ShowTitle>
+													<ExtendedTooltip name="ТаймаутИКодировкаРасширеннаяПодсказка" id="99"/>
+													<ChildItems>
+														<InputField name="Таймаут" id="92">
+															<DataPath>Таймаут</DataPath>
+															<Width>5</Width>
+															<ContextMenu name="ТаймаутКонтекстноеМеню" id="93"/>
+															<ExtendedTooltip name="ТаймаутРасширеннаяПодсказка" id="94"/>
+														</InputField>
+														<InputField name="КодировкаВывода" id="95">
+															<DataPath>КодировкаВывода</DataPath>
+															<TitleLocation>None</TitleLocation>
+															<Width>12</Width>
+															<ListChoiceMode>true</ListChoiceMode>
+															<ContextMenu name="КодировкаВыводаКонтекстноеМеню" id="96"/>
+															<ExtendedTooltip name="КодировкаВыводаРасширеннаяПодсказка" id="97"/>
+														</InputField>
+													</ChildItems>
+												</UsualGroup>
+												<InputField name="История" id="100">
+													<DataPath>История</DataPath>
+													<AutoMaxWidth>false</AutoMaxWidth>
+													<AutoMaxHeight>false</AutoMaxHeight>
+													<HorizontalStretch>true</HorizontalStretch>
+													<ListChoiceMode>true</ListChoiceMode>
+													<ContextMenu name="ИсторияКонтекстноеМеню" id="101"/>
+													<ExtendedTooltip name="ИсторияРасширеннаяПодсказка" id="102"/>
+													<Events>
+														<Event name="OnChange">ИсторияПриИзменении</Event>
+													</Events>
+												</InputField>
+											</ChildItems>
+										</UsualGroup>
+										<UsualGroup name="ГруппаСведения" id="110">
+											<Title>
+												<v8:item>
+													<v8:lang>ru</v8:lang>
+													<v8:content>Сведения о сервере</v8:content>
+												</v8:item>
+											</Title>
+											<VerticalStretch>true</VerticalStretch>
+											<Group>Vertical</Group>
+											<Representation>NormalSeparation</Representation>
+											<ExtendedTooltip name="ГруппаСведенияРасширеннаяПодсказка" id="111"/>
+											<ChildItems>
+												<InputField name="СведенияОСервере" id="105">
+													<DataPath>СведенияОСервере</DataPath>
+													<ReadOnly>true</ReadOnly>
+													<TitleLocation>None</TitleLocation>
+													<Width>46</Width>
+													<AutoMaxWidth>false</AutoMaxWidth>
+													<Height>8</Height>
+													<AutoMaxHeight>false</AutoMaxHeight>
+													<HorizontalStretch>true</HorizontalStretch>
+													<VerticalStretch>true</VerticalStretch>
+													<MultiLine>true</MultiLine>
+													<ContextMenu name="СведенияОСервереКонтекстноеМеню" id="106"/>
+													<ExtendedTooltip name="СведенияОСервереРасширеннаяПодсказка" id="107"/>
+												</InputField>
+												<Button name="КнопкаОбновитьСведения" id="108">
+													<Type>Hyperlink</Type>
+													<CommandName>Form.Command.ОбновитьСведения</CommandName>
+													<ExtendedTooltip name="КнопкаОбновитьСведенияРасширеннаяПодсказка" id="109"/>
+												</Button>
+											</ChildItems>
+										</UsualGroup>
+									</ChildItems>
+								</UsualGroup>
+							</ChildItems>
+						</UsualGroup>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаФайлы" id="151">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Файлы</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаФайлыРасширеннаяПодсказка" id="152"/>
+					<ChildItems>
+						<UsualGroup name="ПутьКаталога" id="125">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ПутьКаталогаРасширеннаяПодсказка" id="126"/>
+							<ChildItems>
+								<Button name="КнопкаВверх" id="118">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.Вверх</CommandName>
+									<ExtendedTooltip name="КнопкаВверхРасширеннаяПодсказка" id="119"/>
+								</Button>
+								<InputField name="ТекущийКаталог" id="120">
+									<DataPath>ТекущийКаталог</DataPath>
+									<TitleLocation>None</TitleLocation>
+									<AutoMaxWidth>false</AutoMaxWidth>
+									<AutoMaxHeight>false</AutoMaxHeight>
+									<HorizontalStretch>true</HorizontalStretch>
+									<ContextMenu name="ТекущийКаталогКонтекстноеМеню" id="121"/>
+									<ExtendedTooltip name="ТекущийКаталогРасширеннаяПодсказка" id="122"/>
+								</InputField>
+								<Button name="КнопкаПерейти" id="123">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.Перейти</CommandName>
+									<ExtendedTooltip name="КнопкаПерейтиРасширеннаяПодсказка" id="124"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+						<Table name="Файлы" id="139">
+							<CommandBarLocation>None</CommandBarLocation>
+							<ReadOnly>true</ReadOnly>
+							<HeightInTableRows>15</HeightInTableRows>
+							<DataPath>Файлы</DataPath>
+							<RowFilter xsi:nil="true"/>
+							<ContextMenu name="ФайлыКонтекстноеМеню" id="140"/>
+							<AutoCommandBar name="ФайлыКоманднаяПанель" id="141"/>
+							<ExtendedTooltip name="ФайлыРасширеннаяПодсказка" id="142"/>
+							<SearchStringAddition name="ФайлыСтрокаПоиска" id="173">
+								<AdditionSource>
+									<Item>Файлы</Item>
+									<Type>SearchStringRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ФайлыСтрокаПоискаКонтекстноеМеню" id="174"/>
+								<ExtendedTooltip name="ФайлыСтрокаПоискаРасширеннаяПодсказка" id="175"/>
+							</SearchStringAddition>
+							<ViewStatusAddition name="ФайлыСостояниеПросмотра" id="176">
+								<AdditionSource>
+									<Item>Файлы</Item>
+									<Type>ViewStatusRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ФайлыСостояниеПросмотраКонтекстноеМеню" id="177"/>
+								<ExtendedTooltip name="ФайлыСостояниеПросмотраРасширеннаяПодсказка" id="178"/>
+							</ViewStatusAddition>
+							<SearchControlAddition name="ФайлыУправлениеПоиском" id="179">
+								<AdditionSource>
+									<Item>Файлы</Item>
+									<Type>SearchControl</Type>
+								</AdditionSource>
+								<ContextMenu name="ФайлыУправлениеПоискомКонтекстноеМеню" id="180"/>
+								<ExtendedTooltip name="ФайлыУправлениеПоискомРасширеннаяПодсказка" id="181"/>
+							</SearchControlAddition>
+							<Events>
+								<Event name="Selection">ФайлыВыбор</Event>
+							</Events>
+							<ChildItems>
+								<InputField name="ФайлыИмя" id="127">
+									<DataPath>Файлы.Имя</DataPath>
+									<ReadOnly>true</ReadOnly>
+									<Width>50</Width>
+									<ContextMenu name="ФайлыИмяКонтекстноеМеню" id="128"/>
+									<ExtendedTooltip name="ФайлыИмяРасширеннаяПодсказка" id="129"/>
+								</InputField>
+								<InputField name="ФайлыТип" id="130">
+									<DataPath>Файлы.Тип</DataPath>
+									<ReadOnly>true</ReadOnly>
+									<Width>8</Width>
+									<ContextMenu name="ФайлыТипКонтекстноеМеню" id="131"/>
+									<ExtendedTooltip name="ФайлыТипРасширеннаяПодсказка" id="132"/>
+								</InputField>
+								<InputField name="ФайлыРазмер" id="133">
+									<DataPath>Файлы.Размер</DataPath>
+									<ReadOnly>true</ReadOnly>
+									<Width>12</Width>
+									<ContextMenu name="ФайлыРазмерКонтекстноеМеню" id="134"/>
+									<ExtendedTooltip name="ФайлыРазмерРасширеннаяПодсказка" id="135"/>
+								</InputField>
+								<InputField name="ФайлыИзменен" id="136">
+									<DataPath>Файлы.Изменен</DataPath>
+									<ReadOnly>true</ReadOnly>
+									<Width>18</Width>
+									<ContextMenu name="ФайлыИзмененКонтекстноеМеню" id="137"/>
+									<ExtendedTooltip name="ФайлыИзмененРасширеннаяПодсказка" id="138"/>
+								</InputField>
+							</ChildItems>
+						</Table>
+						<UsualGroup name="КнопкиФайлов" id="149">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="КнопкиФайловРасширеннаяПодсказка" id="150"/>
+							<ChildItems>
+								<Button name="КнопкаСкачать" id="143">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.Скачать</CommandName>
+									<ExtendedTooltip name="КнопкаСкачатьРасширеннаяПодсказка" id="144"/>
+								</Button>
+								<Button name="КнопкаЗагрузить" id="145">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.Загрузить</CommandName>
+									<ExtendedTooltip name="КнопкаЗагрузитьРасширеннаяПодсказка" id="146"/>
+								</Button>
+								<Button name="КнопкаТерминалЗдесь" id="147">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ТерминалЗдесь</CommandName>
+									<ExtendedTooltip name="КнопкаТерминалЗдесьРасширеннаяПодсказка" id="148"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+					</ChildItems>
+				</Page>
+			</ChildItems>
+		</Pages>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:ExternalDataProcessorObject.Tool1C</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+		<Attribute name="Команда" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Команда</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="Оболочка" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Оболочка</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="РабочийКаталог" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Рабочий каталог</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="Таймаут" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таймаут, с</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:decimal</v8:Type>
+				<v8:NumberQualifiers>
+					<v8:Digits>5</v8:Digits>
+					<v8:FractionDigits>0</v8:FractionDigits>
+					<v8:AllowedSign>Nonnegative</v8:AllowedSign>
+				</v8:NumberQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="КодировкаВывода" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Кодировка</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="Вывод" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Вывод</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="История" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>История</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СведенияОСервере" id="9">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сведения о сервере</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ПодробностиОбъекта" id="10">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Подробности</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ТекущийКаталог" id="11">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Каталог</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ДеревоОбъектов" id="12">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Объекты конфигурации</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueTree</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Представление" id="1">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Объект</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Имя" id="2">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Полное имя</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Записей" id="3">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Записей</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+						<v8:NumberQualifiers>
+							<v8:Digits>15</v8:Digits>
+							<v8:FractionDigits>0</v8:FractionDigits>
+							<v8:AllowedSign>Nonnegative</v8:AllowedSign>
+						</v8:NumberQualifiers>
+					</Type>
+				</Column>
+				<Column name="Проведено" id="4">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Проведено</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+						<v8:NumberQualifiers>
+							<v8:Digits>15</v8:Digits>
+							<v8:FractionDigits>0</v8:FractionDigits>
+							<v8:AllowedSign>Nonnegative</v8:AllowedSign>
+						</v8:NumberQualifiers>
+					</Type>
+				</Column>
+				<Column name="Помечено" id="5">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Помечено</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+						<v8:NumberQualifiers>
+							<v8:Digits>15</v8:Digits>
+							<v8:FractionDigits>0</v8:FractionDigits>
+							<v8:AllowedSign>Nonnegative</v8:AllowedSign>
+						</v8:NumberQualifiers>
+					</Type>
+				</Column>
+				<Column name="Размер" id="6">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Размер, байт</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+						<v8:NumberQualifiers>
+							<v8:Digits>15</v8:Digits>
+							<v8:FractionDigits>0</v8:FractionDigits>
+							<v8:AllowedSign>Nonnegative</v8:AllowedSign>
+						</v8:NumberQualifiers>
+					</Type>
+				</Column>
+				<Column name="РазмерТекст" id="7">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Размер</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="ЭтоГруппа" id="8">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Группа</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+		<Attribute name="Расширения" id="13">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Расширения</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Имя" id="1">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Имя</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Синоним" id="2">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Синоним</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Версия" id="3">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Версия</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Назначение" id="4">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Назначение</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Активно" id="5">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Активно</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+				<Column name="БезопасныйРежим" id="6">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Безопасный режим</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Размер" id="7">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Размер</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+		<Attribute name="Файлы" id="14">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Файлы</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Имя" id="1">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Имя</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="ПолноеИмя" id="2">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Полное имя</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="ЭтоКаталог" id="3">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Каталог</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Тип" id="4">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Тип</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Размер" id="5">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Размер</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>0</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Изменен" id="6">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Изменен</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:dateTime</v8:Type>
+						<v8:DateQualifiers>
+							<v8:DateFractions>DateTime</v8:DateFractions>
+						</v8:DateQualifiers>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+	</Attributes>
+	<Commands>
+		<Command name="Выполнить" id="1">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выполнить</v8:content>
+				</v8:item>
+			</Title>
+			<Shortcut>Ctrl+Enter</Shortcut>
+			<Action>КомандаВыполнить</Action>
+		</Command>
+		<Command name="Очистить" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Очистить</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаОчистить</Action>
+		</Command>
+		<Command name="ОбновитьСведения" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Обновить сведения</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаОбновитьСведения</Action>
+		</Command>
+		<Command name="Посчитать" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Посчитать записи и размеры</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаПосчитать</Action>
+		</Command>
+		<Command name="Вверх" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Вверх</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаВверх</Action>
+		</Command>
+		<Command name="Перейти" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Перейти</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаПерейти</Action>
+		</Command>
+		<Command name="Скачать" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Скачать</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаСкачать</Action>
+		</Command>
+		<Command name="Загрузить" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить сюда</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаЗагрузить</Action>
+		</Command>
+		<Command name="ТерминалЗдесь" id="9">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Открыть в терминале</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаТерминалЗдесь</Action>
+		</Command>
+	</Commands>
+</Form>

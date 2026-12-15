@@ -1,0 +1,13 @@
+[package]
+name = "onec-runner"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Runs any 1C tool (1cv8, ibcmd, rac, 1cedtcli, ...) and converts cf/cfe/epf/erf to and from EDT projects"
+publish = false
+
+[dependencies]
+onec-core = { path = "../onec-core" }
+
+[dev-dependencies]
+tempfile = "3"

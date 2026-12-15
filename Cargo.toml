@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/onec-core",
+    "crates/onec-releases",
+    "crates/onec-releases-mock",
+    "crates/onec-convert",
+    "crates/bsl-check",
+    "crates/xml-macro",
+    "crates/onec-1cd",
+    "crates/onec-check",
+    "crates/onec-mcp",
+    "crates/onec-runner",
+    "crates/onec-reader-ui",
+    "apps/onec-studio-cli",
+    "apps/onec-studio",
+]
+
+[workspace.package]
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+# styles of the window: ui-kit 0.2.0, vendored in third_party/ui-kit (MIT)
+ui-kit = { path = "third_party/ui-kit" }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "system_fonts", "clipboard", "wayland", "x11"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true
+panic = "abort"

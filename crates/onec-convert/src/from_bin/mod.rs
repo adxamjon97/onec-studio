@@ -1,0 +1,243 @@
+//! Binary → XML dump: what a .epf/.erf (later .cfe/.cf) holds, written as the Designer's XML export,
+//! without the platform. Ported from v8conv (MIT, web/v8-export.js and friends): the brace records are
+//! read with [`at!`], written with [`Xml`], and the platform's codes are tables made by [`codes!`].
+pub mod cf;
+pub mod chart;
+pub mod dcs;
+pub mod form;
+pub mod html;
+pub mod mxl;
+pub mod external;
+pub mod types;
+
+use crate::to_bin::brace::B;
+
+/// A path into a brace record: `at!(v; 3, 1, 2)` is `v[3][1][2]`, `None` when any step is missing.
+#[macro_export]
+macro_rules! at {
+    ($v:expr; $($i:expr),+ $(,)?) => {{
+        let r: Option<&$crate::to_bin::brace::B> = Some(&$v);
+        $( let r = r.and_then(|x| x.list()).and_then(|l| l.get($i)); )+
+        r
+    }};
+}
+
+/// A table of the platform's codes: `codes!(CHECKING: "0" => "DontCheck", "1" => "ShowError")` makes
+/// `fn checking(code) -> Option<&'static str>`, a match the compiler turns into a jump table.
+#[macro_export]
+macro_rules! codes {
+    ($vis:vis fn $name:ident: $($k:literal => $v:literal),+ $(,)?) => {
+        $vis fn $name(code: &str) -> Option<&'static str> {
+            match code { $($k => Some($v),)+ _ => None }
+        }
+    };
+}
+
+/// Reading a brace value.
+pub trait Val {
+    /// The text of a `"string"` (empty for anything else).
+    fn s(&self) -> &str;
+    /// A raw token (`1`, an id), empty for anything else.
+    fn t(&self) -> &str;
+    /// Is it the string `"x"`?
+    fn is_s(&self) -> bool;
+    fn items(&self) -> &[B];
+}
+impl Val for B {
+    fn s(&self) -> &str {
+        match self {
+            B::S(s) => s,
+            _ => "",
+        }
+    }
+    fn t(&self) -> &str {
+        match self {
+            B::T(s) => s,
+            _ => "",
+        }
+    }
+    fn is_s(&self) -> bool {
+        matches!(self, B::S(_))
+    }
+    fn items(&self) -> &[B] {
+        self.list().map_or(&[], |v| v.as_slice())
+    }
+}
+/// Reading an optional brace value (a step of [`at!`] that may be missing): empty when absent.
+pub trait OptVal<'a> {
+    fn s(self) -> &'a str;
+    fn t(self) -> &'a str;
+    fn is_s(self) -> bool;
+    fn items(self) -> &'a [B];
+}
+impl<'a> OptVal<'a> for Option<&'a B> {
+    fn s(self) -> &'a str {
+        self.map_or("", |b| b.s())
+    }
+    fn t(self) -> &'a str {
+        self.map_or("", |b| b.t())
+    }
+    fn is_s(self) -> bool {
+        self.is_some_and(|b| b.is_s())
+    }
+    fn items(self) -> &'a [B] {
+        self.map_or(&[], |b| b.items())
+    }
+}
+
+/// `{N,"lang","text",...}` → [(lang, text)].
+pub fn local_string(v: Option<&B>) -> Vec<(String, String)> {
+    let l = v.items();
+    let mut out = Vec::new();
+    let mut k = 1;
+    while k + 1 < l.len() {
+        out.push((l[k].s().to_string(), l[k + 1].s().to_string()));
+        k += 2;
+    }
+    out
+}
+
+/// The name block `{3,{1,0,id},"Name",{synonym},"comment",...}`.
+pub struct NameBlock {
+    pub id: String,
+    pub name: String,
+    pub synonym: Vec<(String, String)>,
+    pub comment: String,
+}
+pub fn name_block(v: Option<&B>) -> NameBlock {
+    let v = v.cloned().unwrap_or_default();
+    NameBlock {
+        id: at!(v; 1, 2).t().to_string(),
+        name: at!(v; 2).s().to_string(),
+        synonym: local_string(at!(v; 3)),
+        comment: at!(v; 4).s().to_string(),
+    }
+}
+
+pub const BOM: &str = "\u{feff}";
+pub fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+pub fn esc_attr(s: &str) -> String {
+    esc(s).replace('"', "&quot;")
+}
+/// BOM, the XML declaration and the body, as ibcmd writes it.
+pub fn document(body: &str) -> String {
+    format!("{BOM}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n{body}")
+}
+
+/// Lines with tab indents, as ibcmd writes them: `open`/`close` pair up, `leaf` is one line.
+#[derive(Default)]
+pub struct Xml {
+    pub lines: Vec<String>,
+    pub depth: usize,
+}
+impl Xml {
+    pub fn new(depth: usize) -> Self {
+        Xml { lines: Vec::new(), depth }
+    }
+    pub fn pad(&self) -> String {
+        "\t".repeat(self.depth)
+    }
+    fn attrs(a: &[(&str, &str)]) -> String {
+        a.iter().map(|(k, v)| format!(" {k}=\"{}\"", esc_attr(v))).collect()
+    }
+    pub fn open(&mut self, tag: &str, a: &[(&str, &str)]) -> &mut Self {
+        self.lines.push(format!("{}<{tag}{}>", self.pad(), Self::attrs(a)));
+        self.depth += 1;
+        self
+    }
+    pub fn close(&mut self, tag: &str) -> &mut Self {
+        self.depth -= 1;
+        self.lines.push(format!("{}</{tag}>", self.pad()));
+        self
+    }
+    /// `<tag>text</tag>`, or `<tag/>` when empty.
+    pub fn leaf(&mut self, tag: &str, text: &str) -> &mut Self {
+        self.leaf_a(tag, text, &[])
+    }
+    pub fn leaf_a(&mut self, tag: &str, text: &str, a: &[(&str, &str)]) -> &mut Self {
+        let line = if text.is_empty() {
+            format!("{}<{tag}{}/>", self.pad(), Self::attrs(a))
+        } else {
+            format!("{}<{tag}{}>{}</{tag}>", self.pad(), Self::attrs(a), esc(text))
+        };
+        self.lines.push(line);
+        self
+    }
+    pub fn raw(&mut self, line: &str) -> &mut Self {
+        self.lines.push(format!("{}{line}", self.pad()));
+        self
+    }
+    /// A multilingual string: `<Tag/>` when empty.
+    pub fn local(&mut self, tag: &str, items: &[(String, String)]) -> &mut Self {
+        if items.is_empty() {
+            return self.leaf(tag, "");
+        }
+        self.open(tag, &[]);
+        for (lang, text) in items {
+            self.open("v8:item", &[]).leaf("v8:lang", lang).leaf("v8:content", text).close("v8:item");
+        }
+        self.close(tag)
+    }
+    pub fn bool(&mut self, tag: &str, v: bool) -> &mut Self {
+        self.leaf(tag, if v { "true" } else { "false" })
+    }
+    pub fn text(&self) -> String {
+        self.lines.join("\r\n")
+    }
+}
+
+/// Text from bytes, without a BOM.
+pub fn utf8(b: &[u8]) -> String {
+    let s = String::from_utf8_lossy(b);
+    s.strip_prefix('\u{feff}').unwrap_or(&s).to_string()
+}
+
+pub fn b64(s: &str) -> Vec<u8> {
+    use base64::Engine;
+    let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    base64::engine::general_purpose::STANDARD.decode(clean).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::to_bin::brace::parse;
+
+    codes!(fn checking: "0" => "DontCheck", "1" => "ShowError");
+
+    #[test]
+    fn paths_and_codes() {
+        let v = parse(r#"{3,{1,0,abc},"Имя",{1,"ru","Синоним"},""}"#).unwrap();
+        assert_eq!(at!(v; 1, 2).t(), "abc");
+        let h = name_block(Some(&v));
+        assert_eq!((h.id.as_str(), h.name.as_str()), ("abc", "Имя"));
+        assert_eq!(h.synonym, vec![("ru".to_string(), "Синоним".to_string())]);
+        assert!(at!(v; 9, 1).is_none());
+        assert_eq!(checking("1"), Some("ShowError"));
+        assert_eq!(checking("7"), None);
+    }
+
+    #[test]
+    fn xml_lines() {
+        let mut x = Xml::new(0);
+        x.open("A", &[("uuid", "1")]).leaf("B", "").leaf("C", "a<b").local("S", &[]).close("A");
+        assert_eq!(x.text(), "<A uuid=\"1\">\r\n\t<B/>\r\n\t<C>a&lt;b</C>\r\n\t<S/>\r\n</A>");
+    }
+}
+
+/// A regex built from a runtime pattern, compiled once per pattern.
+pub fn dyn_re(pat: &str) -> Result<regex::Regex, regex::Error> {
+    thread_local! {
+        static CACHE: std::cell::RefCell<std::collections::HashMap<String, regex::Regex>> = Default::default();
+    }
+    CACHE.with(|c| {
+        if let Some(r) = c.borrow().get(pat) {
+            return Ok(r.clone());
+        }
+        let r = regex::Regex::new(pat)?;
+        c.borrow_mut().insert(pat.to_string(), r.clone());
+        Ok(r)
+    })
+}

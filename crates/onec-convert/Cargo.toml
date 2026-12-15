@@ -1,0 +1,41 @@
+[package]
+name = "onec-convert"
+version = "0.5.0"
+edition = "2021"
+autobins = false
+license = "MIT"
+description = "1C cf/cfe/epf <-> XML <-> EDT and BSL checks without the 1C platform (from 1C_Converter 0.5.0)"
+publish = false
+
+[lib]
+name = "onec_convert"
+path = "src/lib.rs"
+
+# The old name: scripts and project instructions call edtconv. Same command line as `1C_Studio_cli convert`.
+[[bin]]
+name = "edtconv"
+path = "src/bin/edtconv.rs"
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+libz-sys = { version = "1", features = ["static"] }
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }
+indicatif = "0.18"
+edtconv-xml = { path = "../xml-macro" }
+bsl-check = { path = "../bsl-check" }
+
+# musl's malloc is ~10x slower on edtconv's many small allocations (check, xml2edt): mimalloc instead.
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", features = ["override"] }
+
+[features]
+default = ["p8325", "p8327", "p8501", "p8504"]
+p8325 = []
+p8327 = []
+p8501 = []
+p8504 = []

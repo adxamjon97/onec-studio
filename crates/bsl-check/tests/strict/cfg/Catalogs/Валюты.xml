@@ -1,0 +1,5 @@
+<MetaDataObject><Catalog uuid="1"><Properties><Name>Валюты</Name></Properties><ChildObjects>
+<Attribute uuid="2"><Properties><Name>Курс</Name><Type><v8:Type>xs:decimal</v8:Type></Type></Properties></Attribute>
+<TabularSection uuid="4"><Properties><Name>История</Name></Properties><ChildObjects>
+<Attribute uuid="5"><Properties><Name>Дата</Name><Type><v8:Type>xs:dateTime</v8:Type></Type></Properties></Attribute>
+</ChildObjects></TabularSection></ChildObjects></Catalog></MetaDataObject>

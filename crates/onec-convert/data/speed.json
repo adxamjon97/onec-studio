@@ -1,0 +1,299 @@
+{
+ "_about": "Скорость направлений: ms = fixed_ms + ms_per_mb * MB^mb_power + ms_per_file * файлов. MB — размер источника (контейнер — сжатый, check — только .bsl). Замерено 12.12.2026 на этой машине (16 ядер, release); samples — замеры, по ним тест проверяет модель. Дальше оценка уточняется по реальным запускам (speed.json в папке настроек).",
+ "cores": 16,
+ "cf2edt": {
+  "fixed_ms": 500,
+  "ms_per_mb": 50,
+  "mb_power": 1.3,
+  "ms_per_file": 0,
+  "samples": [
+   {
+    "src": "demo.cf",
+    "mb": 19.018,
+    "files": 1,
+    "ms": 2786
+   }
+  ]
+ },
+ "cf2xml": {
+  "fixed_ms": 0,
+  "ms_per_mb": 50,
+  "mb_power": 1.3,
+  "ms_per_file": 0,
+  "samples": [
+   {
+    "src": "demo.cf",
+    "mb": 19.018,
+    "files": 1,
+    "ms": 2101
+   },
+   {
+    "src": "config-b.cf",
+    "mb": 565.8,
+    "files": 1,
+    "ms": 185000
+   }
+  ]
+ },
+ "cfe2edt": {
+  "fixed_ms": 500,
+  "ms_per_mb": 700,
+  "mb_power": 1.0,
+  "ms_per_file": 8,
+  "samples": [
+   {
+    "src": "ext-a.cfe",
+    "mb": 0.938,
+    "files": 1,
+    "ms": 1325
+   }
+  ]
+ },
+ "cfe2xml": {
+  "fixed_ms": 80,
+  "ms_per_mb": 500,
+  "mb_power": 1.4,
+  "ms_per_file": 8,
+  "samples": [
+   {
+    "src": "ext-a.cfe",
+    "mb": 0.938,
+    "files": 1,
+    "ms": 690
+   },
+   {
+    "src": "ext-b.cfe",
+    "mb": 0.614,
+    "files": 1,
+    "ms": 219
+   },
+   {
+    "src": "ext-c.cfe",
+    "mb": 0.021,
+    "files": 1,
+    "ms": 100
+   }
+  ]
+ },
+ "check": {
+  "fixed_ms": 500,
+  "ms_per_mb": 15.0,
+  "mb_power": 1.4,
+  "ms_per_file": 0,
+  "parallel": true,
+  "samples": [
+   {
+    "src": "demo-x",
+    "mb": 0.944,
+    "files": 131,
+    "ms": 191
+   },
+   {
+    "src": "ext-a-x",
+    "mb": 1.909,
+    "files": 99,
+    "ms": 404
+   },
+   {
+    "src": "tests-x",
+    "mb": 0.658,
+    "files": 2,
+    "ms": 944
+   },
+   {
+    "src": "config-b-xml",
+    "mb": 290.2,
+    "files": 8474,
+    "ms": 46600
+   }
+  ]
+ },
+ "edt2cf": {
+  "fixed_ms": 100,
+  "ms_per_mb": 0.15000000000000002,
+  "mb_power": 1.3,
+  "ms_per_file": 5,
+  "samples": [
+   {
+    "src": "demo-edt",
+    "mb": 34.314,
+    "files": 706,
+    "ms": 3645
+   }
+  ]
+ },
+ "edt2cfe": {
+  "fixed_ms": 500,
+  "ms_per_mb": 15.0,
+  "mb_power": 1.0,
+  "ms_per_file": 2,
+  "samples": [
+   {
+    "src": "ext-a-edt",
+    "mb": 4.188,
+    "files": 255,
+    "ms": 1073
+   }
+  ]
+ },
+ "edt2epf": {
+  "fixed_ms": 200,
+  "ms_per_mb": 15.0,
+  "mb_power": 1.0,
+  "ms_per_file": 2,
+  "samples": [
+   {
+    "src": "tests-edt",
+    "mb": 0.665,
+    "files": 6,
+    "ms": 222
+   }
+  ]
+ },
+ "edt2xml": {
+  "fixed_ms": 200,
+  "ms_per_mb": 0.30000000000000004,
+  "mb_power": 1.0,
+  "ms_per_file": 0.1,
+  "samples": [
+   {
+    "src": "demo-edt",
+    "mb": 34.314,
+    "files": 706,
+    "ms": 278
+   },
+   {
+    "src": "ext-a-edt",
+    "mb": 4.188,
+    "files": 255,
+    "ms": 256
+   }
+  ]
+ },
+ "epf2edt": {
+  "fixed_ms": 50,
+  "ms_per_mb": 500,
+  "mb_power": 1.0,
+  "ms_per_file": 0,
+  "samples": [
+   {
+    "src": "tests-a.epf",
+    "mb": 0.114,
+    "files": 1,
+    "ms": 107
+   }
+  ]
+ },
+ "epf2xml": {
+  "fixed_ms": 20,
+  "ms_per_mb": 200,
+  "mb_power": 1.3,
+  "ms_per_file": 0.2,
+  "samples": [
+   {
+    "src": "tests-a.epf",
+    "mb": 0.114,
+    "files": 1,
+    "ms": 32
+   },
+   {
+    "src": "tests-b.epf",
+    "mb": 0.061,
+    "files": 1,
+    "ms": 25
+   },
+   {
+    "src": "tests-c.epf",
+    "mb": 0.009,
+    "files": 1,
+    "ms": 21
+   }
+  ]
+ },
+ "xml2cf": {
+  "fixed_ms": 300,
+  "ms_per_mb": 15.0,
+  "mb_power": 1.4,
+  "ms_per_file": 1,
+  "samples": [
+   {
+    "src": "config-b-xml",
+    "mb": 1436.3,
+    "files": 35624,
+    "ms": 411000
+   },
+   {
+    "src": "demo-x",
+    "mb": 34.423,
+    "files": 917,
+    "ms": 3299
+   }
+  ]
+ },
+ "xml2cfe": {
+  "fixed_ms": 10,
+  "ms_per_mb": 15.0,
+  "mb_power": 1.4,
+  "ms_per_file": 2,
+  "samples": [
+   {
+    "src": "ext-a-x",
+    "mb": 4.204,
+    "files": 275,
+    "ms": 674
+   },
+   {
+    "src": "ext-b-x",
+    "mb": 2.412,
+    "files": 165,
+    "ms": 393
+   }
+  ]
+ },
+ "xml2edt": {
+  "fixed_ms": 30,
+  "ms_per_mb": 1.5,
+  "mb_power": 1.0,
+  "ms_per_file": 0.5,
+  "samples": [
+   {
+    "src": "demo-x",
+    "mb": 34.423,
+    "files": 917,
+    "ms": 506
+   },
+   {
+    "src": "ext-a-x",
+    "mb": 4.204,
+    "files": 275,
+    "ms": 205
+   },
+   {
+    "src": "tests-x",
+    "mb": 0.665,
+    "files": 5,
+    "ms": 32
+   }
+  ]
+ },
+ "xml2epf": {
+  "fixed_ms": 30,
+  "ms_per_mb": 70,
+  "mb_power": 1.0,
+  "ms_per_file": 0.2,
+  "samples": [
+   {
+    "src": "tests-x",
+    "mb": 0.665,
+    "files": 5,
+    "ms": 78
+   },
+   {
+    "src": "tests-b-x",
+    "mb": 0.333,
+    "files": 5,
+    "ms": 55
+   }
+  ]
+ }
+}

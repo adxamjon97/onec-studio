@@ -1,0 +1,14 @@
+{
+  "key": "TodoComment",
+  "name": "Незакрытая задача в комментарии",
+  "description": "TODO/FIXME в коде, который уходит в релиз: заведите задачу в трекере и уберите комментарий.",
+  "level": "warning",
+  "severity": "INFO",
+  "message": "Комментарий-задача: {text}",
+  "regex": "(?im)//\\s*(TODO|FIXME|СДЕЛАТЬ)\\b.*$",
+  "enabled": false,
+  "examples": {
+    "bad": ["А = 1; // TODO: убрать", "// fixme потом"],
+    "good": ["// Обработка заказа", "Т = \"TODO\";"]
+  }
+}

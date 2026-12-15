@@ -1,0 +1,11 @@
+[package]
+name = "onec-releases-mock"
+version = "0.2.1"
+edition = "2024"
+license = "MIT"
+description = "Local stand-in for releases.1c.ru and login.1c.ru, for tests and demos (std only)"
+publish = false
+
+[[bin]]
+name = "onec-releases-mock"
+path = "src/main.rs"

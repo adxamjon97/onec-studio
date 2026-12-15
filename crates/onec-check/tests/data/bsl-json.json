@@ -1,0 +1,6 @@
+{"date":"2026-11-30 10:00:00","fileinfos":[
+ {"path":"file:///w/src/Documents/%D0%97%D0%B0%D0%BA%D0%B0%D0%B7/Ext/ObjectModule.bsl","mdoRef":"Document.Заказ","diagnostics":[],
+  "metrics":{"procedures":2,"functions":1,"lines":120,"ncloc":90,"comments":10,"statements":60,"nclocData":[],"covlocData":[],"cognitiveComplexity":40,"cyclomaticComplexity":22}},
+ {"path":"CommonModules/Общий/Ext/Module.bsl","mdoRef":"CommonModule.Общий","diagnostics":[],
+  "metrics":{"procedures":1,"functions":0,"lines":10,"ncloc":8,"cognitiveComplexity":2,"cyclomaticComplexity":3}}
+],"sourceDir":"/w/src"}

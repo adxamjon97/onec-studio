@@ -1,0 +1,854 @@
+[
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "AccessibilityAtClientInObjectModuleCheck",
+  "title": "Метод или переменная доступны НаКлиенте"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "StructureCtorTooManyKeysCheck",
+  "title": "Конструктор структуры содержит слишком много ключей"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "FormModuleMissingPragmaCheck",
+  "title": "Всегда использовать директивы компиляции в модуле формы"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "QueryInLoopCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "MethodTooManyPramsCheck",
+  "title": "Метод содержит слишком много параметров"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "NotifyDescriptionToServerProcedureCheck",
+  "title": "Описание оповещения на серверную процедуру"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "EventDataExchangeLoadCheck",
+  "title": "Проверка ОбменДанными.Загрузка в обработчике события"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "EmptyExceptStatementCheck",
+  "title": "\"Попытка...Исключение\" не содержит кода в исключении"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "NstrStringLiteralFormatCheck",
+  "title": "НСтр формат строкового литерала"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "FormModulePragmaCheck",
+  "title": "Использование директив компиляции модуля формы"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "CanonicalPragmaCheck",
+  "title": "Аннотация написана канонически"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "CommonModuleServerCallCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "PasswordStorageSecureCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ChangeAndValidateInsteadOfAroundCheck",
+  "title": "Используется аннотация &ИзменениеИКонтроль вместо &Вместо"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "MethodParamTypeCheck",
+  "title": "Параметр метода имеет тип"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "VariableTypeCheck",
+  "title": "Переменная имеет тип значения"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "DynamicFeatureAccessTypeCheck",
+  "title": "Свойство объекта имеет тип возвращаемого значения"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "DynamicFeatureAccessMethodNotFoundCheck",
+  "title": "Метод в объекте не найден"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "SimpleStatementTypeCheck",
+  "title": "Утверждение меняет тип"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "InvocationParamIntersectionCheck",
+  "title": "Вызываемый тип пересекается с типом параметра"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "FunctionReturnTypeCheck",
+  "title": "Функция возвращает типизированное значение"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "FunctionCtorReturnSectionCheck",
+  "title": "Секция возвращаемого значения функции-конструктора данных"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureMethodInRegionCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "DocCommentFieldTypeCheck",
+  "title": "Поле документирующего комментария имеет описание типа"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "StructureCtorValueTypeCheck",
+  "title": "Типизация значений в конструкторе структуры"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "TypedValueAddingToUntypedCollectionCheck",
+  "title": "Добавление типизированного значения в нетипизированную коллекцию"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "StructureKeyModificationCheck",
+  "title": "Модификация ключа структуры вне функции-конструктора"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.strict",
+  "class": "SecuritySoftwareCallCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "EventHandlerBooleanParamCheck",
+  "title": "Использование булевого параметра обработчика события"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "DocCommentUseMinusCheck",
+  "title": "Использование только дефис-минуса в документирующем комментарии"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "CollectionTypeDefinitionCheck",
+  "title": "Тип коллекций в документирующем комментарии содержит тип элемента коллекции"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "ExportFunctionReturnSectionCheck",
+  "title": "Секция возвращаемого значения документирующего комментария для экспортной функции"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "FieldDefinitionNameCheck",
+  "title": "Поле документирующего комментария является корректным именем"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "FieldDefinitionTypeCheck",
+  "title": "Поле документирующего комментария не имеет определения типа"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "FieldDefinitionTypeWithLinkRefCheck",
+  "title": "Поле документирующего комментария использует объявление сложного типа вместо ссылки на тип"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "FunctionReturnSectionCheck",
+  "title": "Секция возвращаемого значения документирующего комментария содержит корректные типы"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "MultilineDescriptionEndsOnDotCheck",
+  "title": "Многострочное описание документирующего комментария оканчивается на точку"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "MultilineDescriptionFieldSuggestionCheck",
+  "title": "Многострочное описание документирующего комментария содержит определение поля"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "MultilineDescriptionParameterSuggestionCheck",
+  "title": "Многострочное описание документирующего комментария содержит определение параметра"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "ParametersSectionCheck",
+  "title": "В секции параметров документирующего комментария пропущено определение параметра"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "RedundantParametersSectionCheck",
+  "title": "Секция параметров документирующего комментария избыточная"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "ProcedureReturnSectionCheck",
+  "title": "Документирующий комментарий содежрит секцию возвращаемого значения для процедуры"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "RefLinkPartCheck",
+  "title": "Ссылка документирующего комментария на существующий объект"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "LinkPartSpaceCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl.comment",
+  "class": "TypeDefinitionCheck",
+  "title": "Определение типа документирующего комментария"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "UseNonRecommendedMethodCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "RegionEmptyCheck",
+  "title": "Область пустая"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "RestrictionExecuteExternalCodeCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "RestrictionExecuteExternalCodeComponentCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "SelfAssignCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureTopRegionCheck",
+  "title": "Стандартная область структуры модуля верхнеуровневая"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleEmptyMethodCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleUnusedLocalVariableCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleUnusedMethodCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "IsInRoleCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "UndefinedMethodCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "UndefinedFunctionCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "UndefinedVariableCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "InvocationFormEventHandlerCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "NewColorCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExportMethodInCommandFormModuleCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "LockOutOfTryCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "SelfReferenceCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureEventFormRegionsCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "FormSelfReferenceOutdatedCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureEventRegionsCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "CommonModuleNamedSelfReferenceCheck",
+  "title": "Избыточное обращение по собственному имени в общем модуле"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ManagerModuleNamedSelfReferenceCheck",
+  "title": "Избыточное обращение по собственному имени в модуле менеджера"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "RedundantExportMethodCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "AttachableEventHandlerNameCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureInitCodeInRegionCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ModuleStructureVariablesInRegionCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "PublicMethodCachingCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ConsecutiveEmptyLinesCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ReadingAttributesFromDataBaseCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExtensionVariablePrefixCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExtensionMethodPrefixCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExtensionMethodVisibleModeCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "DeprecatedProcedureOutsideDeprecatedRegionCheck",
+  "title": "Устаревшая процедура (функция) расположена вне области УстаревшиеПроцедурыИФункции"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "IsInRoleMethodRoleExistCheck",
+  "title": "Обращение к несуществующей роли"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "CodeAfterAsyncCallCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "UnknownFormParameterAccessCheck",
+  "title": "Обращение к несуществующему параметру формы"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExportProcedureMissingCommentCheck",
+  "title": "Отсутствует комментарий к экспортной процедуре (функции)"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "ExportProcedureCommentDescriptionCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "NotSupportGotoOperatorWebCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.bsl",
+  "category": "com.e1c.v8codestyle.bsl",
+  "class": "DontUseModalityModeCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightDelete",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveDelete",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveDeletePredefinedData",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveDeleteMarkedPredefinedData",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveClearDeletionMarkPredefinedData",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveSetDeletionMarkPredefinedData",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RoleRightHasRls",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightActiveUsers",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightAdministration",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightAllFunctionsMode",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightConfigurationExtensionsAdministration",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightDataAdministration",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightExclusiveMode",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveOpenExternalDataProcessors",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightInteractiveOpenExternalReports",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightOutputToPrinterFileClipboard",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightSaveUserData",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightStartAutomation",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightStartExternalConnection",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightStartThickClient",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightStartThinClient",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightStartWebClient",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightUpdateDatabaseConfiguration",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.right",
+  "category": "com.e1c.v8codestyle.right",
+  "class": "RightViewEventLog",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "InputFieldListChoiceMode",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "DynamicListItemTitleCheck",
+  "title": "Заголовок поля динамического списка пустой"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "FormListRefUseAlwaysFlagDisabledCheck",
+  "title": "У реквизита \"Ссылка\" динамического списка выключен признак \"Использовать всегда\""
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "FormListRefUserVisibilityEnabledCheck",
+  "title": "У поля \"Ссылка\" таблицы динамического списка не отключена пользовательская видимость"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "FormItemsSingleEventHandlerCheck",
+  "title": "У события должен быть уникальный обработчик"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "FormListFieldRefNotAddedCheck",
+  "title": "Реквизит \"Ссылка\" динамического списка не выведен в таблицу на форме"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "FormCommandsSingleEventHandlerCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "DataCompositionConditionalAppearanceUseCheck",
+  "title": "Используется условное оформление компоновки данных"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "DataCompositionNameVariantDefaultCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.form",
+  "category": "com.e1c.v8codestyle.form",
+  "class": "DynamicListItemTitleGenerateFix",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "ConfigurationDataLock",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "MdObjectNameLength",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameClient",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameClientServer",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameGlobal",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleType",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "MdListObjectPresentationCheck",
+  "title": "Не заполнено ни представление объекта, ни представление списка"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "MdScheduledJobDescriptionCheck",
+  "title": "Задано наименование предопределенного регламентного задания"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "MdStandardAttributeSynonymEmpty",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameServerCallCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameCachedCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameClientCachedCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameServerCallCachedCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "CommonModuleNameGlobalClientCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "ExtensionMdObjectNamePrefixCheck",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.md",
+  "category": "com.e1c.v8codestyle.md",
+  "class": "MdObjectNameUnallowedLetterCheck",
+  "title": "Имя, синоним или комментарий содержит букву “ё”"
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "CamelCaseStringLiteral",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "JoinToSubQuery",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "CastToMaxNumber",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "TempTableHasIndex",
+  "title": null
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "UsingForUpdateCheck",
+  "title": "Использование конструкции \"ДЛЯ ИЗМЕНЕНИЯ\""
+ },
+ {
+  "plugin": "com.e1c.v8codestyle.ql",
+  "category": "com.e1c.v8codestyle.ql",
+  "class": "VirtualTableFiltersCheck",
+  "title": "Отбор виртуальной таблицы должен быть в параметрах"
+ }
+]

@@ -1,0 +1,17 @@
+[package]
+name = "onec-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "1C:Enterprise infobase list, installed platforms and 1C:EDT, EDT workspaces, 1C folders, launch command lines"
+publish = false
+
+[dependencies]
+dirs = "5"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

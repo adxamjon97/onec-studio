@@ -1,0 +1,5 @@
+root = false
+
+[templates/**]
+indent_style = tab
+trim_trailing_whitespace = false
