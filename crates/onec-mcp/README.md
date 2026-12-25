@@ -1,6 +1,6 @@
 # onec-mcp
 
-MCP-сервер 1С для ИИ-агентов (stdio). Дизайн: [ADR 0002](../../docs/adr/0002-mcp-dev-and-app-control.md), структура на Rust: [ADR 0003](../../docs/adr/0003-rust-core.md).
+MCP-сервер 1С для ИИ-агентов (stdio).
 
 Статус: инструменты лаунчера (заменяют Python `onec-mod-mcp`, работают поверх `onec-core`) и F1 (чтение). Другой файл списка баз: `ONEC_IBASES=<файл>`. Работает с папкой, куда конфигурация выгружена в XML/BSL (`DumpConfigToFiles -Format Hierarchical` или `ibcmd infobase config export`). Автоматическая выгрузка из базы, запись и применение (F2) появятся, когда будет готов `onec-runner`.
 

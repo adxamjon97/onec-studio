@@ -1,4 +1,6 @@
-# Which file for which system / Какой файл для какой системы
+# Which file for which system
+
+English · [Русский](../ru/platforms.md) · [Oʻzbekcha](../uz/platforms.md)
 
 Every release (a `v*` tag, `.github/workflows/release.yml`) has these files; `<v>` is the version.
 Linux files are built on Debian 11 (glibc 2.31) and need glibc 2.30 or newer.
@@ -38,8 +40,8 @@ time) and Windows SmartScreen may warn. Signing runs by itself in `build.yml` on
 | Ubuntu 20.04 (glibc 2.31) container | `.deb` installed with `dpkg -i`, `1C_Studio_cli --version`; window binary `--version`, `ldd` | works, no missing libraries |
 | Ubuntu 22.04 (2.35), Debian 11 (2.31) containers | raw binaries `--version`, `ldd` | works |
 | Fedora 41 (2.40), openSUSE Leap 15.6 (2.38) containers | `.rpm` installed with `rpm -i`, `--version` | works |
-| Arch Linux (this machine) | `makepkg` of the PKGBUILD from the release `.tar.gz` (`scripts/package-arch.sh`) | package built: /usr/bin, .desktop, icon, licences |
-| Arch Linux (this machine) | SBOM with `cargo cyclonedx` | CycloneDX, 333 components of the window |
+| Arch Linux | `makepkg` of the PKGBUILD from the release `.tar.gz` (`scripts/package-arch.sh`) | package built: /usr/bin, .desktop, icon, licences |
+| Arch Linux | SBOM with `cargo cyclonedx` | CycloneDX, 333 components of the window |
 | Arch Linux, Xvfb | the AppImage starts the window and keeps running | works |
 | Alpine, Ubuntu 20.04, Fedora 41 containers | static musl command line (`static-pie`) `--version` | works |
 | Nix (on Arch) | `nix build .#cli` | see the release notes of this version |

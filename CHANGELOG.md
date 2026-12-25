@@ -7,9 +7,12 @@
   Files: Linux x86_64/aarch64 — window and command line, `.tar.gz`, `.deb`, `.rpm`, AppImage, a static (musl)
   command line, Flatpak bundle, Arch package `.pkg.tar.zst` and `PKGBUILD`; Windows x64/ARM64 — `.msi`, `.exe`, `.zip`;
   macOS Apple silicon/Intel — `.dmg`, `.tar.gz`; SBOM (CycloneDX) of the window and the command line. Signing (Apple notarization, Authenticode) runs once the repository has the certificates.
-  Which file for which system — `docs/platforms.md`.
+  Which file for which system — `docs/en/platforms.md` (also `docs/ru`, `docs/uz`).
 - CI on every push and pull request: Linux, Windows, macOS (clippy errors, all tests) and Nix (`nix build`).
   Windows CI no longer fails on the long paths of the tree-sitter-bsl git dependency.
+- New logo (code brackets with converter arrows, light and dark) — the app icon on every system, `.ico`, Linux icons.
+  README in English, Russian and Uzbek (`README.md`, `README.ru.md`, `README.uz.md`) with the logo and a screenshot;
+  documentation per language in `docs/en`, `docs/ru`, `docs/uz`.
 - Nix: `flake.nix` (`nix run github:adxamjon97/onec-studio`, `#cli`, `nix develop`) and `default.nix`.
 - Linux build image: Debian 11 packages now come from archive.debian.org (deb.debian.org answers 404 for them);
   `tools/runtime-libs/fetch.sh` also works on aarch64.
