@@ -64,7 +64,7 @@ Measured on 24–25.12.2026: median of 3 runs, AMD Ryzen 7 7840HS (16 threads), 
 ## Загрузка / Download
 
 Готовые файлы — на странице [Releases](../../releases): `1C_Studio-*` — окно, `1C_Studio_cli-*` — командная строка;
-Linux x86-64 (glibc 2.31+: Ubuntu 20.04+, Debian 11+) и Windows x86-64. Контрольные суммы — `SHA256SUMS`.
+Linux (x86-64, ARM64: .deb, .rpm, AppImage, Arch PKGBUILD, Flatpak, статический CLI), Windows (x64, ARM64), macOS (Apple silicon, Intel), Nix. Какой файл для какой системы — [docs/platforms.md](docs/platforms.md). Контрольные суммы — `SHA256SUMS`.
 
 ## Окно
 

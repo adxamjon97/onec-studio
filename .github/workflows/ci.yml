@@ -1,23 +1,50 @@
 name: CI
+# Every push to main and every pull request: clippy (errors only — the style warnings are not enforced yet) and all
+# tests, on Linux, Windows and macOS. No 1C platform and no network are needed by the tests.
 on:
   push:
     branches: [main]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  # tree-sitter-bsl (a git dependency) has paths longer than 260 characters: git itself (core.longpaths) fetches it
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-2022, macos-14]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Long paths (Windows)
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Linux packages
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libgl1-mesa-dev libwayland-dev
-      - run: cargo build --release -p onec-studio -p onec-studio-cli
-      - run: cargo test --release --workspace
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libgl1-mesa-dev libwayland-dev libdbus-1-dev pkg-config
+      - name: Clippy (errors)
+        run: cargo clippy --workspace --all-targets --locked -- -D clippy::correctness
+      - name: Tests
+        run: cargo test --release --workspace --locked
+  nix:
+    # flake.nix: the window and the command line build with Nix (nix build .#default .#cli)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix flake check --no-build
+      - run: nix build -L .#cli .#default
+      - run: ./result-1/bin/1C_Studio_cli --version || ./result/bin/1C_Studio_cli --version

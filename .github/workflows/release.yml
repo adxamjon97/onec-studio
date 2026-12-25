@@ -1,0 +1,61 @@
+name: Release
+# Pushing a tag v1.2.3 builds every platform (build.yml) and publishes the GitHub release with all files,
+# SHA256SUMS and the CHANGELOG.md section of that version. GitHub adds "Source code (zip / tar.gz)" itself.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: SBOM (CycloneDX) of the window and the command line
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          cargo install --locked cargo-cyclonedx
+          cargo cyclonedx -f json --no-build-deps --manifest-path apps/onec-studio/Cargo.toml
+          # component references carry the build folder: written relative to the repository
+          sed "s#$GITHUB_WORKSPACE#.#g" apps/onec-studio/onec-studio.cdx.json > "dist/1C_Studio-$V.cdx.json"
+          sed "s#$GITHUB_WORKSPACE#.#g" apps/onec-studio-cli/onec-studio-cli.cdx.json > "dist/1C_Studio_cli-$V.cdx.json"
+      - name: SHA256SUMS and notes
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          # Arch Linux -bin package description with this version and its sums
+          sx=$(sha256sum "dist/1C_Studio-$V-linux-x86_64.tar.gz" | cut -d' ' -f1)
+          sa=$(sha256sum "dist/1C_Studio-$V-linux-aarch64.tar.gz" | cut -d' ' -f1)
+          sed -e "s/@VERSION@/$V/" -e "s/@SHA_X86_64@/$sx/" -e "s/@SHA_AARCH64@/$sa/" packaging/aur/PKGBUILD.in > dist/PKGBUILD-1c-studio-bin
+          # the "## <version> ..." section of CHANGELOG.md, up to the next "## "
+          awk -v v="$V" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "1C Studio $V" > notes.md
+          printf '\n---\nBuilds without a signing certificate: macOS shows a Gatekeeper warning (right-click → Open), Windows SmartScreen may warn.\nCheck the files with SHA256SUMS.\n' >> notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "1C Studio $V" --notes-file notes.md --verify-tag

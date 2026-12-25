@@ -1,0 +1,32 @@
+<!-- Windows installer (.msi) of 1C Studio, WiX 5: built by .github/workflows/build.yml
+     wix build packaging/wix/1c-studio.wxs -arch x64|arm64 -d Version=<v> -d Bin=<target\...\release> -d Root=. -o <file>.msi
+     Puts the window and the command line into Program Files\1C Studio, a Start menu shortcut, the folder into PATH. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="1C Studio" Manufacturer="1C Studio contributors" Version="$(Version)"
+           UpgradeCode="5b1f2a63-0c7e-4d8b-9a54-1c57d10a0e18" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of 1C Studio is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AppIcon" SourceFile="$(Root)\assets\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/adxamjon97/onec-studio" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="1C Studio">
+        <Component Id="Window">
+          <File Id="Window" Source="$(Bin)\1C_Studio.exe" KeyPath="yes">
+            <Shortcut Id="StartMenu" Name="1C Studio" Directory="ProgramMenuFolder" Advertise="yes"
+                      Icon="AppIcon" WorkingDirectory="INSTALLFOLDER" />
+          </File>
+        </Component>
+        <Component Id="CommandLine">
+          <File Id="CommandLine" Source="$(Bin)\1C_Studio_cli.exe" KeyPath="yes" />
+          <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Part="last" System="yes" Action="set" Permanent="no" />
+        </Component>
+        <Component Id="Licence">
+          <File Id="Licence" Source="$(Root)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+          <File Id="Notice" Source="$(Root)\NOTICE.md" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+  </Package>
+</Wix>

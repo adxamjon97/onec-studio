@@ -1,10 +1,42 @@
 [package]
 name = "onec-studio"
-version = "0.16.17"
+version = "0.16.18"
 edition = "2024"
 license = "MIT"
 description = "1C_Studio: one window (egui + ui-kit) for 1C bases, releases, conversion, reading .1CD and code checks"
 publish = false
+
+# Linux packages (built by .github/workflows/build.yml): `cargo deb -p onec-studio --no-build`,
+# `cargo generate-rpm -p apps/onec-studio`. Both put the window and the command line into /usr/bin.
+[package.metadata.deb]
+name = "1c-studio"
+maintainer = "1C Studio contributors"
+copyright = "1C Studio contributors"
+license-file = ["../../LICENSE", "0"]
+extended-description = "One window for 1C:Enterprise work: infobase list and launching 1C, releases from releases.1c.ru, a cf/cfe/epf/erf <-> XML <-> EDT converter without the platform, reading .1CD infobases and BSL code checks."
+section = "devel"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/1C_Studio", "usr/bin/", "755"],
+    ["target/release/1C_Studio_cli", "usr/bin/", "755"],
+    ["packaging/1c-studio.desktop", "usr/share/applications/", "644"],
+    ["../../assets/icon-256.png", "usr/share/icons/hicolor/256x256/apps/1c-studio.png", "644"],
+    ["../../assets/icon.svg", "usr/share/icons/hicolor/scalable/apps/1c-studio.svg", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "1c-studio"
+summary = "1C Studio: 1C:Enterprise bases, releases, conversion, .1CD reading and BSL checks"
+license = "MIT AND LGPL-3.0-or-later"
+auto-req = "no"
+assets = [
+    { source = "target/release/1C_Studio", dest = "/usr/bin/1C_Studio", mode = "755" },
+    { source = "target/release/1C_Studio_cli", dest = "/usr/bin/1C_Studio_cli", mode = "755" },
+    { source = "packaging/1c-studio.desktop", dest = "/usr/share/applications/1c-studio.desktop", mode = "644" },
+    { source = "../../assets/icon-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/1c-studio.png", mode = "644" },
+    { source = "../../assets/icon.svg", dest = "/usr/share/icons/hicolor/scalable/apps/1c-studio.svg", mode = "644" },
+]
 
 [lib]
 name = "onec_studio"

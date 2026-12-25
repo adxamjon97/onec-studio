@@ -3450,7 +3450,7 @@ dependencies = [
 
 [[package]]
 name = "onec-studio"
-version = "0.16.17"
+version = "0.16.18"
 dependencies = [
  "anyhow",
  "dirs",
@@ -3474,7 +3474,7 @@ dependencies = [
 
 [[package]]
 name = "onec-studio-cli"
-version = "0.16.17"
+version = "0.16.18"
 dependencies = [
  "anyhow",
  "clap",

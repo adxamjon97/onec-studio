@@ -1,5 +1,19 @@
 # CHANGELOG — 1C_Studio
 
+## 0.16.18 — 25.12.2026
+
+- Releases are built and published by GitHub Actions: pushing a tag `v*` builds every platform and creates the
+  release with all files, `SHA256SUMS` and this file's section (`.github/workflows/release.yml`, `build.yml`).
+  Files: Linux x86_64/aarch64 — window and command line, `.tar.gz`, `.deb`, `.rpm`, AppImage, a static (musl)
+  command line, Flatpak bundle, Arch package `.pkg.tar.zst` and `PKGBUILD`; Windows x64/ARM64 — `.msi`, `.exe`, `.zip`;
+  macOS Apple silicon/Intel — `.dmg`, `.tar.gz`; SBOM (CycloneDX) of the window and the command line. Signing (Apple notarization, Authenticode) runs once the repository has the certificates.
+  Which file for which system — `docs/platforms.md`.
+- CI on every push and pull request: Linux, Windows, macOS (clippy errors, all tests) and Nix (`nix build`).
+  Windows CI no longer fails on the long paths of the tree-sitter-bsl git dependency.
+- Nix: `flake.nix` (`nix run github:adxamjon97/onec-studio`, `#cli`, `nix develop`) and `default.nix`.
+- Linux build image: Debian 11 packages now come from archive.debian.org (deb.debian.org answers 404 for them);
+  `tools/runtime-libs/fetch.sh` also works on aarch64.
+
 ## 0.16.17 — 25.12.2026
 
 - Сборка большой конфигурации (XML → cf, ST-38b): пик памяти 6,5 ГБ → 2,0 ГБ на всех ядрах (в один поток 5,0 → 1,5 ГБ),

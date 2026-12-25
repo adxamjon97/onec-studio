@@ -6,11 +6,13 @@
 set -euo pipefail
 OUT=${1:?папка}
 mkdir -p "$OUT" /tmp/rl && cd /tmp/rl
-apt-get update -qq >/dev/null
+apt-get -o Acquire::Check-Valid-Until=false update -qq >/dev/null
 apt-get download -qq libwoff1 libbrotli1 >/dev/null
 for d in *.deb; do dpkg-deb -x "$d" x; done
-cp -a x/usr/lib/x86_64-linux-gnu/libwoff2dec.so.1.0.2 x/usr/lib/x86_64-linux-gnu/libwoff2common.so.1.0.2 \
-      x/usr/lib/x86_64-linux-gnu/libbrotlidec.so.1.* x/usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1.* "$OUT/"
+# x86_64-linux-gnu or aarch64-linux-gnu: the architecture of the image
+L=x/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo "$(uname -m)-linux-gnu")
+cp -a $L/libwoff2dec.so.1.0.2 $L/libwoff2common.so.1.0.2 \
+      $L/libbrotlidec.so.1.* $L/libbrotlicommon.so.1.* "$OUT/"
 cd "$OUT"
 for f in libbrotlidec libbrotlicommon; do ln -sf $(ls $f.so.1.* | head -1) $f.so.1; done
 cp /tmp/rl/x/usr/share/doc/libwoff1/copyright LICENSE-woff2

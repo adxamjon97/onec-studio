@@ -1,0 +1,31 @@
+# Flatpak of the window from the Linux release tar.gz (built by build.yml: flatpak job -> 1C_Studio-<v>-x86_64.flatpak).
+# Install: flatpak install --user 1C_Studio-<v>-x86_64.flatpak. A Flathub submission would build from source instead.
+app-id: io.github.onec_studio
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: 1C_Studio
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: 1c-studio
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 1C_Studio /app/bin/1C_Studio
+      - install -Dm755 1C_Studio_cli /app/bin/1C_Studio_cli
+      - install -Dm644 1c-studio.desktop /app/share/applications/io.github.onec_studio.desktop
+      - sed -i 's/^Icon=.*/Icon=io.github.onec_studio/' /app/share/applications/io.github.onec_studio.desktop
+      - install -Dm644 icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.onec_studio.png
+    sources:
+      - type: archive
+        path: ../../dist/release.tar.gz
+      - type: file
+        path: ../../apps/onec-studio/packaging/1c-studio.desktop
+      - type: file
+        path: ../../assets/icon-256.png
