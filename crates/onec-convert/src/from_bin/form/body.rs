@@ -919,7 +919,9 @@ fn attributes_xml(ctx: &mut Ctx, w: &mut W) {
             let kind = list(settings).and_then(|s| s_of(s.get(2)));
             match kind {
                 Some("Moxel") => spreadsheet_attribute_settings(ctx, w, &r, settings),
-                Some(k @ ("Chart" | "Planner" | "GanttChart" | "Flowchart" | "GraphicalSchema")) => {
+                Some("Chart") => chart_attribute_settings(ctx, w, &r, settings),
+                Some("Planner") => planner_attribute_settings(ctx, w, &r, settings),
+                Some(k @ ("GanttChart" | "Flowchart" | "GraphicalSchema")) => {
                     ctx.note(format!("{}.Settings ({k}) пока не переводятся", s_of(r.get(3)).unwrap_or("")));
                 }
                 _ => value_list_settings_xml(ctx, w, &r, settings),
@@ -942,6 +944,55 @@ fn attributes_xml(ctx: &mut Ctx, w: &mut W) {
 pub fn constant_member(ctx: &Ctx, it: &[B]) -> bool {
     num(it.first()).unwrap_or(0.0) > 1.0
         && list(it.get(1)).is_some_and(|m| is(m.first(), "0") && m.get(1).and_then(|x| ctx.opts.ref_name(&js(x))).is_some_and(|n| n.starts_with("Constant.")))
+}
+
+/// The names of the configuration's objects a value refers to (style items of colours and fonts): id → full name.
+fn names_in(ctx: &Ctx, v: &B) -> std::collections::HashMap<String, String> {
+    let mut ids = Vec::new();
+    uuids(v, &mut ids);
+    ids.into_iter().filter_map(|id| ctx.opts.ref_name(&id).map(|n| (id, n))).collect()
+}
+
+/// A chart attribute: `{0, 1, "Chart", {"#", 3543ef08…, {11}, chart}}` → `<Settings xsi:type="d4p1:Chart">`
+/// (v8-form-export.js: the chart of a spreadsheet's drawing, written by its writer).
+fn chart_attribute_settings(ctx: &mut Ctx, w: &mut W, r: &[B], bag: Option<&B>) {
+    let name = s_of(r.get(3)).unwrap_or("").to_string();
+    let Some(stream) = list(bag).and_then(|b| b.get(3)).and_then(|v| list(Some(v))).and_then(|v| v.get(3)) else {
+        return ctx.note(format!("{name}.Settings: неизвестная запись диаграммы"));
+    };
+    let names = names_in(ctx, stream);
+    // the compatibility modes before 8.3 keep the older defaults of the chart (oldMode82)
+    let old82 = ctx.opts.ext == Some(false) && ctx.opts.hooks.is_some() && ctx.opts.compat > 0 && ctx.opts.compat < 80300;
+    let opts = crate::from_bin::chart::ChartOpts {
+        names: Some(&names),
+        compatibility: if old82 { ctx.opts.compat } else { 0 },
+        spreadsheet_compatibility: if old82 { ctx.opts.compat } else { 0 },
+        format: if ctx.opts.v85 { "85".into() } else { "83".into() },
+        version: ctx.opts.version.clone(),
+        tag: "Settings".into(),
+        prefix: "d4p1".into(),
+        default_language: String::new(),
+        linked_spreadsheet_source: false,
+        native_spreadsheet_chart: false,
+    };
+    match crate::from_bin::chart::chart_settings_xml(stream, w.d, None, None, &opts) {
+        Ok(Some(lines)) => w.lines.extend(lines),
+        Ok(None) => ctx.note(format!("{name}.Settings: неизвестная версия диаграммы")),
+        Err(e) => ctx.note(format!("{name}.Settings: {e}")),
+    }
+}
+
+/// A planner attribute: `{0, 1, "Planner", {"#", 43dc7f37…, {8, …}}}` → `<Settings xsi:type="pl:Planner">`.
+fn planner_attribute_settings(ctx: &mut Ctx, w: &mut W, r: &[B], bag: Option<&B>) {
+    let name = s_of(r.get(3)).unwrap_or("").to_string();
+    let Some(value) = list(bag).and_then(|b| b.get(3)) else {
+        return ctx.note(format!("{name}.Settings: неизвестная запись планировщика"));
+    };
+    let names = names_in(ctx, value);
+    match crate::from_bin::planner::planner_xml(value, w.d, &names) {
+        Ok(lines) => w.lines.extend(lines),
+        Err(e) => ctx.note(format!("{name}.Settings: {e}")),
+    }
 }
 
 /// spreadsheetAttributeSettings: a SpreadsheetDocument attribute's `<Settings>` (v8-template-xml.js spreadsheetSettings).

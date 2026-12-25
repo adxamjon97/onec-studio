@@ -7,6 +7,7 @@ pub mod dcs;
 pub mod form;
 pub mod html;
 pub mod mxl;
+pub mod planner;
 pub mod external;
 pub mod types;
 

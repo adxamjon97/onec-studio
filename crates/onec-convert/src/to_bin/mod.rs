@@ -7,5 +7,6 @@ pub mod external;
 pub mod files;
 pub mod form;
 pub mod mxl;
+pub mod planner;
 pub mod tables;
 pub mod values;
