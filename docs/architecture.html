@@ -66,7 +66,7 @@
     <rect x="275" y="262" width="240" height="70" rx="9" class="card"/><text x="395" y="284" text-anchor="middle" class="b">onec-releases (+ mock)</text><text x="395" y="302" text-anchor="middle" class="m">вход, каталог, загрузки, библиотеки,</text><text x="395" y="318" text-anchor="middle" class="m">установка .efd, пароль в хранилище ОС</text>
     <rect x="530" y="262" width="250" height="70" rx="9" class="card"/><text x="655" y="284" text-anchor="middle" class="b">onec-convert · bsl-check · xml-macro</text><text x="655" y="302" text-anchor="middle" class="m">конвертер без 1С и EDT,</text><text x="655" y="318" text-anchor="middle" class="m">все 197 правил BSL LS, советы ИТС, строгие типы</text>
     <rect x="795" y="262" width="230" height="70" rx="9" class="card"/><text x="910" y="284" text-anchor="middle" class="b">onec-1cd</text><text x="910" y="302" text-anchor="middle" class="m">.1CD 8.2.14 / 8.3.8: таблицы, .cf,</text><text x="910" y="318" text-anchor="middle" class="m">журнал .lgf/.lgp/.lgd, выгрузка .dt, выгрузка — без записи</text>
-    <rect x="1040" y="262" width="240" height="70" rx="9" class="card"/><text x="1160" y="284" text-anchor="middle" class="b">onec-mcp · onec-check</text><text x="1160" y="302" text-anchor="middle" class="m">15 инструментов MCP, выгрузка,</text><text x="1160" y="318" text-anchor="middle" class="m">проверка bsl-check, BSL LS по запросу</text>
+    <rect x="1040" y="262" width="240" height="70" rx="9" class="card"/><text x="1160" y="284" text-anchor="middle" class="b">onec-mcp</text><text x="1160" y="302" text-anchor="middle" class="m">32 инструмента MCP: базы, выгрузка, проверка,</text><text x="1160" y="318" text-anchor="middle" class="m">конвертер, .1CD, релизы (onec-check внутри)</text>
   </g>
   <g class="arr"><path d="M140 332 V388" marker-end="url(#a)"/><path d="M395 332 V388" marker-end="url(#a)"/><path d="M1160 332 V388" marker-end="url(#a)"/></g>
   <!-- core -->
@@ -92,7 +92,7 @@
 
 <table>
   <tr><th>Тесты (cargo test --workspace)</th><th>Прошло</th></tr>
-  <tr><td>onec-core / onec-releases / onec-runner / onec-mcp / onec-check / onec-v8dark</td><td>25 / 44 / 10 / 15 / 5 / 17</td></tr>
+  <tr><td>onec-core / onec-releases / onec-runner / onec-mcp / onec-check (с ST-6 — в onec-mcp) / onec-v8dark</td><td>25 / 44 / 10 / 15 / 5 / 17</td></tr>
   <tr><td>onec-convert / bsl-check / onec-1cd / onestudio-cli / onestudio (окно, логика без окна)</td><td>39 / 26 / 31 / 19 / 17</td></tr>
   <tr><td>Всего</td><td>308 прошли (0.4.1), 0 упали, 9 пропущены (нужна 1С; нет фикстуры в git Converter; примеры в документации)</td></tr>
 </table>

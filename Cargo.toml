@@ -8,7 +8,6 @@ members = [
     "crates/bsl-check",
     "crates/xml-macro",
     "crates/onec-1cd",
-    "crates/onec-check",
     "crates/onec-mcp",
     "crates/onec-runner",
     "crates/onec-reader-ui",

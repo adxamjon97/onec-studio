@@ -1,6 +1,6 @@
-use onec_check::{Kind, Severity, bslls};
+use onec_mcp::check::{Kind, Severity, bslls};
 
-fn report() -> onec_check::Report {
+fn report() -> onec_mcp::check::Report {
     let d = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
     let read = |f: &str| std::fs::read_to_string(format!("{d}{f}")).unwrap();
     bslls::parse(

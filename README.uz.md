@@ -37,6 +37,8 @@ konvertori, .1CD va .dt ni öqiş, Java siz BSL tekşiruvi va 1C:EDT ga öxşaş
   oqim formati xatosi bilan töxtaydi, bitta oqimda 63 s (bizda 52 s).
 - **1C siz öqiş:** .1CD bazalari, maʼlumotlari bilan .dt çiqarmalari (321 544 qator 6 s da), .mxl jadval
   hujjatlari, röyxatga oliş jurnali.
+- **AI agentlar uçun bitta MCP server** (`1studio-cli mcp`, 32 vosita): bazalar, konfiguratsiya çiqarmalari va BSL
+  tekşiruvi, konvertor, .1CD bazalari va relizlar. Odatda faqat öqiydi; faqat foydalanuvçi aytgan yangi yölga yozadi.
 - **1C:EDT ga öxşaş muharrir:** örnatilgan platforma maʼlumotnomasidan maslahatlar va F1, forma muharriri, sörov
   konstruktori, yangi va özlaştirilgan obyektlar, Git. Ctrl+B işlov berişni 0,5 s da yiğadi.
 - **Linux, Windows va macOS,** x86-64 va ARM64; oyna özbek, rus va ingliz tillarida.
@@ -72,7 +74,7 @@ SmartScreen ogohlantirişi mumkin. Fayllarni `SHA256SUMS` böyiça tekşiring.
 1studio-cli base list                     # ibases.v8i dagi bazalar va har birining platformasi
 1studio-cli convert cf2xml config.cf xml/ # platformasiz konvertor
 1studio-cli convert xml2epf PAPKA x.epf
-1studio-cli check PAPKA_YOKI_FAYL.bsl      # Java siz BSL tekshiruvi
+1studio-cli check PAPKA_YOKI_FAYL.bsl      # Java siz BSL tekşiruvi
 1studio-cli read tables baza.1CD --names
 1studio-cli mcp                           # AI agentlar uçun MCP server (stdio)
 ```

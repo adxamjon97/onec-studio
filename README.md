@@ -37,6 +37,8 @@ in [docs/comparison.html](docs/comparison.html).
   error on all cores and takes 63 s on one thread (ours: 52 s).
 - **Reads files without 1C:** .1CD infobases, .dt dumps with their data (321,544 rows in 6 s), .mxl spreadsheets and
   the event log.
+- **One MCP server for AI agents** (`1studio-cli mcp`, 32 tools): infobases, configuration dumps and BSL checks, the
+  converter, .1CD infobases and releases. Read-only by default; writes only to a new path the user names.
 - **An editor like 1C:EDT:** completion and F1 help from the installed platform, a form editor, a query builder, new
   and adopted objects, Git. Ctrl+B builds a data processor in 0.5 s.
 - **Linux, Windows and macOS,** x86-64 and ARM64; the window in English, Russian and Uzbek.

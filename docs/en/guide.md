@@ -9,6 +9,10 @@
 ## Command line
 - `1studio <file>` opens a .1CD, .cf, .cfe, .epf, .erf or a folder of sources in «Read infobase».
 - `--section bases|releases|convert|reader|check|guide|settings` opens a section.
+## MCP for AI agents
+- `1studio-cli mcp` is one MCP server (stdio) for the whole program: infobases and their launch, configuration dumps (metadata, modules, forms, code search), BSL checks, the converter, .1CD infobases and releases.
+- Reading tools change nothing. Tools that write (`convert`, `onecd_save_cf`, `onecd_export_table`) write only to a new absolute path the user named and never overwrite; the .1CD file itself is never written.
+- Releases are read from the cache and from this computer: reading the site again and downloading stay with `1studio-cli release`, as they need your portal login.
 
 # bases | Infobases
 The list of infobases, as in the 1C launcher: the same ibases.v8i, the same groups and launch parameters.

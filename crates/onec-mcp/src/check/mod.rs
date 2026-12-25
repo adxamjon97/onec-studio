@@ -1,10 +1,16 @@
 //! check_code / get_complexity: the built-in BSL checker of `1studio-cli check` (bsl-check, no Java);
 //! BSL Language Server only on request (`bsl_ls`), merged as `check --bsl-ls` does.
+//! The report model ([`Report`], [`Issue`], [`FileMetrics`]) and the BSL Language Server wrapper
+//! ([`bslls`]) were the separate crate `onec-check` (ADR 0004) before ST-6.
+
+pub mod bslls;
+mod model;
+
+pub use model::*;
 
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use onec_check::{FileMetrics, Issue, Kind, Report, Severity};
 use onec_convert::api::{self, FileFindings, Finding};
 
 /// Checks `sub` (a module file or a folder relative to the dump `root`, "" = everything).

@@ -56,7 +56,8 @@
   направления onec-convert идут через него (ST-4); с 0.5.0 и `edt2cf`/`xml2cf` (ST-25) — ibcmd + 1cedtcli больше не нужны.
 - Две проверки BSL: `onec-check` (BSL Language Server, Java; ей пользуется MCP) и `bsl-check` (без Java; команда
   `check`). Одна — этап 3: с ST-9 MCP (`check_code`, `get_complexity`) проверяет через `bsl-check`, BSL LS — только
-  по `bsl_ls=true`; от `onec-check` в MCP осталась модель отчёта.
+  по `bsl_ls=true`; от `onec-check` в MCP осталась модель отчёта. С ST-6 отдельного крейта `onec-check` нет: модель
+  отчёта и обёртка BSL LS — модуль `onec_mcp::check` (`check/model.rs`, `check/bslls.rs`), его тесты — в `crates/onec-mcp/tests/bslls.rs`.
 - Папки данных: Loader — своя (`ONEC_LOADER_HOME`, перенос со старого `ONEC_GET_*` сохранён), Launcher — кэш
   `cache_dir()`. Одна папка настроек — этап 3: сделано в ST-8 (`onec_core::paths`): всё в папке 1Studio
   (`settings.json`, `reader/`, `data/releases/`, `data/convert/`, `cache/`), старые места копируются туда один раз;

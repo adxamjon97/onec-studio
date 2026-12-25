@@ -3341,17 +3341,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "onec-check"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "onec-core",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "onec-convert"
 version = "0.7.14"
 dependencies = [
@@ -3389,9 +3378,11 @@ name = "onec-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "onec-check",
+ "flate2",
+ "onec-1cd",
  "onec-convert",
  "onec-core",
+ "onec-releases",
  "regex",
  "rmcp",
  "roxmltree",

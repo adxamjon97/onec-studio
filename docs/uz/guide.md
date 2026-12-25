@@ -9,6 +9,10 @@
 ## Buyruq satri
 - `1studio <fayl>` .1CD, .cf, .cfe, .epf, .erf yoki manba kodi jildini «Baza öqiş» bölimida oçadi.
 - `--section bases|releases|convert|reader|check|guide|settings` bölimni oçadi.
+## AI agentlar uçun MCP
+- `1studio-cli mcp` — butun dastur uçun bitta MCP server (stdio): bazalar va ularni işga tuşiriş, konfiguratsiya çiqarmalari (metamaʼlumotlar, modullar, formalar, kod böyiça qidiruv), BSL tekşiruvi, konvertor, .1CD bazalari va relizlar.
+- Öqiş vositalari heç narsani özgartirmaydi. Yozadigan vositalar (`convert`, `onecd_save_cf`, `onecd_export_table`) faqat foydalanuvçi aytgan yangi absolyut yölga yozadi va heç narsani ustidan yozmaydi; .1CD faylining özi heç qaçon özgarmaydi.
+- Relizlar keşdan va şu kompyuterdan öqiladi: saytdan qayta öqiş va yuklab oliş — `1studio-cli release` orqali, u yerda portalga kiriş kerak.
 
 # bases | Bazalar
 Axborot bazalari röyxati, 1C işga tuşirgiçidagi kabi: ayni ibases.v8i fayli, ayni guruhlar va işga tuşiriş parametrlari.
