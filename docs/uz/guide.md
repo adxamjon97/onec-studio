@@ -108,7 +108,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 .bsl fayllar va butun loyihalarni edtconv check qoidalari bilan tekşiradi: xatolar va ogohlantirişlar, HTML hisobot.
 ## Qanday tekşiriladi
 - Fayl, XML eksport jildi yoki EDT loyihasini körsating va «Tekşiriş» ni bosing. Tekşiruv vaqti oldindan baholanadi.
-- Izohlar qoidalar böyiça guruhlanadi; bosilsa fayl kerakli satrda oçiladi.
+- Eslatmalar 200 qatorli sahifalar jadvalida («Birinçi», «Orqaga», «Oldinga», «Oxirgi»): muhimlik böyiça hisoblagiçli tugmalar (sukut böyiça bloklovçi va kritiklar yoqilgan), qoida, modul va matn böyiça qidiruv; bosilsa modul kerakli satrda oçiladi.
 ## Qoidalar
 - Öz qoidalaringiz loyihaning .edtconv/rules jildida (JSON) turadi va avtomatik olinadi.
 - Qatʼiy turlaş (`//@strict-types`): metod tavsiflari va parametr turlari tekşiriladi; EDT dagi kabi ifoda turlarini çiqariş hozirça yöq.

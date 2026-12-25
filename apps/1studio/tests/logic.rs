@@ -6,7 +6,7 @@ use onestudio::app::Args;
 use onestudio::bases::{self, Kind, NewBase};
 use onestudio::config::{Config, Launch, Section};
 use onestudio::proc::{self, ChildJob};
-use onestudio::report::{Filter, Report, excerpt};
+use onestudio::report::{Filter, PAGE, Page, Report, Severity, excerpt};
 use onestudio::sec_convert::{args as conv_args, conversions, suggest_dst};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -249,13 +249,125 @@ const REPORT: &str = r#"{"tool":"edtconv","version":"0.5.0","input":"/x/dump","c
 fn check_report_list_and_filters() {
     let r = Report::parse(REPORT).unwrap();
     assert_eq!((r.checked_files, r.errors, r.warnings, r.findings.len()), (3, 1, 2, 3));
-    assert_eq!(r.findings[0].short_path(&r.input), "CommonModules/A/Ext/Module.bsl");
-    assert_eq!(r.visible(&Filter::default()), [0, 1, 2]);
-    assert_eq!(r.visible(&Filter { errors_only: true, ..Default::default() }), [0]);
-    assert_eq!(r.visible(&Filter { rule: "LineLength".into(), ..Default::default() }), [1, 2]);
-    assert_eq!(r.visible(&Filter { text: "forms длинная".into(), ..Default::default() }), [2]);
+    assert_eq!(r.files.len(), 2);
+    assert_eq!(r.short_path(&r.findings[0]), "CommonModules/A/Ext/Module.bsl");
+    assert_eq!(r.path(&r.findings[2]), "/x/dump/Forms/B/Module.bsl");
+    assert_eq!(r.findings.iter().map(|f| f.severity).collect::<Vec<_>>(), [Severity::Blocker, Severity::Minor, Severity::Minor]);
+    // by default only blockers and critical findings are shown; the counts say what the other buttons would add
+    let all = Filter { show: [true; 5], text: String::new() };
+    let v = r.view(&Filter::default());
+    assert_eq!((v.rows.clone(), v.counts), (vec![0], [1, 0, 0, 2, 0]));
+    assert_eq!(r.view(&all).rows, [0, 1, 2]);
+    let mut minor = Filter { show: [false; 5], text: String::new() };
+    minor.set(Severity::Minor, true);
+    assert!(minor.on(Severity::Minor) && !minor.on(Severity::Blocker));
+    assert_eq!(r.view(&minor).rows, [1, 2]);
+    // the search looks in the rule, the module path and the message, any case, all words
+    assert_eq!(r.view(&Filter { text: "forms длинная".into(), ..all.clone() }).rows, [2]);
+    assert_eq!(r.view(&Filter { text: "LINELENGTH".into(), ..all.clone() }).rows, [1, 2]);
+    let v = r.view(&Filter { text: "linelength".into(), ..Filter::default() });
+    assert_eq!((v.rows.clone(), v.counts), (vec![], [0, 0, 0, 2, 0]));
+    assert!(r.view(&Filter { text: "forms parseerror".into(), ..all }).rows.is_empty());
     assert_eq!(r.by_rule(), [("LineLength".to_string(), 2), ("ParseError".to_string(), 1)]);
     assert!(Report::parse("not json").is_err());
+}
+
+#[test]
+fn severity_of_the_report_or_of_the_level() {
+    assert_eq!(Severity::of("BLOCKER", "error"), Severity::Blocker);
+    assert_eq!(Severity::of("CRITICAL", "warning"), Severity::Critical);
+    assert_eq!(Severity::of("MAJOR", "warning"), Severity::Major);
+    assert_eq!(Severity::of("MINOR", "warning"), Severity::Minor);
+    assert_eq!(Severity::of("INFO", "warning"), Severity::Info);
+    // an old report without `severity`
+    assert_eq!(Severity::of("", "error"), Severity::Blocker);
+    assert_eq!(Severity::of("", "warning"), Severity::Major);
+    assert_eq!(Severity::ALL.map(Severity::key), ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"]);
+    let old = r#"{"files":[{"path":"/a.bsl","issues":[{"rule":"X","level":"error","line":1,"column":1}]}]}"#;
+    assert_eq!(Report::parse(old).unwrap().findings[0].severity, Severity::Blocker);
+}
+
+#[test]
+fn pages_of_200_rows() {
+    assert_eq!(PAGE, 200);
+    let p = Page::of(2570, 0, PAGE);
+    assert_eq!((p.number, p.count, p.from, p.to, p.shown()), (0, 13, 0, 200, (1, 200)));
+    assert_eq!((p.prev(), p.next(), p.last()), (0, 1, 12));
+    let p = Page::of(2570, 12, PAGE);
+    assert_eq!((p.from, p.to, p.shown(), p.next()), (2400, 2570, (2401, 2570), 12));
+    // past the last page (the filter narrowed the rows): the last page
+    assert_eq!(Page::of(2570, 99, PAGE).number, 12);
+    // nothing: one empty page, nothing shown
+    let p = Page::of(0, 3, PAGE);
+    assert_eq!((p.number, p.count, p.from, p.to, p.shown()), (0, 1, 0, 0, (0, 0)));
+    // exactly full pages
+    assert_eq!(Page::of(400, 1, PAGE).count, 2);
+    assert_eq!(Page::of(401, 1, PAGE).count, 3);
+    assert_eq!(Page::of(5, 0, 0).to, 1, "a page has at least one row");
+}
+
+/// A big configuration gives 300 000+ findings: the filter and the pages are made once per change, not per frame,
+/// and quickly. A real report when `target/check-report.json` is there (`1studio-cli check … --report` of a large
+/// configuration), a made-up one of the same size otherwise.
+#[test]
+fn check_view_of_a_large_report_is_quick() {
+    let real = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/check-report.json");
+    let json = match std::fs::read_to_string(real) {
+        Ok(t) => {
+            eprintln!("the real report {real}");
+            t
+        }
+        Err(_) => {
+            // 8 500 modules, 329 000 findings, as wb_test
+            let sev = ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"];
+            let rules = ["LineLength", "CreateQueryInCycle", "UnusedLocalVariable", "MagicNumber", "MissingSpace"];
+            let mut files = Vec::new();
+            for f in 0..8_500 {
+                let issues: Vec<String> = (0..39)
+                    .map(|i| {
+                        let k = (f * 7 + i) % 5;
+                        format!(
+                            r#"{{"rule":"{}","level":"{}","severity":"{}","line":{},"column":1,"message":"Замечание {} в модуле {}"}}"#,
+                            rules[k],
+                            if k == 0 { "error" } else { "warning" },
+                            sev[k],
+                            i + 1,
+                            rules[k],
+                            f
+                        )
+                    })
+                    .collect();
+                files.push(format!(r#"{{"path":"/x/dump/CommonModules/Module{f}/Ext/Module.bsl","issues":[{}]}}"#, issues.join(",")));
+            }
+            format!(r#"{{"input":"/x/dump","checkedFiles":8500,"files":[{}]}}"#, files.join(","))
+        }
+    };
+    let t = Instant::now();
+    let r = Report::parse(&json).unwrap();
+    let parse = t.elapsed();
+    let t = Instant::now();
+    let v = r.view(&Filter::default());
+    let view = t.elapsed();
+    let t = Instant::now();
+    let s = r.view(&Filter { text: "cycle module1".into(), show: [true; 5] });
+    let search = t.elapsed();
+    let p = Page::of(v.rows.len(), 3, PAGE);
+    eprintln!(
+        "findings {}: parse {parse:?}, filter {view:?} → {} rows ({:?}), search {search:?} → {} rows, page {}/{} rows {}..{}",
+        r.findings.len(),
+        v.rows.len(),
+        v.counts,
+        s.rows.len(),
+        p.number + 1,
+        p.count,
+        p.from,
+        p.to
+    );
+    assert!(r.findings.len() >= 300_000);
+    assert_eq!(v.counts.iter().sum::<usize>(), r.findings.len());
+    assert!(view < Duration::from_millis(500), "filter {view:?}");
+    assert!(search < Duration::from_millis(1500), "search {search:?}");
+    assert!(p.to - p.from <= PAGE);
 }
 
 #[test]
