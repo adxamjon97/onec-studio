@@ -53,6 +53,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Modulni bossangiz u oçiladi va sohalari hamda metodlari körinadi; strelka ularni yiğadi. Daraxtda yiğilgan metod matnda ham yiğiladi. «Barça protsedura va funksiyalarni yiğiş» va «Hammasini oçiş» tugmalari matn ustida.
 ## Tekşiruv
 - Kod öz qoidalarimiz bilan tekşiriladi (bsl-check, edtconv check dagi qoidalar), Java va taşqi BSL LS siz.
+- AI agentlar uçun MCP server (`1studio-cli mcp`, `check_code` vositasi) ham şu tekşiruvni işlatadi; BSL LS (Java) faqat `bsl_ls: true` bilan, uning izohlari bizniklariga qöşiladi.
 - «Magic», «Tekislaş» va tuzatişlardan keyin tekşiruv qayta işlaydi, izohlarning satr raqamlari yangilanadi.
 - `//@strict-types` li modullarda tavsiflar tekşiriladi: parametrlar va qaytariladigan qiymat turi.
 

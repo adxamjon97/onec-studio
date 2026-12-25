@@ -21,9 +21,10 @@ dumped to XML/BSL files. Start with workspace_list (or workspace_attach for an e
 folder), then list_metadata -> get_object -> read_module / read_form; use search_code and \
 find_method to navigate code. Paths are relative to the workspace dump. Object names look like \
 Catalog.Товары or Справочник.Товары; forms like Catalog.Товары.Form.ФормаЭлемента. \
-Code checks: check_code runs BSL Language Server on a module or folder (errors, bugs, \
-vulnerabilities, code smells with Sonar severities); get_complexity ranks modules by cognitive \
-complexity. Rule docs: https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/. \
+Code checks: check_code runs the built-in BSL checker of `1studio-cli check` (no Java) on a module \
+or folder: rule code, Sonar type and severity, location, message; bsl_ls=true also runs BSL Language \
+Server (Java) and merges its findings. get_complexity ranks modules by cognitive complexity. \
+Rule docs: https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/. \
 Suppress a rule in code with `// BSLLS:<code>-off` ... `// BSLLS:<code>-on`.";
 
 #[derive(Clone)]
@@ -122,6 +123,9 @@ pub struct CheckArgs {
     /// Maximum rows (default 200 issues / 20 modules)
     #[serde(default)]
     pub limit: usize,
+    /// Also run BSL Language Server (needs Java) and merge its findings; default false: built-in checker only
+    #[serde(default)]
+    pub bsl_ls: bool,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -191,8 +195,8 @@ impl OnecMcp {
 
     async fn check(&self, a: &CheckArgs) -> anyhow::Result<onec_check::Report> {
         let src = self.reg().get(&a.workspace)?.src;
-        let path = a.path.clone();
-        tokio::task::spawn_blocking(move || onec_check::bslls::analyze(&src, &path)).await?
+        let (path, bsl_ls) = (a.path.clone(), a.bsl_ls);
+        tokio::task::spawn_blocking(move || crate::check::analyze(&src, &path, bsl_ls)).await?
     }
 
     /// Infobases from the user's list: name, folder, connection, wanted version, the platform it would start with, client.
@@ -330,7 +334,7 @@ impl OnecMcp {
 
 #[tool_router(router = check_router)]
 impl OnecMcp {
-    /// BSL Language Server diagnostics for a module or folder: per-category summary and issues, worst first.
+    /// BSL check of a module or folder (built-in checker, no Java; BSL LS on request): per-category summary and issues, worst first.
     #[tool(annotations(read_only_hint = true))]
     pub async fn check_code(&self, Parameters(a): Parameters<CheckArgs>) -> Result<String, String> {
         let min = match a.min_severity.as_str() {
@@ -341,6 +345,7 @@ impl OnecMcp {
         json(self.check(&a).await.map(|r| {
             let sel = r.select("", min);
             serde_json::json!({
+                "engine": if a.bsl_ls { "bsl-check+bsl-ls" } else { "bsl-check" },
                 "summary": r.summary(),
                 "total": sel.len(),
                 "issues": sel.into_iter().take(limit).collect::<Vec<_>>(),

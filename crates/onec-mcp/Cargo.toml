@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 onec-check = { path = "../onec-check" }
+onec-convert = { path = "../onec-convert" }
 onec-core = { path = "../onec-core" }
 anyhow = "1"
 regex = "1"

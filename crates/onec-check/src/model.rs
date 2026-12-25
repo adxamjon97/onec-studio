@@ -48,8 +48,11 @@ pub struct Issue {
     pub message: String,
     pub kind: Kind,
     pub severity: Severity,
-    /// Estimated minutes to fix
+    /// Estimated minutes to fix (0 = unknown)
     pub effort_min: u32,
+    /// Which checker found it: "bsl-check" (built in, no Java) or "bsl-ls" (BSL Language Server)
+    #[serde(default)]
+    pub engine: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

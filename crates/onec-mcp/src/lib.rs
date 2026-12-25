@@ -1,6 +1,7 @@
 //! onec-mcp: MCP server (stdio) that gives AI agents access to 1C configurations.
 //! Design: projects/1C_Launcher/docs/adr/0002-mcp-dev-and-app-control.md.
 
+pub mod check;
 pub mod dump;
 pub mod launcher;
 pub mod server;

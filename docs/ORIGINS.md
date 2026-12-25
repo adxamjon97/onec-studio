@@ -55,7 +55,8 @@
 - `base convert` (cf/epf ↔ проект EDT) — в 0.1.0 через ibcmd + 1cedtcli (`onec-runner`); с 0.2.0 готовые
   направления onec-convert идут через него (ST-4); с 0.5.0 и `edt2cf`/`xml2cf` (ST-25) — ibcmd + 1cedtcli больше не нужны.
 - Две проверки BSL: `onec-check` (BSL Language Server, Java; ей пользуется MCP) и `bsl-check` (без Java; команда
-  `check`). Одна — этап 3.
+  `check`). Одна — этап 3: с ST-9 MCP (`check_code`, `get_complexity`) проверяет через `bsl-check`, BSL LS — только
+  по `bsl_ls=true`; от `onec-check` в MCP осталась модель отчёта.
 - Папки данных: Loader — своя (`ONEC_LOADER_HOME`, перенос со старого `ONEC_GET_*` сохранён), Launcher — кэш
   `cache_dir()`. Одна папка настроек — этап 3.
 
