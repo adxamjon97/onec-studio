@@ -103,7 +103,7 @@ A workspace as in 1C:EDT: a folder of projects that are edited as sources and bu
 Checks .bsl files and whole projects with the rules of edtconv check: errors and warnings, an HTML report.
 ## How to check
 - Set a file, an XML dump folder or an EDT project and press «Check». The time it will take is estimated first.
-- Remarks are grouped by rule; a click opens the file at the line.
+- Findings come as a table in pages of 200 rows («First», «Back», «Forward», «Last»): buttons by severity with counts (blockers and critical ones on by default), a search by rule, module and text; a click opens the module at the line.
 ## Rules
 - Your own rules live in the project's .edtconv/rules (JSON) and are picked up automatically.
 - Strict typing (`//@strict-types`): method descriptions and parameter types are checked; inferring the types of expressions, as EDT does, is not done yet.

@@ -239,9 +239,27 @@ cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платф�
 Выберите, что проверить	Choose what to check	Nimani tekşirişni tanlang
 Замечания появятся здесь; щелчок — строка модуля	Issues will appear here; click to go to the module line	Eslatmalar şu yerda paydo böladi; bosiş — modul qatori
 Текст модуля	Module text	Modul matni
-Файл, правило, текст	File, rule, text	Fayl, qoida, matn
-Все правила	All rules	Barça qoidalar
-Только ошибки	Errors only	Faqat xatolar
+Поиск: правило, модуль, текст	Search: rule, module, text	Qidiruv: qoida, modul, matn
+замечаний {}	findings {}	eslatmalar {}
+проверено за {}	checked in {}	{} da tekşirildi
+Показано {}–{} из {}	Showing {}–{} of {}	{}–{} körsatilmoqda, jami {}
+Нет замечаний по фильтру	No findings match the filter	Filtrga mos eslatma yöq
+Блокирующие	Blockers	Bloklovçilar
+Критичные	Critical	Kritiklar
+Важные	Major	Muhimlar
+Мелкие	Minor	Maydalar
+Инфо	Info	Info
+Блокирующая	Blocker	Bloklovçi
+Критичная	Critical	Kritik
+Важная	Major	Muhim
+Мелкая	Minor	Mayda
+Важность	Severity	Muhimlik
+Правило	Rule	Qoida
+Строка	Line	Qator
+Первая	First	Birinçi
+Назад	Back	Orqaga
+Вперёд	Forward	Oldinga
+Последняя	Last	Oxirgi
 Выберите замечание	Select an issue	Eslatmani tanlang
 Здесь откроется модуль на строке замечания	The module will open here at the issue line	Bu yerda modul eslatma qatorida oçiladi
 Открыть модуль в редакторе	Open module in editor	Modulni muharrirda oçiş

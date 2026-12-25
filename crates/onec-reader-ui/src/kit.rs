@@ -1172,6 +1172,52 @@ pub fn pill_toggle(ui: &mut Ui, glyph: char, text: &str, on: &mut bool) -> Respo
     r.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// A pill that is on or off with a coloured dot instead of an icon: a filter by kind («Блокирующие 120»),
+/// the colour being the kind's. Returns true when the value changed.
+pub fn dot_toggle(ui: &mut Ui, color: Color32, text: &str, on: &mut bool) -> bool {
+    let l = look(ui.ctx());
+    let h = CTRL;
+    let g = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), sans(theme::T_SMALL), Color32::PLACEHOLDER);
+    let w = g.size().x + 12.0 + 8.0 + 8.0 + 12.0;
+    let (rect, r) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+    if ui.is_rect_visible(rect) {
+        let m = motion(ui, &r);
+        let p = ui.painter();
+        let radius = l.r_ctrl(h);
+        if *on {
+            p.rect_filled(rect, radius, alpha(l.accent, 0.14 + 0.06 * m.hover));
+            p.rect_stroke(
+                rect,
+                radius,
+                Stroke::new(1.0, alpha(l.accent, 0.55)),
+                StrokeKind::Inside,
+            );
+        } else {
+            p.rect_filled(rect, radius, alpha(l.text, 0.04 + 0.05 * m.hover));
+            p.rect_stroke(rect, radius, Stroke::new(1.0, l.hair), StrokeKind::Inside);
+        }
+        let dot = pos2(rect.left() + 12.0 + 4.0, rect.center().y);
+        p.circle_filled(dot, 4.0, if *on { color } else { alpha(color, 0.55) });
+        p.galley(
+            pos2(
+                rect.left() + 12.0 + 8.0 + 8.0,
+                (rect.center().y - g.size().y / 2.0).round(),
+            ),
+            g,
+            if *on { l.text } else { l.text2 },
+        );
+        focus_ring(p, rect, radius, &l, m.focus);
+    }
+    let changed = r.clicked();
+    if changed {
+        *on = !*on;
+    }
+    r.on_hover_cursor(egui::CursorIcon::PointingHand);
+    changed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
