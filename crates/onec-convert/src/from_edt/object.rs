@@ -212,8 +212,11 @@ fn transparent_picture(r: &str) -> bool {
         .join("CommonPictures")
         .join(name)
         .join(format!("{name}.mdo"));
+    // an object's picture (a subsystem's, a command's) is transparent only by its transparent pixel, an
+    // extension's own one too: EDT exports it with LoadTransparent=false (ST-33); a form's picture of an
+    // extension follows form.rs
     let v = std::fs::read_to_string(&f)
-        .map(|t| picture_transparent(&t, is_extension_project(&root)))
+        .map(|t| picture_transparent(&t, false))
         .unwrap_or(false);
     g(|g| g.picture_cache.insert(name.into(), v));
     v

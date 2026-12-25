@@ -544,6 +544,9 @@ struct Injected {
 struct Conv<'s> {
     s: &'s Schema,
     project_mode: i64,
+    /// the configuration's own mode is USUAL_AS_AUTO_MODE (an extension's mode does not count: ST-33, EDT's export
+    /// of an extension in 8.3.16 keeps its usual groups Auto)
+    usual_as_auto: bool,
     v85: bool,
     inject_cache: RefCell<HashMap<String, std::rc::Rc<Injected>>>,
 }
@@ -924,7 +927,7 @@ impl<'s> Conv<'s> {
             let ns = feat(wf);
             // the reverse of to_edt USUAL_AS_AUTO_MODE: in 2.20/8.3.16 EDT writes every usual group's Behavior=Usual
             // as behavior=Auto (15 417 of 15 417 groups of УТ 11)
-            if this.project_mode == USUAL_AS_AUTO_MODE && p == "Behavior" && key.starts_with("UsualGroup") && ns.len() == 1 && ns[0].text == "Auto" {
+            if this.usual_as_auto && p == "Behavior" && key.starts_with("UsualGroup") && ns.len() == 1 && ns[0].text == "Auto" {
                 out.push(txt_el(p, Some("Usual")));
                 return;
             }
@@ -948,7 +951,10 @@ impl<'s> Conv<'s> {
                     .get(p)
                     .and_then(|v| v.as_str())
                     .map(String::from)
-                    .or_else(|| ab.and_then(|ab| ab["t"].as_str()).map(String::from));
+                    .or_else(|| ab.and_then(|ab| ab["t"].as_str()).map(String::from))
+                    // a chart field's width EDT does not write is EMF's 0, and EDT exports it so (ST-33): the
+                    // width the XML leaves out is 50, which EDT writes
+                    .or_else(|| (p == "Width" && key.starts_with("ChartField")).then(|| "0".to_string()));
                 if let Some(emf) = emf {
                     if pi.get("attr").is_some_and(truthy) {
                         attrs.push((p.into(), emf));
@@ -1554,14 +1560,18 @@ pub fn form_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
     } else {
         None
     };
-    let compat = {
-        let (c, _) = config_mode(src);
-        c.map_or(8003027, |c| compat_num(&c))
+    // an extension without a mode of its own is in its extension compatibility mode (ST-33: in 8.3.16 EDT exports
+    // no AllowGettingCurrentRowURL of a table), as form_xml_to_edt_of_project reads it
+    let (own, compat) = {
+        let (c, e) = config_mode(src);
+        let own = c.as_deref().map_or(8003027, compat_num);
+        (own, c.or(if extension { e } else { None }).map_or(8003027, |c| compat_num(&c)))
     };
     let format = format_of_project(src, compat);
     let conv = Conv {
         s,
         project_mode: format_num(&format) * 100_000_000 + compat,
+        usual_as_auto: format_num(&format_of_project(src, own)) * 100_000_000 + own == USUAL_AS_AUTO_MODE,
         v85: format.as_str() >= "2.21",
         inject_cache: RefCell::new(HashMap::new()),
     };

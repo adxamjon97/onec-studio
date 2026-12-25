@@ -738,3 +738,131 @@ fn chart_and_planner_settings_come_back_83() {
 fn chart_and_planner_settings_come_back_854() {
     chart_planner_back("ed8e-854", "ext854-min", "2.22", "xml2cfe", "cfe2xml");
 }
+
+/// ST-33: an extension built from its EDT project against the one ibcmd builds from EDT's own export of it
+/// (extension compatibility 8.3.16): a form's events go by their ids (EDT exports them so), a table keeps no
+/// AllowGettingCurrentRowURL that EDT does not hold (the extension's mode, not 8.3.27), a chart field whose width
+/// EDT does not hold is `Width 0`, and an own picture of a subsystem keeps LoadTransparent=false. The XML build
+/// keeps the dump's order of events.
+#[test]
+fn extension_from_edt_is_built_as_edt_exports_it() {
+    let d = tmp("st33-edt");
+    let src = d.join("ext");
+    for e in walk(&fixtures().join("new-ext")) {
+        let rel = e.strip_prefix(fixtures().join("new-ext")).unwrap();
+        std::fs::create_dir_all(src.join(rel).parent().unwrap()).unwrap();
+        std::fs::copy(&e, src.join(rel)).unwrap();
+    }
+    let o = edtconv(&[&"object", &"new", &src, &"DataProcessor", &"Панель"]);
+    assert_eq!(code(&o), 0, "{}", err(&o));
+    let cfg = src.join("Configuration.xml");
+    let t = read(&cfg)
+        .replace("Version8_3_24", "Version8_3_16")
+        .replacen("<Language>Русский</Language>", "<Language>Русский</Language>\r\n\t\t\t<Subsystem>Раздел</Subsystem>\r\n\t\t\t<CommonPicture>Знак</CommonPicture>", 1);
+    std::fs::write(&cfg, t).unwrap();
+    let dp = src.join("DataProcessors/Панель.xml");
+    let t = read(&dp);
+    let t = if t.contains("<ChildObjects/>") {
+        t.replace("<ChildObjects/>", "<ChildObjects>\r\n\t\t\t<Form>Форма</Form>\r\n\t\t</ChildObjects>")
+    } else {
+        t.replacen("</ChildObjects>", "\t<Form>Форма</Form>\r\n\t\t</ChildObjects>", 1)
+    };
+    std::fs::write(&dp, t).unwrap();
+    let head = r#"<?xml version="1.0" encoding="UTF-8"?>"#;
+    let ns = r#"xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.18""#;
+    let write = |rel: &str, text: String| {
+        let p = src.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    };
+    write(
+        "CommonPictures/Знак.xml",
+        format!("{head}\r\n<MetaDataObject {ns}>\r\n\t<CommonPicture uuid=\"6c1e2f3a-4b5d-4e6f-8a9b-0c1d2e3f4a5b\">\r\n\t\t<Properties>\r\n\t\t\t<Name>Знак</Name>\r\n\t\t\t<Synonym/>\r\n\t\t\t<Comment/>\r\n\t\t\t<AvailabilityForChoice>false</AvailabilityForChoice>\r\n\t\t\t<AvailabilityForAppearance>false</AvailabilityForAppearance>\r\n\t\t</Properties>\r\n\t</CommonPicture>\r\n</MetaDataObject>"),
+    );
+    write(
+        "CommonPictures/Знак/Ext/Picture.xml",
+        format!("{head}\r\n<ExtPicture xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:xr=\"http://v8.1c.ru/8.3/xcf/readable\" version=\"2.18\">\r\n\t<Picture>\r\n\t\t<xr:Abs>Picture.png</xr:Abs>\r\n\t\t<xr:LoadTransparent>false</xr:LoadTransparent>\r\n\t</Picture>\r\n</ExtPicture>"),
+    );
+    let png: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 11, 73, 68, 65, 84, 120,
+        156, 99, 96, 0, 2, 0, 0, 5, 0, 1, 122, 94, 171, 63, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+    std::fs::create_dir_all(src.join("CommonPictures/Знак/Ext/Picture")).unwrap();
+    std::fs::write(src.join("CommonPictures/Знак/Ext/Picture/Picture.png"), png).unwrap();
+    write(
+        "Subsystems/Раздел.xml",
+        format!("{head}\r\n<MetaDataObject {ns}>\r\n\t<Subsystem uuid=\"7d2f3a4b-5c6e-4f70-9b8c-1d2e3f4a5b6c\">\r\n\t\t<Properties>\r\n\t\t\t<Name>Раздел</Name>\r\n\t\t\t<Synonym/>\r\n\t\t\t<Comment/>\r\n\t\t\t<IncludeHelpInContents>true</IncludeHelpInContents>\r\n\t\t\t<IncludeInCommandInterface>true</IncludeInCommandInterface>\r\n\t\t\t<UseOneCommand>false</UseOneCommand>\r\n\t\t\t<Explanation/>\r\n\t\t\t<Picture>\r\n\t\t\t\t<xr:Ref>CommonPicture.Знак</xr:Ref>\r\n\t\t\t\t<xr:LoadTransparent>false</xr:LoadTransparent>\r\n\t\t\t</Picture>\r\n\t\t\t<Content>\r\n\t\t\t\t<xr:Item xsi:type=\"xr:MDObjectRef\">DataProcessor.Панель</xr:Item>\r\n\t\t\t</Content>\r\n\t\t</Properties>\r\n\t\t<ChildObjects/>\r\n\t</Subsystem>\r\n</MetaDataObject>"),
+    );
+    write(
+        "DataProcessors/Панель/Forms/Форма.xml",
+        format!("{head}\r\n<MetaDataObject {ns}>\r\n\t<Form uuid=\"8e3a4b5c-6d7f-4081-a2b3-c4d5e6f7a8b9\">\r\n\t\t<Properties>\r\n\t\t\t<Name>Форма</Name>\r\n\t\t\t<Synonym/>\r\n\t\t\t<Comment/>\r\n\t\t\t<FormType>Managed</FormType>\r\n\t\t\t<IncludeHelpInContents>false</IncludeHelpInContents>\r\n\t\t\t<UsePurposes>\r\n\t\t\t\t<v8:Value xsi:type=\"app:ApplicationUsePurpose\">PlatformApplication</v8:Value>\r\n\t\t\t</UsePurposes>\r\n\t\t</Properties>\r\n\t</Form>\r\n</MetaDataObject>"),
+    );
+    write(
+        "DataProcessors/Панель/Forms/Форма/Ext/Form.xml",
+        format!(
+            "{head}\r\n<Form xmlns=\"http://v8.1c.ru/8.3/xcf/logform\" xmlns:cfg=\"http://v8.1c.ru/8.1/data/enterprise/current-config\" xmlns:v8=\"http://v8.1c.ru/8.1/data/core\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.18\">\r\n\
+\t<AutoCommandBar name=\"ФормаКоманднаяПанель\" id=\"-1\"/>\r\n\
+\t<Events>\r\n\
+\t\t<Event name=\"NotificationProcessing\">ОбработкаОповещения</Event>\r\n\
+\t\t<Event name=\"OnCreateAtServer\">ПриСозданииНаСервере</Event>\r\n\
+\t\t<Event name=\"OnOpen\">ПриОткрытии</Event>\r\n\
+\t</Events>\r\n\
+\t<ChildItems>\r\n\
+\t\t<Table name=\"Строки\" id=\"1\">\r\n\t\t\t<DataPath>Строки</DataPath>\r\n\
+\t\t\t<ContextMenu name=\"СтрокиКонтекстноеМеню\" id=\"2\"/>\r\n\t\t\t<AutoCommandBar name=\"СтрокиКоманднаяПанель\" id=\"3\"/>\r\n\
+\t\t\t<ExtendedTooltip name=\"СтрокиРасширеннаяПодсказка\" id=\"4\"/>\r\n\
+\t\t\t<SearchStringAddition name=\"СтрокиСтрокаПоиска\" id=\"5\">\r\n\t\t\t\t<AdditionSource>\r\n\t\t\t\t\t<Item>Строки</Item>\r\n\t\t\t\t\t<Type>SearchStringRepresentation</Type>\r\n\t\t\t\t</AdditionSource>\r\n\t\t\t\t<ContextMenu name=\"СтрокиСтрокаПоискаКонтекстноеМеню\" id=\"6\"/>\r\n\t\t\t\t<ExtendedTooltip name=\"СтрокиСтрокаПоискаРасширеннаяПодсказка\" id=\"7\"/>\r\n\t\t\t</SearchStringAddition>\r\n\
+\t\t\t<ViewStatusAddition name=\"СтрокиСостояниеПросмотра\" id=\"8\">\r\n\t\t\t\t<AdditionSource>\r\n\t\t\t\t\t<Item>Строки</Item>\r\n\t\t\t\t\t<Type>ViewStatusRepresentation</Type>\r\n\t\t\t\t</AdditionSource>\r\n\t\t\t\t<ContextMenu name=\"СтрокиСостояниеПросмотраКонтекстноеМеню\" id=\"9\"/>\r\n\t\t\t\t<ExtendedTooltip name=\"СтрокиСостояниеПросмотраРасширеннаяПодсказка\" id=\"10\"/>\r\n\t\t\t</ViewStatusAddition>\r\n\
+\t\t\t<SearchControlAddition name=\"СтрокиУправлениеПоиском\" id=\"11\">\r\n\t\t\t\t<AdditionSource>\r\n\t\t\t\t\t<Item>Строки</Item>\r\n\t\t\t\t\t<Type>SearchControl</Type>\r\n\t\t\t\t</AdditionSource>\r\n\t\t\t\t<ContextMenu name=\"СтрокиУправлениеПоискомКонтекстноеМеню\" id=\"12\"/>\r\n\t\t\t\t<ExtendedTooltip name=\"СтрокиУправлениеПоискомРасширеннаяПодсказка\" id=\"13\"/>\r\n\t\t\t</SearchControlAddition>\r\n\
+\t\t</Table>\r\n\
+\t\t<ChartField name=\"График\" id=\"20\">\r\n\t\t\t<DataPath>График</DataPath>\r\n\t\t\t<Width>0</Width>\r\n\
+\t\t\t<ContextMenu name=\"ГрафикКонтекстноеМеню\" id=\"21\"/>\r\n\t\t\t<ExtendedTooltip name=\"ГрафикРасширеннаяПодсказка\" id=\"22\"/>\r\n\t\t</ChartField>\r\n\
+\t</ChildItems>\r\n\
+\t<Attributes>\r\n\
+\t\t<Attribute name=\"Объект\" id=\"1\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type>cfg:DataProcessorObject.Панель</v8:Type>\r\n\t\t\t</Type>\r\n\t\t\t<MainAttribute>true</MainAttribute>\r\n\t\t</Attribute>\r\n\
+\t\t<Attribute name=\"Строки\" id=\"2\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type>v8:ValueTable</v8:Type>\r\n\t\t\t</Type>\r\n\t\t</Attribute>\r\n\
+\t\t<Attribute name=\"График\" id=\"3\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type xmlns:d5p1=\"http://v8.1c.ru/8.2/data/chart\">d5p1:Chart</v8:Type>\r\n\t\t\t</Type>\r\n\t\t</Attribute>\r\n\
+\t</Attributes>\r\n</Form>"
+        ),
+    );
+    // the event ids by name: NotificationProcessing, OnOpen, OnCreateAtServer
+    let ids = ["3699f6a3-9a2a-4c82-a775-6ff4824a08ca", "3ccc650e-f631-4cae-8e33-3eaac610b5f9", "9f2e5ddb-3492-4f5d-8f0d-416b8d1d5c5b"];
+    let order = |cfe: &Path, tag: &str| -> Vec<usize> {
+        let un = d.join(format!("un-{tag}"));
+        let o = edtconv(&[&"unpack", &cfe, &un]);
+        assert_eq!(code(&o), 0, "{}", err(&o));
+        let form = walk(&un)
+            .iter()
+            .filter_map(|f| std::fs::read(f).ok())
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .find(|t| t.contains("\"ПриСозданииНаСервере\""))
+            .expect("form");
+        ids.iter().map(|u| form.find(u).expect(u)).collect()
+    };
+    // XML → .cfe: the dump's order
+    let o = edtconv(&[&"xml2cfe", &src, &d.join("x.cfe")]);
+    assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
+    let x = order(&d.join("x.cfe"), "x");
+    assert!(x[0] < x[2] && x[2] < x[1], "{x:?}");
+    // XML → EDT (nothing kept aside) → XML and .cfe
+    let edt = d.join("edt");
+    let o = edtconv(&[&"xml2edt", &"--no-keep", &src, &edt]);
+    assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
+    // EDT itself holds no width 0 of a chart field (EMF's default)
+    let form = edt.join("src/DataProcessors/Панель/Forms/Форма/Form.form");
+    let t = read(&form);
+    let n = t.matches("<width>0</width>").count();
+    assert_eq!(n, 1, "{t}");
+    std::fs::write(&form, t.replace("<width>0</width>", "")).unwrap();
+    let o = edtconv(&[&"edt2cfe", &edt, &d.join("e.cfe")]);
+    assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
+    let e = order(&d.join("e.cfe"), "e");
+    assert!(e[0] < e[1] && e[1] < e[2], "{e:?}");
+    let o = edtconv(&[&"edt2xml", &edt, &d.join("back")]);
+    assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
+    let f = read(&d.join("back/DataProcessors/Панель/Forms/Форма/Ext/Form.xml"));
+    assert!(!f.contains("AllowGettingCurrentRowURL"), "{f}");
+    assert!(f.contains("<DataPath>График</DataPath>\r\n\t\t\t<Width>0</Width>"), "{f}");
+    let s = read(&d.join("back/Subsystems/Раздел.xml"));
+    assert!(s.contains("<xr:Ref>CommonPicture.Знак</xr:Ref>\r\n\t\t\t\t<xr:LoadTransparent>false</xr:LoadTransparent>"), "{s}");
+}

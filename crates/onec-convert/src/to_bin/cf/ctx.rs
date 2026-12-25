@@ -10,6 +10,8 @@ pub struct Opts {
     pub format: String,
     /// an exact 8.3 release ("8.3.25" gives 25), for the records that release writes
     pub release: u32,
+    /// the dump comes from an EDT project: form events by their ids, as EDT exports them (ST-33)
+    pub events_by_id: bool,
 }
 
 /// An ordered map of names to ids: JS objects keep their insertion order.
@@ -41,6 +43,8 @@ pub struct Ctx<'a> {
     pub profile: String,
     pub ext: bool,
     pub release: u32,
+    /// form events by their ids (an EDT project's build)
+    pub events_by_id: bool,
     pub files: &'a Files,
     pub streams: Vec<(String, Vec<u8>)>,
     /// Streams already deflated (ST-38b: the object threads compress what they build, so the raw bytes of
