@@ -207,7 +207,7 @@
 Описание в файле	Description in file	Fayldagi tavsif
 работа прервана	operation aborted	iş töxtatildi
 Открыть раздел	Open section	Bölimni oçiş
-Командная строка: 1C_Studio help	Command line: 1C_Studio help	Buyruqlar satri: 1C_Studio help
+Командная строка: 1studio help	Command line: 1studio help	Buyruqlar satri: 1studio help
 Распаковать контейнер cf/cfe/epf/erf в каталог	Unpack a cf/cfe/epf/erf container into a directory	cf/cfe/epf/erf konteynerini katalogga çiqariş
 Собрать распакованный каталог обратно в контейнер	Pack an unpacked directory back into a container	Çiqarilgan katalogni qayta konteynerga yiğiş
 Конвертация не запустилась	Conversion did not start	Konvertatsiya boşlanmadi
@@ -224,7 +224,7 @@ cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платф�
 Основной проект (для расширения)	Base project (for an extension)	Asosiy loyiha (kengaytma uçun)
 Конвертировать	Convert	Konvertatsiya qiliş
 Открыть результат	Open result	Natijani oçiş
-Исходные файлы только читаются. Тот же конвертер без окна: 1C_Studio convert <направление> ИСТОЧНИК РЕЗУЛЬТАТ (= edtconv).	Source files are only read. The same converter without a window: 1C_Studio convert <direction> SOURCE RESULT (= edtconv).	Manba fayllar faqat öqiladi. Oynasiz xuddi şu konvertor: 1C_Studio convert <yönaliş> MANBA NATIJA (= edtconv).
+Исходные файлы только читаются. Тот же конвертер без окна: 1studio convert <направление> ИСТОЧНИК РЕЗУЛЬТАТ (= edtconv).	Source files are only read. The same converter without a window: 1studio convert <direction> SOURCE RESULT (= edtconv).	Manba fayllar faqat öqiladi. Oynasiz xuddi şu konvertor: 1studio convert <yönaliş> MANBA NATIJA (= edtconv).
 Здесь будет ход конвертации	Conversion progress will appear here	Bu yerda konvertatsiya jarayoni körinadi
 Выберите направление, источник и результат	Choose the direction, source and result	Yönaliş, manba va natijani tanlang
 Ошибка	Error	Xato
@@ -303,14 +303,14 @@ cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платф�
 Папка не сохранена	Folder not saved	Jild saqlanmadi
 Шаблоны 1С	1C templates	1C şablonlari
 ПЕРЕНОСНОЙ РЕЖИМ	PORTABLE MODE	KÖÇMA REJIM
-Настройки — в папке data рядом с программой (для флешки). Включается файлом 1C_Studio.portable или папкой data.	Settings are kept in the data folder next to the program (for a USB stick). Enabled by the 1C_Studio.portable file or the data folder.	Sozlamalar — dastur yonidagi data jildida (fleşka uçun). 1C_Studio.portable fayli yoki data jildi bilan yoqiladi.
+Настройки — в папке data рядом с программой (для флешки). Включается файлом 1studio.portable или папкой data.	Settings are kept in the data folder next to the program (for a USB stick). Enabled by the 1studio.portable file or the data folder.	Sozlamalar — dastur yonidagi data jildida (fleşka uçun). 1studio.portable fayli yoki data jildi bilan yoqiladi.
 Переносной режим	Portable mode	Köçma rejim
 выключен со следующего запуска	off from the next start	keyingi işga tuşirişdan öçiq
 Не получилось	Failed	Bölmadi
 О ПРОГРАММЕ	ABOUT	DASTUR HAQIDA
 Версия	Version	Versiya
 Командная строка	Command line	Buyruqlar satri
-1C_Studio help (то же, что 1C_Studio_cli)	1C_Studio help (same as 1C_Studio_cli)	1C_Studio help (1C_Studio_cli bilan bir xil)
+1studio help (то же, что 1studio-cli)	1studio help (same as 1studio-cli)	1studio help (1studio-cli bilan bir xil)
 Папка настроек: {}	Settings folder: {}	Sozlamalar jildi: {}
 Найдено платформ: {}	Platforms found: {}	Topilgan platformalar: {}
 нет папки данных	no data folder	maʼlumotlar jildi yöq
@@ -392,7 +392,7 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 Проверка кода BSL без Java: замечания по правилам BSL LS	BSL code check without Java: issues by BSL LS rules	Javasiz BSL kod tekşiruvi: BSL LS qoidalari böyiça eslatmalar
 Как пользоваться каждой частью программы	How to use each part of the program	Dasturning har bir qismidan qanday foydalaniş
 Все настройки: язык, оформление, пути, запуск 1С, редактор кода, вход	All settings: language, appearance, paths, 1C launch, code editor, sign-in	Barça sozlamalar: til, köriniş, yöllar, 1C ni işga tuşiriş, kod muharriri, kiriş
-1C_Studio: настройки — в папке data рядом с программой\n	1C_Studio: settings are in the data folder next to the program\n	1C_Studio: sozlamalar — dastur yonidagi data jildida\n
+1studio: настройки — в папке data рядом с программой\n	1studio: settings are in the data folder next to the program\n	1studio: sozlamalar — dastur yonidagi data jildida\n
 Выбрать…	Choose…	Tanlaş…
 Сведения не прочитаны	Details not read	Maʼlumotlar öqilmagan
 База добавлена	Infobase added	Baza qöşildi
@@ -585,7 +585,7 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 двоичные данные, {}	binary data, {}	ikkilik ma'lumot, {}
 запись {} · {}	record {} · {}	yozuv {} · {}
 ошибка: {}	error: {}	xato: {}
-{} — 1С Читатель	{} — 1C Reader	{} — 1C Öquvçi
+{} — Чтение базы	{} — Base reader	{} — Baza öqiş
 {}: остановлено	{}: stopped	{}: töxtatildi
 Свойства не читаются: {}	Properties cannot be read: {}	Xossalar öqilmaydi: {}
 табличная часть, колонок: {}	tabular section, columns: {}	jadval qismi, ustunlar: {}

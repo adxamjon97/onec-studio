@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/wordmark-dark.png">
-    <img src="docs/img/wordmark-light.png" alt="1C Studio" width="360">
+    <img src="docs/img/wordmark-light.png" alt="1Studio" width="360">
   </picture>
 </p>
 
@@ -9,14 +9,16 @@
 платформы, чтение .1CD и .dt, проверка BSL без Java и редактор как в 1C:EDT.</p>
 
 <p align="center">
-  <a href="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/adxamjon97/onec-studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/onec-studio" alt="Релиз"></a>
+  <a href="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/adxamjon97/1studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/1studio" alt="Релиз"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20LGPL--3.0-blue.svg" alt="Лицензия"></a>
 </p>
 
+<p align="center"><sub>Раньше называлась <b>1C Studio</b> (переименована в 0.17.0). Для разработчиков на 1С:Предприятии.</sub></p>
+
 <p align="center"><a href="README.md">English</a> · Русский · <a href="README.uz.md">Oʻzbekcha</a></p>
 
-<p align="center"><img src="docs/img/editor/02-module.png" alt="Раздел «Редактор» 1C Studio" width="900"></p>
+<p align="center"><img src="docs/img/editor/02-module.png" alt="Раздел «Редактор» 1Studio" width="900"></p>
 
 ## Возможности
 
@@ -45,19 +47,19 @@
 
 ## Установка
 
-Файлы — на странице [Releases](https://github.com/adxamjon97/onec-studio/releases); какой взять —
+Файлы — на странице [Releases](https://github.com/adxamjon97/1studio/releases); какой взять —
 [docs/ru/platforms.md](docs/ru/platforms.md).
 
 | Система | Как |
 |---|---|
-| Windows 10/11 | `1C_Studio-<v>-windows-x86_64.msi` (или `aarch64`), либо переносной `.exe` / `.zip` |
-| macOS 11+ | `1C_Studio-<v>-macos-aarch64.dmg` (Apple silicon) или `-x86_64.dmg` (Intel) |
-| Ubuntu, Debian, Mint | `sudo apt install ./1c-studio_<v>_amd64.deb` |
-| Fedora, RHEL, openSUSE | `sudo dnf install ./1c-studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
-| Arch, Manjaro | `sudo pacman -U 1c-studio-bin-<v>-1-x86_64.pkg.tar.zst` или `makepkg -si` с `PKGBUILD-1c-studio-bin` |
-| NixOS / Nix | `nix run github:adxamjon97/onec-studio` (окно), `nix run github:adxamjon97/onec-studio#cli` |
-| Любой Linux | `1C_Studio-<v>-x86_64.AppImage`, Flatpak или статический `1C_Studio_cli-<v>-linux-x86_64-musl` |
-| Из исходников | `cargo build --release -p onec-studio -p onec-studio-cli` (Rust 1.85+) |
+| Windows 10/11 | `1studio-<v>-windows-x86_64.msi` (или `aarch64`), либо переносной `.exe` / `.zip` |
+| macOS 11+ | `1studio-<v>-macos-aarch64.dmg` (Apple silicon) или `-x86_64.dmg` (Intel) |
+| Ubuntu, Debian, Mint | `sudo apt install ./1studio_<v>_amd64.deb` |
+| Fedora, RHEL, openSUSE | `sudo dnf install ./1studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
+| Arch, Manjaro | `sudo pacman -U 1studio-bin-<v>-1-x86_64.pkg.tar.zst` или `makepkg -si` с `PKGBUILD-1studio-bin` |
+| NixOS / Nix | `nix run github:adxamjon97/1studio` (окно), `nix run github:adxamjon97/1studio#cli` |
+| Любой Linux | `1studio-<v>-x86_64.AppImage`, Flatpak или статический `1studio-cli-<v>-linux-x86_64-musl` |
+| Из исходников | `cargo build --release -p onestudio -p onestudio-cli` (Rust 1.85+) |
 
 Сборки пока без подписи: macOS при первом запуске просит подтверждение (правый щелчок → «Открыть»), Windows
 SmartScreen может предупредить. Проверяйте файлы по `SHA256SUMS`.
@@ -65,17 +67,17 @@ SmartScreen может предупредить. Проверяйте файлы
 ## Быстрый старт
 
 ```sh
-1C_Studio                                   # окно; раздел, тема и язык — как в прошлый раз
-1C_Studio база/1Cv8.1CD                     # сразу «Чтение базы» с этим файлом
-1C_Studio_cli base list                     # базы из ibases.v8i и платформа каждой
-1C_Studio_cli convert cf2xml config.cf xml/ # конвертер без платформы
-1C_Studio_cli convert xml2epf ПАПКА x.epf
-1C_Studio_cli check ПАПКА_ИЛИ_ФАЙЛ.bsl       # проверка BSL без Java
-1C_Studio_cli read tables база.1CD --names
-1C_Studio_cli mcp                           # MCP-сервер для ИИ-агентов (stdio)
+1studio                                   # окно; раздел, тема и язык — как в прошлый раз
+1studio база/1Cv8.1CD                     # сразу «Чтение базы» с этим файлом
+1studio-cli base list                     # базы из ibases.v8i и платформа каждой
+1studio-cli convert cf2xml config.cf xml/ # конвертер без платформы
+1studio-cli convert xml2epf ПАПКА x.epf
+1studio-cli check ПАПКА_ИЛИ_ФАЙЛ.bsl       # проверка BSL без Java
+1studio-cli read tables база.1CD --names
+1studio-cli mcp                           # MCP-сервер для ИИ-агентов (stdio)
 ```
 
-Окно выполняет и все команды: `1C_Studio <команда> …` = `1C_Studio_cli <команда> …`.
+Окно выполняет и все команды: `1studio <команда> …` = `1studio-cli <команда> …`.
 
 ## Документация
 

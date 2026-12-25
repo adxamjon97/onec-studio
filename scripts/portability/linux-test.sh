@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# 1C_Studio smoke test in clean Linux containers (no 1C, no owner's home): CLI conversions, BSL check,
-# the window in Xvfb with a screenshot. Results: reports/1C_Studio/portability/<image>/ + summary.md.
+# 1studio smoke test in clean Linux containers (no 1C, no owner's home): CLI conversions, BSL check,
+# the window in Xvfb with a screenshot. Results: reports/1Studio/portability/<image>/ + summary.md.
 #
 #   scripts/portability/linux-test.sh [image …]     # default: ubuntu:22.04 ubuntu:24.04 debian:12 fedora:41
 #   DEMO=<xml dump> SMALL=<xml dump>                   # samples (default: tmp/st25)
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CC=$(cd "$ROOT/../.." && pwd)
-OUT=$CC/reports/1C_Studio/portability
+OUT=$CC/reports/1Studio/portability
 DEMO=${DEMO:-$CC/tmp/st25/demo8/a}
 SMALL=${SMALL:-$CC/tmp/st25/s22-small/a}
 E=${ENGINE:-podman}
@@ -23,7 +23,7 @@ esac
 . /etc/os-release; echo "$PRETTY_NAME" > /out/os.txt; ldd --version | head -1 >> /out/os.txt
 R=/out/results.tsv; : > $R
 step() { n=$1; shift; s=$(date +%s%N); "$@" > /out/$n.log 2>&1; c=$?; echo -e "$n\t$c\t$(( ($(date +%s%N)-s)/1000000 ))" >> $R; }
-C=/dist/1C_Studio_cli-linux-x86_64
+C=/dist/1studio-cli-linux-x86_64
 step version $C --version
 step xml2cf-small $C convert xml2cf /samples/small /tmp/s.cf
 step cf2xml-small $C convert cf2xml /tmp/s.cf /tmp/s-back
@@ -40,7 +40,7 @@ else echo "demo round trip: не выполнено" > /out/roundtrip.txt; fi
 export DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1 STUDIO_CONFIG=/tmp/cfg HOME=/tmp/home XDG_RUNTIME_DIR=/tmp
 mkdir -p /tmp/home
 Xvfb :77 -screen 0 1440x900x24 -nolisten tcp >/out/xvfb.log 2>&1 & sleep 2
-/dist/1C_Studio-linux-x86_64 >/out/gui.log 2>&1 & G=$!
+/dist/1studio-linux-x86_64 >/out/gui.log 2>&1 & G=$!
 sleep 12
 xwd -root -silent | convert xwd:- /out/gui.png 2>/out/shot.log
 if kill -0 $G 2>/dev/null; then echo -e "gui\trunning\t12000" >> $R; kill $G; else wait $G; echo -e "gui\t$?\t-" >> $R; fi
@@ -53,7 +53,7 @@ for img in "${IMAGES[@]}"; do
   column -t "$o/results.tsv" 2>/dev/null; cat "$o/roundtrip.txt" 2>/dev/null
 done
 {
-  echo "# 1C_Studio — проверка в Linux-контейнерах ($(date +%d.%m.%Y), версия $("$ROOT/dist/1C_Studio_cli-linux-x86_64" --version | awk '{print $2}'))"
+  echo "# 1studio — проверка в Linux-контейнерах ($(date +%d.%m.%Y), версия $("$ROOT/dist/1studio-cli-linux-x86_64" --version | awk '{print $2}'))"
   echo; echo "| Система | glibc | шаги с кодом 0 | окно | демо cf→XML |"; echo "|---|---|---|---|---|"
   for img in "${IMAGES[@]}"; do
     o=$OUT/${img//[:\/]/-}

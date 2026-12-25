@@ -1,0 +1,76 @@
+[package]
+name = "onestudio"
+version = "0.17.0"
+edition = "2024"
+license = "MIT"
+description = "1studio: one window (egui + ui-kit) for 1C bases, releases, conversion, reading .1CD and code checks"
+publish = false
+
+# Linux packages (built by .github/workflows/build.yml): `cargo deb -p onestudio --no-build`,
+# `cargo generate-rpm -p apps/1studio`. Both put the window and the command line into /usr/bin.
+[package.metadata.deb]
+name = "1studio"
+maintainer = "1Studio contributors"
+copyright = "1Studio contributors"
+license-file = ["../../LICENSE", "0"]
+extended-description = "One window for 1C:Enterprise work: infobase list and launching 1C, releases from releases.1c.ru, a cf/cfe/epf/erf <-> XML <-> EDT converter without the platform, reading .1CD infobases and BSL code checks."
+section = "devel"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/1studio", "usr/bin/", "755"],
+    ["target/release/1studio-cli", "usr/bin/", "755"],
+    ["packaging/1studio.desktop", "usr/share/applications/", "644"],
+    ["../../assets/icon-256.png", "usr/share/icons/hicolor/256x256/apps/1studio.png", "644"],
+    ["../../assets/icon.svg", "usr/share/icons/hicolor/scalable/apps/1studio.svg", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "1studio"
+summary = "1Studio: 1C:Enterprise bases, releases, conversion, .1CD reading and BSL checks"
+license = "MIT AND LGPL-3.0-or-later"
+auto-req = "no"
+assets = [
+    { source = "target/release/1studio", dest = "/usr/bin/1studio", mode = "755" },
+    { source = "target/release/1studio-cli", dest = "/usr/bin/1studio-cli", mode = "755" },
+    { source = "packaging/1studio.desktop", dest = "/usr/share/applications/1studio.desktop", mode = "644" },
+    { source = "../../assets/icon-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/1studio.png", mode = "644" },
+    { source = "../../assets/icon.svg", dest = "/usr/share/icons/hicolor/scalable/apps/1studio.svg", mode = "644" },
+]
+
+[lib]
+name = "onestudio"
+path = "src/lib.rs"
+
+[[bin]]
+name = "1studio"
+path = "src/main.rs"
+
+[dependencies]
+onec-core = { path = "../../crates/onec-core" }
+onec-releases = { path = "../../crates/onec-releases" }
+onec-convert = { path = "../../crates/onec-convert" }
+onec-runner = { path = "../../crates/onec-runner" }
+onec-reader-ui = { path = "../../crates/onec-reader-ui" }
+onestudio-cli = { path = "../1studio-cli" }
+onec-1cd = { path = "../../crates/onec-1cd" }
+ui-kit.workspace = true
+eframe.workspace = true
+anyhow = "1"
+dirs = "5"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.18"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Windows without OpenGL 2 (a VM, a remote desktop without a GPU driver): the window through Direct3D 12 / WARP
+[target.'cfg(windows)'.dependencies]
+eframe = { workspace = true, features = ["wgpu"] }
+
+[dev-dependencies]
+tempfile = "3"
+onec-releases = { path = "../../crates/onec-releases" }
+
+[build-dependencies]
+winresource = "0.1"

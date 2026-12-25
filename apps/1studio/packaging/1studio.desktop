@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=1Studio
+Comment=1C:Enterprise bases, releases, conversion, .1CD reading and BSL checks
+Exec=1studio %F
+Icon=1studio
+Terminal=false
+Categories=Development;IDE;
+StartupWMClass=1studio

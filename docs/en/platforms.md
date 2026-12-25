@@ -7,20 +7,20 @@ Linux files are built on Debian 11 (glibc 2.31) and need glibc 2.30 or newer.
 
 | System | Window (GUI) | Command line only |
 |---|---|---|
-| Ubuntu 20.04+, Debian 11+, Mint, Pop!_OS | `1c-studio_<v>_amd64.deb` / `_arm64.deb` | the same package (`1C_Studio_cli`) |
-| Fedora, RHEL/Alma/Rocky 9+, openSUSE Leap 15.6+/Tumbleweed | `1c-studio-<v>-1.x86_64.rpm` / `.aarch64.rpm` | the same package |
-| Arch, Manjaro, EndeavourOS | `1c-studio-bin-<v>-1-x86_64.pkg.tar.zst` (`pacman -U`), or `PKGBUILD-1c-studio-bin` (`makepkg -si`) | the same package |
-| NixOS, Nix on any Linux/macOS | `nix run github:adxamjon97/onec-studio` | `nix run github:adxamjon97/onec-studio#cli` |
-| Any Linux with glibc ≥ 2.30 | `1C_Studio-<v>-x86_64.AppImage` / `-aarch64.AppImage`, or the `.tar.gz` | `1C_Studio_cli-<v>-linux-<arch>` |
-| Any Linux, any libc (Alpine, Void musl, old glibc, containers) | — (see below) | `1C_Studio_cli-<v>-linux-<arch>-musl` (static) |
-| Flatpak (any distribution with Flatpak) | `1C_Studio-<v>-x86_64.flatpak` | — |
-| Windows 10/11 x64, ARM64 | `1C_Studio-<v>-windows-<arch>.msi` (installer: Start menu, PATH), `.exe` or `.zip` | `1C_Studio_cli-<v>-windows-<arch>.exe` |
-| macOS 11+ Apple silicon, Intel | `1C_Studio-<v>-macos-<arch>.dmg` or `.tar.gz` | `1C Studio.app/Contents/MacOS/1C_Studio_cli` |
+| Ubuntu 20.04+, Debian 11+, Mint, Pop!_OS | `1studio_<v>_amd64.deb` / `_arm64.deb` | the same package (`1studio-cli`) |
+| Fedora, RHEL/Alma/Rocky 9+, openSUSE Leap 15.6+/Tumbleweed | `1studio-<v>-1.x86_64.rpm` / `.aarch64.rpm` | the same package |
+| Arch, Manjaro, EndeavourOS | `1studio-bin-<v>-1-x86_64.pkg.tar.zst` (`pacman -U`), or `PKGBUILD-1studio-bin` (`makepkg -si`) | the same package |
+| NixOS, Nix on any Linux/macOS | `nix run github:adxamjon97/1studio` | `nix run github:adxamjon97/1studio#cli` |
+| Any Linux with glibc ≥ 2.30 | `1studio-<v>-x86_64.AppImage` / `-aarch64.AppImage`, or the `.tar.gz` | `1studio-cli-<v>-linux-<arch>` |
+| Any Linux, any libc (Alpine, Void musl, old glibc, containers) | — (see below) | `1studio-cli-<v>-linux-<arch>-musl` (static) |
+| Flatpak (any distribution with Flatpak) | `1studio-<v>-x86_64.flatpak` | — |
+| Windows 10/11 x64, ARM64 | `1studio-<v>-windows-<arch>.msi` (installer: Start menu, PATH), `.exe` or `.zip` | `1studio-cli-<v>-windows-<arch>.exe` |
+| macOS 11+ Apple silicon, Intel | `1studio-<v>-macos-<arch>.dmg` or `.tar.gz` | `1Studio.app/Contents/MacOS/1studio-cli` |
 
-Every release also has an SBOM (CycloneDX): `1C_Studio-<v>.cdx.json`, `1C_Studio_cli-<v>.cdx.json` — every
+Every release also has an SBOM (CycloneDX): `1studio-<v>.cdx.json`, `1studio-cli-<v>.cdx.json` — every
 library inside the programs, with versions and licences.
 
-The window also runs every command of the command line: `1C_Studio <command> …` = `1C_Studio_cli <command> …`.
+The window also runs every command of the command line: `1studio <command> …` = `1studio-cli <command> …`.
 
 **Why the window is not a static (musl) file.** It draws with OpenGL or Vulkan and talks to Wayland or X11. Those
 libraries come with the system's graphics driver and are opened at run time (`dlopen`) from the system's glibc
@@ -37,7 +37,7 @@ time) and Windows SmartScreen may warn. Signing runs by itself in `build.yml` on
 
 | Where | What | Result |
 |---|---|---|
-| Ubuntu 20.04 (glibc 2.31) container | `.deb` installed with `dpkg -i`, `1C_Studio_cli --version`; window binary `--version`, `ldd` | works, no missing libraries |
+| Ubuntu 20.04 (glibc 2.31) container | `.deb` installed with `dpkg -i`, `1studio-cli --version`; window binary `--version`, `ldd` | works, no missing libraries |
 | Ubuntu 22.04 (2.35), Debian 11 (2.31) containers | raw binaries `--version`, `ldd` | works |
 | Fedora 41 (2.40), openSUSE Leap 15.6 (2.38) containers | `.rpm` installed with `rpm -i`, `--version` | works |
 | Arch Linux | `makepkg` of the PKGBUILD from the release `.tar.gz` (`scripts/package-arch.sh`) | package built: /usr/bin, .desktop, icon, licences |

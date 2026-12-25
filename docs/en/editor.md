@@ -1,4 +1,4 @@
-# 1C Studio «Editor» — guide
+# 1Studio «Editor» — guide
 
 English · [Русский](../ru/editor.md) · [Oʻzbekcha](../uz/editor.md)
 
@@ -19,16 +19,14 @@ project») and the outline of the module. At the bottom — «Problems»: the BS
 
 Completion appears by itself after a dot and two letters (or Ctrl+Space): the module's procedures and variables, the
 project's common modules and their export methods, metadata objects, platform methods. Inside a call — parameter hints;
-F1 — the help article. The help is taken from the installed 1C platform (`shcntx_ru.hbk`); 1C Studio does not ship it.
+F1 — the help article. The help is taken from the installed 1C platform (`shcntx_ru.hbk`); 1Studio does not ship it.
 
 ![Completion](../img/editor/12-complete.png)
-![Call parameters](../img/editor/13-params.png)
 
 Completion knows the attributes of objects: the type is followed along a chain (`Документы.X.СоздатьДокумент()`,
 `.Ссылка`, a reference attribute, `.ТЧ.Добавить()`), through variables and `Для Каждого … Из`; in a form module —
 `Объект.`, in an object module — `ЭтотОбъект.`.
 
-![Document attributes in completion](../img/editor/28-attrs-document.png)
 
 ## 3. Forms
 
@@ -43,8 +41,6 @@ Attributes can be dragged from the list under the tree onto the sketch or into t
 table with all its columns. Forms of EDT projects (`Form.form`) are edited the same way and written back; without
 edits the file does not change.
 
-![Dragging an attribute](../img/editor/30-form-drag.png)
-![A form of an EDT project](../img/editor/32-edt-form.png)
 
 ## 4. Changes — git
 
@@ -70,8 +66,6 @@ enumeration, report, data processor, information and accumulation registers); th
 made from the name. In an extension — «Adopt from the configuration»: search by name and kind, objects already adopted
 are grey. The same from the command line: `edtconv object list|new|adopt <project> [Kind] [Name]`.
 
-![New object](../img/editor/33-new-object.png)
-![Adoption](../img/editor/35-adopt.png)
 
 ## 7. Build and load into an infobase
 

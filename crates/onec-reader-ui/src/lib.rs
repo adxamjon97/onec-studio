@@ -1,4 +1,4 @@
-//! The window of 1C_Reader (browsing 1C file databases, .1CD, without 1C; read-only) as a library: in 1C_Studio
+//! The window of 1C_Reader (browsing 1C file databases, .1CD, without 1C; read-only) as a library: in 1studio
 //! it is the section «Чтение базы» ([`App::show`] draws it into a rectangle), and its kit (look, buttons, icons,
 //! toasts, GL glass, background jobs) draws the rest of the Studio window too.
 //! Ported as is from projects/1C_Reader (apps/onec-reader, see docs/ORIGINS.md); changes are marked `studio:`.
@@ -184,13 +184,13 @@ pub struct App {
     pub filter_open: bool,
     /// Whether the window has the frame of the system now (it follows `settings.system_frame`).
     pub frame_shown: bool,
-    /// studio: drawn as a section of 1C_Studio: no own window frame, title or style button (the Studio has its own).
+    /// studio: drawn as a section of 1studio: no own window frame, title or style button (the Studio has its own).
     pub embedded: bool,
-    /// studio: the gear of the editor was pressed: 1C Studio opens its page of settings.
+    /// studio: the gear of the editor was pressed: 1Studio opens its page of settings.
     pub want_settings: bool,
     /// studio: the .cf/.cfe/.epf/.erf the open sources were unpacked from.
     pub source_file: Option<PathBuf>,
-    /// studio: «Создать проект» was pressed: 1C Studio unpacks this file into the workspace of «Редактор».
+    /// studio: «Создать проект» was pressed: 1Studio unpacks this file into the workspace of «Редактор».
     pub want_project: Option<PathBuf>,
     /// The event log shown instead of a base (ST-39a), and the one being read.
     pub log: Option<logview::LogView>,
@@ -777,11 +777,11 @@ impl App {
 
     fn window_title(&mut self, ctx: &egui::Context) {
         let title = match &self.db {
-            Some(db) => trf("{} — 1С Читатель", &[&db.path
+            Some(db) => trf("{} — Чтение базы", &[&db.path
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default()]),
-            None => tr("1С Читатель").to_string(),
+            None => tr("Чтение базы").to_string(),
         };
         if title != self.title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
@@ -917,7 +917,7 @@ impl App {
             &p,
             x,
             y,
-            tr("1С Читатель"),
+            tr("Чтение базы"),
             kit::medium(theme::T_BODY),
             l.text,
             200.0,
@@ -1256,7 +1256,7 @@ pub fn unpack_dir(path: &std::path::Path) -> PathBuf {
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     dirs::cache_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("1C_Studio")
+        .join("1studio")
         .join("sources")
         .join(format!("{stem}-{:016x}", h.finish()))
 }

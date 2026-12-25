@@ -878,7 +878,7 @@ pub fn analyze(path: &str, text: &str, max_line: usize) -> Vec<Diag> {
 const SAMPLE: &str = "#Область ПрограммныйИнтерфейс\n\n// Сумма строк документа\n&НаСервере\nФункция Сумма(Документ) Экспорт\n\tИтог = 0;\n\tДля Каждого Строка Из Документ.Товары Цикл\n\t\tИтог = Итог + Строка.Сумма * 1.12;\n\tКонецЦикла;\n\tСообщить(\"Итого: \" + Итог);\n\tВозврат Итог;\nКонецФункции\n\n#КонецОбласти";
 
 impl App {
-    /// studio: the settings of the editor of code without their window: 1C Studio shows them on its page of
+    /// studio: the settings of the editor of code without their window: 1Studio shows them on its page of
     /// settings.
     pub fn editor_settings_body(&mut self, ui: &mut egui::Ui, w: f32) {
         let l = self.look.clone();
@@ -999,7 +999,7 @@ impl App {
         if !self.code.settings_open {
             return;
         }
-        // studio: in 1C Studio the settings of the editor are on its page of settings
+        // studio: in 1Studio the settings of the editor are on its page of settings
         if self.embedded {
             self.code.settings_open = false;
             self.want_settings = true;

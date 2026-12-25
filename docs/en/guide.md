@@ -1,13 +1,13 @@
 # start | Getting started
-1C Studio puts running 1C infobases, downloading releases, converting sources, reading infobases without 1C and checking code in one window. Anything that changes files asks first; infobases are opened read-only.
+1Studio puts running 1C infobases, downloading releases, converting sources, reading infobases without 1C and checking code in one window. Anything that changes files asks first; infobases are opened read-only.
 ## The window
-- The menu on the left: a click on the 1C Studio mark folds it to icons and back. The state is remembered.
+- The menu on the left: a click on the 1Studio mark folds it to icons and back. The state is remembered.
 - «Settings» is at the bottom of the menu: the settings of every section are there, the code editor of «Read infobase» included.
 - The «Theme» button at the bottom of the menu: catalog style, dark or light, Minimal mode.
 ## Language
 - Russian, English and Uzbek (new Latin: ö, ğ, ş, ç). Switch it in «Settings» → «Language»; the choice is saved.
 ## Command line
-- `1C_Studio <file>` opens a .1CD, .cf, .cfe, .epf, .erf or a folder of sources in «Read infobase».
+- `1studio <file>` opens a .1CD, .cf, .cfe, .epf, .erf or a folder of sources in «Read infobase».
 - `--section bases|releases|convert|reader|check|guide|settings` opens a section.
 
 # bases | Infobases
@@ -71,7 +71,7 @@ A workspace as in 1C:EDT: a folder of projects that are edited as sources and bu
 - Attributes of objects: after a value of an object of the project the list shows its attributes with types and its tabular sections (first, then the platform's methods). The type follows the chain and variables: `Заказ = Документы.Заказ.СоздатьДокумент();` → `Заказ.` (attributes, `Товары`, `Записать`…), `Заказ.Контрагент.` (the catalog's attributes), `Стр = Заказ.Товары.Добавить();` and `Для Каждого Стр Из Заказ.Товары Цикл` → `Стр.` (the columns of the tabular section). In a form module — `Объект.`, in an object module — `ЭтотОбъект.` and attributes without a dot. Attributes are read from an XML dump and from EDT (`.mdo`).
 - Inside the brackets of a call a hint of parameters is shown over the line: which parameter it is and what it means.
 - F1 on a word: an own procedure — go to it (in a common module too); a method or type of the platform — a help window (syntax, parameters, description).
-- The help comes from the installed 1C platform (the newest `shcntx_ru.hbk`); it is not shipped with 1C Studio. Without a platform, completion uses only the module and the project.
+- The help comes from the installed 1C platform (the newest `shcntx_ru.hbk`); it is not shipped with 1Studio. Without a platform, completion uses only the module and the project.
 ## As in «Read infobase»
 - The same colours (schemes «Reader», «Designer», «Vivid», «Own»), rainbow brackets and indents, spaces as dots and tabs as arrows — all are turned on in «Settings» (the sliders button above the text leads there).
 - The arrows left of the line numbers fold procedures, functions, regions, ifs and loops; «⋯ N» after a line tells how many lines are hidden, a click opens them. The buttons above the text fold all procedures and open everything. Editing with folded blocks changes only what is shown: a hidden block is deleted only when its whole line is selected.

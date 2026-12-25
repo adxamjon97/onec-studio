@@ -1,32 +1,32 @@
-# Arch Linux: 1c-studio-bin from the GitHub release files (Release workflow renders @VERSION@ and the sums and
-# attaches the result as PKGBUILD-1c-studio-bin). Locally: makepkg -si
-pkgname=1c-studio-bin
+# Arch Linux: 1studio-bin from the GitHub release files (Release workflow renders @VERSION@ and the sums and
+# attaches the result as PKGBUILD-1studio-bin). Locally: makepkg -si
+pkgname=1studio-bin
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc="1C Studio: 1C:Enterprise bases, releases, cf/cfe/epf <-> XML <-> EDT conversion, .1CD reading and BSL checks"
+pkgdesc="1Studio: 1C:Enterprise bases, releases, cf/cfe/epf <-> XML <-> EDT conversion, .1CD reading and BSL checks"
 arch=('x86_64' 'aarch64')
-url="https://github.com/adxamjon97/onec-studio"
+url="https://github.com/adxamjon97/1studio"
 license=('MIT' 'LGPL-3.0-or-later')
 depends=('glibc' 'libxkbcommon' 'hicolor-icon-theme')
 optdepends=('wayland: Wayland session' 'libx11: X11 session' 'libglvnd: OpenGL' 'vulkan-icd-loader: Vulkan')
-provides=('1c-studio')
-conflicts=('1c-studio')
+provides=('1studio')
+conflicts=('1studio')
 options=('!debug' '!strip')
-source_x86_64=("https://github.com/adxamjon97/onec-studio/releases/download/v${pkgver}/1C_Studio-${pkgver}-linux-x86_64.tar.gz"
-               "1c-studio.desktop::https://raw.githubusercontent.com/adxamjon97/onec-studio/v${pkgver}/apps/onec-studio/packaging/1c-studio.desktop"
-               "1c-studio.png::https://raw.githubusercontent.com/adxamjon97/onec-studio/v${pkgver}/assets/icon-256.png")
-source_aarch64=("https://github.com/adxamjon97/onec-studio/releases/download/v${pkgver}/1C_Studio-${pkgver}-linux-aarch64.tar.gz"
-                "1c-studio.desktop::https://raw.githubusercontent.com/adxamjon97/onec-studio/v${pkgver}/apps/onec-studio/packaging/1c-studio.desktop"
-                "1c-studio.png::https://raw.githubusercontent.com/adxamjon97/onec-studio/v${pkgver}/assets/icon-256.png")
+source_x86_64=("https://github.com/adxamjon97/1studio/releases/download/v${pkgver}/1studio-${pkgver}-linux-x86_64.tar.gz"
+               "1studio.desktop::https://raw.githubusercontent.com/adxamjon97/1studio/v${pkgver}/apps/1studio/packaging/1studio.desktop"
+               "1studio.png::https://raw.githubusercontent.com/adxamjon97/1studio/v${pkgver}/assets/icon-256.png")
+source_aarch64=("https://github.com/adxamjon97/1studio/releases/download/v${pkgver}/1studio-${pkgver}-linux-aarch64.tar.gz"
+                "1studio.desktop::https://raw.githubusercontent.com/adxamjon97/1studio/v${pkgver}/apps/1studio/packaging/1studio.desktop"
+                "1studio.png::https://raw.githubusercontent.com/adxamjon97/1studio/v${pkgver}/assets/icon-256.png")
 sha256sums_x86_64=('@SHA_X86_64@' 'SKIP' 'SKIP')
 sha256sums_aarch64=('@SHA_AARCH64@' 'SKIP' 'SKIP')
 
 package() {
-  cd "1C_Studio-${pkgver}-linux-${CARCH}"
-  install -Dm755 1C_Studio "$pkgdir/usr/bin/1C_Studio"
-  install -Dm755 1C_Studio_cli "$pkgdir/usr/bin/1C_Studio_cli"
+  cd "1studio-${pkgver}-linux-${CARCH}"
+  install -Dm755 1studio "$pkgdir/usr/bin/1studio"
+  install -Dm755 1studio-cli "$pkgdir/usr/bin/1studio-cli"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 NOTICE.md "$pkgdir/usr/share/licenses/$pkgname/NOTICE.md"
-  install -Dm644 "$srcdir/1c-studio.desktop" "$pkgdir/usr/share/applications/1c-studio.desktop"
-  install -Dm644 "$srcdir/1c-studio.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/1c-studio.png"
+  install -Dm644 "$srcdir/1studio.desktop" "$pkgdir/usr/share/applications/1studio.desktop"
+  install -Dm644 "$srcdir/1studio.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/1studio.png"
 }

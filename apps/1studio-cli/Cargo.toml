@@ -1,0 +1,32 @@
+[package]
+name = "onestudio-cli"
+version = "0.17.0"
+edition = "2024"
+license = "MIT"
+description = "1studio-cli: bases (launcher), releases (loader), convert and check (converter), read .1CD (reader), MCP"
+publish = false
+
+[lib]
+name = "onestudio_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "1studio-cli"
+path = "src/main.rs"
+
+[dependencies]
+onec-core = { path = "../../crates/onec-core" }
+onec-mcp = { path = "../../crates/onec-mcp" }
+onec-runner = { path = "../../crates/onec-runner" }
+onec-releases = { path = "../../crates/onec-releases" }
+onec-convert = { path = "../../crates/onec-convert" }
+onec-1cd = { path = "../../crates/onec-1cd" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+rpassword = "7"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+onec-releases-mock = { path = "../../crates/onec-releases-mock" }
+tempfile = "3"

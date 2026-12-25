@@ -1,4 +1,4 @@
-//! One module for 1C bases and platforms, shared by every part of 1C_Studio:
+//! One module for 1C bases and platforms, shared by every part of 1studio:
 //!
 //! * [`ibases`](parse_ibases) — the user's infobase list (`ibases.v8i`): read, create, update, add, remove;
 //! * platforms — installed 1C versions and their programs; [`edt`](find_edts) — installed 1C:EDT;

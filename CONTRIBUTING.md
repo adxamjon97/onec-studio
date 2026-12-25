@@ -1,6 +1,6 @@
 # Contributing / Как помочь проекту
 
-- Build: `cargo build --release -p onec-studio -p onec-studio-cli`. Tests: `scripts/test.sh` (no 1C and no network needed).
+- Build: `cargo build --release -p onestudio -p onestudio-cli`. Tests: `scripts/test.sh` (no 1C and no network needed).
 - One change per pull request; add or update tests for the behaviour you change; keep `cargo test --workspace` green.
 - Window text goes through `tr()`; add the Russian, English and Uzbek line to `crates/onec-reader-ui/i18n/strings.tsv`.
 - Nothing may write into 1C infobases or `.1CD` files; `ibases.v8i` changes only on an explicit user action.

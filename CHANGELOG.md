@@ -1,5 +1,20 @@
 # CHANGELOG — 1C_Studio
 
+## 0.17.0 — 25.12.2026
+
+- **1C Studio is now called 1Studio.** The programs are `1studio` (window) and `1studio-cli`; packages `1studio`
+  (.deb, .rpm) and `1studio-bin` (Arch); Flatpak and macOS id `io.github.adxamjon97.OneStudio`; the Windows installer
+  «1Studio» keeps its UpgradeCode, so 0.16.x upgrades in place. The repository is github.com/adxamjon97/1studio
+  (the old address redirects). Old tags and releases stay as they were.
+- Settings: on the first start the `1C_Studio` folder (`~/.config`, `%APPDATA%`, portable `data/`) is copied to
+  `1studio`; the old folder stays as a backup, and the `1C_Studio.portable` marker is still recognised.
+- New «1S» mark: a 1 and an S made of three layers (indigo and turquoise) with the «1Studio» wordmark in Geist —
+  app icons, Windows `.ico`, Linux icons and the sidebar of the window.
+- Code: the apps are `apps/1studio` and `apps/1studio-cli` (crates `onestudio`, `onestudio-cli` — a crate name cannot
+  start with a digit). The `onec-*` libraries (about 1C, not the product), `edtconv` and `bsl-check` keep their names.
+- Faster cf → XML on one thread (65.6 → 52.4 s on a large configuration) and a large .cf built in 2.0 GB instead of
+  6.5 GB (from 0.16.17).
+
 ## 0.16.18 — 25.12.2026
 
 - Releases are built and published by GitHub Actions: pushing a tag `v*` builds every platform and creates the

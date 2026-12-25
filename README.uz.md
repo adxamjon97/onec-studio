@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/wordmark-dark.png">
-    <img src="docs/img/wordmark-light.png" alt="1C Studio" width="360">
+    <img src="docs/img/wordmark-light.png" alt="1Studio" width="360">
   </picture>
 </p>
 
@@ -9,14 +9,16 @@
 konvertori, .1CD va .dt ni oʻqish, Java siz BSL tekshiruvi va 1C:EDT ga oʻxshash muharrir.</p>
 
 <p align="center">
-  <a href="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/adxamjon97/onec-studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/onec-studio" alt="Reliz"></a>
+  <a href="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/adxamjon97/1studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/1studio" alt="Reliz"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20LGPL--3.0-blue.svg" alt="Litsenziya"></a>
 </p>
 
+<p align="center"><sub>Avval <b>1C Studio</b> deb atalgan (0.17.0 da nomi oʻzgardi). 1C:Enterprise dasturchilari uchun.</sub></p>
+
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · Oʻzbekcha</p>
 
-<p align="center"><img src="docs/img/editor/02-module.png" alt="1C Studio «Muharrir» boʻlimi" width="900"></p>
+<p align="center"><img src="docs/img/editor/02-module.png" alt="1Studio «Muharrir» boʻlimi" width="900"></p>
 
 ## Imkoniyatlar
 
@@ -45,19 +47,19 @@ bilan solishtirishlar asosan shu qidiruvni oʻlchaydi; asosiy solishtiruv — ib
 
 ## Oʻrnatish
 
-Fayllar [Releases](https://github.com/adxamjon97/onec-studio/releases) sahifasida; qaysi birini olish —
+Fayllar [Releases](https://github.com/adxamjon97/1studio/releases) sahifasida; qaysi birini olish —
 [docs/uz/platforms.md](docs/uz/platforms.md).
 
 | Tizim | Qanday |
 |---|---|
-| Windows 10/11 | `1C_Studio-<v>-windows-x86_64.msi` (yoki `aarch64`), yoki koʻchma `.exe` / `.zip` |
-| macOS 11+ | `1C_Studio-<v>-macos-aarch64.dmg` (Apple silicon) yoki `-x86_64.dmg` (Intel) |
-| Ubuntu, Debian, Mint | `sudo apt install ./1c-studio_<v>_amd64.deb` |
-| Fedora, RHEL, openSUSE | `sudo dnf install ./1c-studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
-| Arch, Manjaro | `sudo pacman -U 1c-studio-bin-<v>-1-x86_64.pkg.tar.zst` yoki `PKGBUILD-1c-studio-bin` bilan `makepkg -si` |
-| NixOS / Nix | `nix run github:adxamjon97/onec-studio` (oyna), `nix run github:adxamjon97/onec-studio#cli` |
-| Istalgan Linux | `1C_Studio-<v>-x86_64.AppImage`, Flatpak yoki statik `1C_Studio_cli-<v>-linux-x86_64-musl` |
-| Manba koddan | `cargo build --release -p onec-studio -p onec-studio-cli` (Rust 1.85+) |
+| Windows 10/11 | `1studio-<v>-windows-x86_64.msi` (yoki `aarch64`), yoki koʻchma `.exe` / `.zip` |
+| macOS 11+ | `1studio-<v>-macos-aarch64.dmg` (Apple silicon) yoki `-x86_64.dmg` (Intel) |
+| Ubuntu, Debian, Mint | `sudo apt install ./1studio_<v>_amd64.deb` |
+| Fedora, RHEL, openSUSE | `sudo dnf install ./1studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
+| Arch, Manjaro | `sudo pacman -U 1studio-bin-<v>-1-x86_64.pkg.tar.zst` yoki `PKGBUILD-1studio-bin` bilan `makepkg -si` |
+| NixOS / Nix | `nix run github:adxamjon97/1studio` (oyna), `nix run github:adxamjon97/1studio#cli` |
+| Istalgan Linux | `1studio-<v>-x86_64.AppImage`, Flatpak yoki statik `1studio-cli-<v>-linux-x86_64-musl` |
+| Manba koddan | `cargo build --release -p onestudio -p onestudio-cli` (Rust 1.85+) |
 
 Yigʻmalar hozircha imzolanmagan: macOS birinchi ishga tushirishda tasdiq soʻraydi (oʻng tugma → «Open»), Windows
 SmartScreen ogohlantirishi mumkin. Fayllarni `SHA256SUMS` boʻyicha tekshiring.
@@ -65,17 +67,17 @@ SmartScreen ogohlantirishi mumkin. Fayllarni `SHA256SUMS` boʻyicha tekshiring.
 ## Tez boshlash
 
 ```sh
-1C_Studio                                   # oyna; boʻlim, mavzu va til — oxirgi marta qanday boʻlsa
-1C_Studio baza/1Cv8.1CD                     # shu fayl bilan darhol «Bazani oʻqish»
-1C_Studio_cli base list                     # ibases.v8i dagi bazalar va har birining platformasi
-1C_Studio_cli convert cf2xml config.cf xml/ # platformasiz konvertor
-1C_Studio_cli convert xml2epf PAPKA x.epf
-1C_Studio_cli check PAPKA_YOKI_FAYL.bsl      # Java siz BSL tekshiruvi
-1C_Studio_cli read tables baza.1CD --names
-1C_Studio_cli mcp                           # AI agentlar uchun MCP server (stdio)
+1studio                                   # oyna; boʻlim, mavzu va til — oxirgi marta qanday boʻlsa
+1studio baza/1Cv8.1CD                     # shu fayl bilan darhol «Bazani oʻqish»
+1studio-cli base list                     # ibases.v8i dagi bazalar va har birining platformasi
+1studio-cli convert cf2xml config.cf xml/ # platformasiz konvertor
+1studio-cli convert xml2epf PAPKA x.epf
+1studio-cli check PAPKA_YOKI_FAYL.bsl      # Java siz BSL tekshiruvi
+1studio-cli read tables baza.1CD --names
+1studio-cli mcp                           # AI agentlar uchun MCP server (stdio)
 ```
 
-Oyna ham barcha buyruqlarni bajaradi: `1C_Studio <buyruq> …` = `1C_Studio_cli <buyruq> …`.
+Oyna ham barcha buyruqlarni bajaradi: `1studio <buyruq> …` = `1studio-cli <buyruq> …`.
 
 ## Hujjatlar
 

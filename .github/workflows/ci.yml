@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-14]
+        os: [ubuntu-24.04, windows-2022, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -47,4 +47,4 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: nix flake check --no-build
       - run: nix build -L .#cli .#default
-      - run: ./result-1/bin/1C_Studio_cli --version || ./result/bin/1C_Studio_cli --version
+      - run: ./result-1/bin/1studio-cli --version || ./result/bin/1studio-cli --version

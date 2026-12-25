@@ -1,6 +1,6 @@
 [package]
 name = "onec-reader-ui"
-description = "The window of 1C_Reader as a library: the section «Baza o'qish» of 1C_Studio and the kit of its window (egui)"
+description = "The window of 1C_Reader as a library: the section «Baza o'qish» of 1studio and the kit of its window (egui)"
 version.workspace = true
 edition = "2021"
 license.workspace = true

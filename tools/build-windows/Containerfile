@@ -1,4 +1,4 @@
-# Windows x86-64 build of 1C_Studio (mingw-w64, no extra DLLs needed).
+# Windows x86-64 build of 1studio (mingw-w64, no extra DLLs needed).
 FROM docker.io/library/rust:1-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \

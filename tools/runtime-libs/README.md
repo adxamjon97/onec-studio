@@ -1,4 +1,4 @@
-# Библиотеки для 1С (встраиваются в 1C_Studio)
+# Библиотеки для 1С (встраиваются в 1studio)
 
 `x86_64/` — библиотеки, которых 1С ждёт под именами, которых нет на части систем. Встраиваются в окно
 (`scripts/release.sh`, `ONEC_RUNTIME_LIBS`), распаковываются в кэш, при запуске 1С в `LD_LIBRARY_PATH`
@@ -9,7 +9,7 @@
 | libwoff2dec.so.1.0.2, libwoff2common.so.1.0.2 | Debian 11, libwoff1 1.0.2 | MIT (LICENSE-woff2) | webkit2gtk-4.0 (окна 1С с HTML) собран под 1.0.2; в Arch — 1.0.3 |
 | libbrotlidec.so.1.0.9, libbrotlicommon.so.1.0.9 | Debian 11, libbrotli1 | MIT (LICENSE-brotli) | зависимость woff2 |
 
-Обновить: `podman run --rm --network host -v $PWD:/src 1c-studio-linux bash /src/tools/runtime-libs/fetch.sh /src/tmp/runtime-libs`,
+Обновить: `podman run --rm --network host -v $PWD:/src 1studio-linux bash /src/tools/runtime-libs/fetch.sh /src/tmp/runtime-libs`,
 затем скопировать в `x86_64/`. Нужна glibc ≤ 2.31 (проверяет release.sh).
 
 ## Не встраиваются (ставит система)

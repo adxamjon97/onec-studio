@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-rem Последний шаг установки Windows: тихая установка 1С и тест 1C_Studio. Журнал — \\host.lan\Data\results.
+rem Последний шаг установки Windows: тихая установка 1С и тест 1Studio. Журнал — \\host.lan\Data\results.
 set SHARE=\\host.lan\Data
 mkdir %SHARE%\results 2>nul
 for /d %%D in (%SHARE%\1c\*) do (

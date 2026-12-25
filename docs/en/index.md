@@ -1,4 +1,4 @@
-# 1C Studio documentation
+# 1Studio documentation
 
 English · [Русский](../ru/index.md) · [Oʻzbekcha](../uz/index.md)
 

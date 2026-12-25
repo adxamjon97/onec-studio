@@ -1,9 +1,9 @@
-# Тестовые среды 1C_Studio: Windows 11 и Linux с 1С
+# Тестовые среды 1studio: Windows 11 и Linux с 1С
 
-Воспроизводимые среды для проверки 1C_Studio вместе с настоящей платформой 1С. Без ручных шагов:
+Воспроизводимые среды для проверки 1studio вместе с настоящей платформой 1С. Без ручных шагов:
 `prepare.sh` → `up.sh`. Ничего из домашней папки владельца не монтируется; `~/.1cv8*`, файлы `.lic` и
 `location.cfg` владельца не копируются. Всё рабочее — в `tmp/testenv/`, итоги — в
-`reports/1C_Studio/portability/`.
+`reports/1Studio/portability/`.
 
 > Запуск сред (виртуальная Windows, установка и запуск 1С) — только по прямому «можно» владельца.
 
@@ -26,7 +26,7 @@
 - Основа — `dockurr/windows` (Windows 11 LTSC, ознакомительная, от Microsoft), установка Windows без участия человека.
 - `oem/install.bat` выполняется Windows в конце установки: тихо ставит 1С (`msiexec /qn`, клиенты и конфигуратор,
   без сервера), затем `win-test.ps1` из общей папки `\\host.lan\Data`.
-- Тест: CLI (версия, xml2cf/cf2xml/xml2edt/edt2cf, проверка кода, round trip demo), окно 1C_Studio (снимок),
+- Тест: CLI (версия, xml2cf/cf2xml/xml2edt/edt2cf, проверка кода, round trip demo), окно 1studio (снимок),
   создание временной файловой базы (`1cv8 CREATEINFOBASE`), запуск тонкого клиента и конфигуратора со снимками.
   Результаты — `\\host.lan\Data\results` (= `tmp/testenv/win11/data/results`).
 - Экран — только `http://127.0.0.1:8006` (веб-VNC) и RDP `127.0.0.1:3389`.
@@ -39,8 +39,8 @@ tools/testenv/up.sh win                     # podman/docker compose up, ждёт
 ## Linux (`linux/`)
 
 `Containerfile`: Debian 12 + учебная платформа из локального `.run` (`--mode unattended`), Xvfb, отдельный HOME.
-Тест (`linux-1c-test.sh`): CLI, окно 1C_Studio (тёмная тема, снимок), временная файловая база через `ibcmd`,
-запуск тонкого клиента и конфигуратора из 1C_Studio со снимками.
+Тест (`linux-1c-test.sh`): CLI, окно 1studio (тёмная тема, снимок), временная файловая база через `ibcmd`,
+запуск тонкого клиента и конфигуратора из 1studio со снимками.
 
 ```bash
 tools/testenv/prepare.sh linux 8.5.4.2072

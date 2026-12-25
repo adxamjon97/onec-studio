@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=1C Studio
-Comment=1C:Enterprise bases, releases, conversion, .1CD reading and BSL checks
-Exec=1C_Studio %F
-Icon=1c-studio
-Terminal=false
-Categories=Development;IDE;
-StartupWMClass=1C_Studio

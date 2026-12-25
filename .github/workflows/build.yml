@@ -45,14 +45,14 @@ jobs:
         with:
           key: release-linux-${{ matrix.arch }}
       - name: Tests
-        run: cargo test --release --locked -p onec-studio -p onec-core
+        run: cargo test --release --locked -p onestudio -p onec-core
       - name: Libraries 1C may lack (libwoff2, brotli; MIT)
         run: bash tools/runtime-libs/fetch.sh "$PWD/tmp/runtime-libs"
       - name: Build
-        run: ONEC_RUNTIME_LIBS="$PWD/tmp/runtime-libs" cargo build --release --locked -p onec-studio -p onec-studio-cli
+        run: ONEC_RUNTIME_LIBS="$PWD/tmp/runtime-libs" cargo build --release --locked -p onestudio -p onestudio-cli
       - name: glibc not newer than 2.31
         run: |
-          for f in target/release/1C_Studio target/release/1C_Studio_cli; do
+          for f in target/release/1studio target/release/1studio-cli; do
             need=$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
             echo "$f: glibc $need"
             [ "$(printf '%s\n' "$need" 2.31 | sort -V | tail -1)" = 2.31 ]
@@ -88,12 +88,12 @@ jobs:
         with:
           key: release-musl-${{ matrix.arch }}
       - name: Build
-        run: cargo build --release --locked -p onec-studio-cli
+        run: cargo build --release --locked -p onestudio-cli
       - name: Files (static binary, .tar.gz)
         run: |
-          f=target/release/1C_Studio_cli
+          f=target/release/1studio-cli
           file "$f" | grep -q 'statically linked\|static-pie linked'
-          n="1C_Studio_cli-$V-linux-${{ matrix.arch }}-musl"
+          n="1studio-cli-$V-linux-${{ matrix.arch }}-musl"
           mkdir -p dist "pkg/$n"
           cp "$f" "dist/$n"
           cp "$f" LICENSE NOTICE.md README.md "pkg/$n/"
@@ -120,7 +120,7 @@ jobs:
       - name: makepkg (as a normal user)
         run: |
           useradd -m builder
-          mkdir -p out && cp "dist/1C_Studio-$V-linux-x86_64.tar.gz" out/
+          mkdir -p out && cp "dist/1studio-$V-linux-x86_64.tar.gz" out/
           chown -R builder "$PWD"
           su builder -c "scripts/package-arch.sh '$V' out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -143,16 +143,16 @@ jobs:
         with:
           name: linux-x86_64
           path: dist
-      - run: cp "dist/1C_Studio-$V-linux-x86_64.tar.gz" dist/release.tar.gz
+      - run: cp "dist/1studio-$V-linux-x86_64.tar.gz" dist/release.tar.gz
       - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
         with:
-          bundle: 1C_Studio-${{ inputs.version }}-x86_64.flatpak
-          manifest-path: packaging/flatpak/io.github.onec_studio.yml
+          bundle: 1studio-${{ inputs.version }}-x86_64.flatpak
+          manifest-path: packaging/flatpak/io.github.adxamjon97.OneStudio.yml
           upload-artifact: false
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flatpak-x86_64
-          path: 1C_Studio-*.flatpak
+          path: 1studio-*.flatpak
           if-no-files-found: error
 
   windows:
@@ -180,7 +180,7 @@ jobs:
         with:
           key: release-windows-${{ matrix.arch }}
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }} -p onec-studio -p onec-studio-cli
+        run: cargo build --release --locked --target ${{ matrix.target }} -p onestudio -p onestudio-cli
       - name: Sign (Authenticode, only with WINDOWS_CERTIFICATE)
         if: env.SIGN == 'true'
         shell: pwsh
@@ -191,7 +191,7 @@ jobs:
           $pfx = Join-Path $env:RUNNER_TEMP cert.pfx
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          foreach ($f in "1C_Studio.exe", "1C_Studio_cli.exe") {
+          foreach ($f in "1studio.exe", "1studio-cli.exe") {
             & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "target/${{ matrix.target }}/release/$f"
           }
           Remove-Item $pfx
@@ -201,16 +201,16 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           $arch = if ("${{ matrix.arch }}" -eq "aarch64") { "arm64" } else { "x64" }
           New-Item -ItemType Directory -Force dist | Out-Null
-          wix build packaging/wix/1c-studio.wxs -arch $arch -d Version=$env:V -d "Bin=target/${{ matrix.target }}/release" -d Root=. -o "dist/1C_Studio-$env:V-windows-${{ matrix.arch }}.msi"
+          wix build packaging/wix/1studio.wxs -arch $arch -d Version=$env:V -d "Bin=target/${{ matrix.target }}/release" -d Root=. -o "dist/1studio-$env:V-windows-${{ matrix.arch }}.msi"
       - name: Files (.exe, .zip)
         shell: pwsh
         run: |
           $w = "target/${{ matrix.target }}/release"
-          $n = "1C_Studio-$env:V-windows-${{ matrix.arch }}"
+          $n = "1studio-$env:V-windows-${{ matrix.arch }}"
           New-Item -ItemType Directory -Force dist, "pkg/$n" | Out-Null
-          Copy-Item "$w/1C_Studio.exe" "dist/$n.exe"
-          Copy-Item "$w/1C_Studio_cli.exe" "dist/1C_Studio_cli-$env:V-windows-${{ matrix.arch }}.exe"
-          Copy-Item "$w/1C_Studio.exe", "$w/1C_Studio_cli.exe", LICENSE, NOTICE.md, README.md "pkg/$n/"
+          Copy-Item "$w/1studio.exe" "dist/$n.exe"
+          Copy-Item "$w/1studio-cli.exe" "dist/1studio-cli-$env:V-windows-${{ matrix.arch }}.exe"
+          Copy-Item "$w/1studio.exe", "$w/1studio-cli.exe", LICENSE, NOTICE.md, README.md "pkg/$n/"
           Compress-Archive -Path "pkg/$n" -DestinationPath "dist/$n.zip"
           Get-ChildItem dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -229,7 +229,7 @@ jobs:
           - arch: x86_64
             target: x86_64-apple-darwin
     # Apple silicon builds both: x86_64 by cross-compiling (the SDK has both)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       SIGN: ${{ secrets.MACOS_CERTIFICATE != '' }}
@@ -242,19 +242,19 @@ jobs:
         with:
           key: release-macos-${{ matrix.arch }}
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }} -p onec-studio -p onec-studio-cli
+        run: cargo build --release --locked --target ${{ matrix.target }} -p onestudio -p onestudio-cli
       - name: App bundle
         run: |
           T=target/${{ matrix.target }}/release
-          A="pkg/1C Studio.app/Contents"
+          A="pkg/1Studio.app/Contents"
           mkdir -p "$A/MacOS" "$A/Resources" pkg/icon.iconset
-          cp "$T/1C_Studio" "$T/1C_Studio_cli" "$A/MacOS/"
-          sed "s/@VERSION@/$V/g" apps/onec-studio/packaging/Info.plist > "$A/Info.plist"
+          cp "$T/1studio" "$T/1studio-cli" "$A/MacOS/"
+          sed "s/@VERSION@/$V/g" apps/1studio/packaging/Info.plist > "$A/Info.plist"
           for s in 16 32 128 256 512; do
             sips -z $s $s assets/icon-512.png --out "pkg/icon.iconset/icon_${s}x${s}.png" >/dev/null
             d=$((s * 2)); [ $d -le 512 ] && sips -z $d $d assets/icon-512.png --out "pkg/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
           done
-          iconutil -c icns pkg/icon.iconset -o "$A/Resources/1c-studio.icns"
+          iconutil -c icns pkg/icon.iconset -o "$A/Resources/1studio.icns"
       - name: Sign and notarize (only with MACOS_CERTIFICATE)
         if: env.SIGN == 'true'
         env:
@@ -272,18 +272,18 @@ jobs:
           security unlock-keychain -p ci "$K"
           security import "$RUNNER_TEMP/cert.p12" -k "$K" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci "$K"
-          codesign --force --options runtime --timestamp --sign "$MACOS_IDENTITY" "pkg/1C Studio.app/Contents/MacOS/1C_Studio_cli"
-          codesign --force --options runtime --timestamp --sign "$MACOS_IDENTITY" "pkg/1C Studio.app"
-          ditto -c -k --keepParent "pkg/1C Studio.app" "$RUNNER_TEMP/app.zip"
+          codesign --force --options runtime --timestamp --sign "$MACOS_IDENTITY" "pkg/1Studio.app/Contents/MacOS/1studio-cli"
+          codesign --force --options runtime --timestamp --sign "$MACOS_IDENTITY" "pkg/1Studio.app"
+          ditto -c -k --keepParent "pkg/1Studio.app" "$RUNNER_TEMP/app.zip"
           xcrun notarytool submit "$RUNNER_TEMP/app.zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-          xcrun stapler staple "pkg/1C Studio.app"
+          xcrun stapler staple "pkg/1Studio.app"
       - name: Files (.dmg, .tar.gz)
         run: |
-          n="1C_Studio-$V-macos-${{ matrix.arch }}"
+          n="1studio-$V-macos-${{ matrix.arch }}"
           mkdir -p dist "pkg/$n"
-          cp -R "pkg/1C Studio.app" LICENSE NOTICE.md README.md "pkg/$n/"
+          cp -R "pkg/1Studio.app" LICENSE NOTICE.md README.md "pkg/$n/"
           tar -C pkg -czf "dist/$n.tar.gz" "$n"
-          hdiutil create -volname "1C Studio" -srcfolder "pkg/1C Studio.app" -ov -format UDZO "dist/$n.dmg"
+          hdiutil create -volname "1Studio" -srcfolder "pkg/1Studio.app" -ov -format UDZO "dist/$n.dmg"
           ls -la dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

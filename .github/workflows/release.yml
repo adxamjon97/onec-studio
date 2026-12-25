@@ -37,25 +37,25 @@ jobs:
           V: ${{ needs.version.outputs.version }}
         run: |
           cargo install --locked cargo-cyclonedx
-          cargo cyclonedx -f json --no-build-deps --manifest-path apps/onec-studio/Cargo.toml
+          cargo cyclonedx -f json --no-build-deps --manifest-path apps/1studio/Cargo.toml
           # component references carry the build folder: written relative to the repository
-          sed "s#$GITHUB_WORKSPACE#.#g" apps/onec-studio/onec-studio.cdx.json > "dist/1C_Studio-$V.cdx.json"
-          sed "s#$GITHUB_WORKSPACE#.#g" apps/onec-studio-cli/onec-studio-cli.cdx.json > "dist/1C_Studio_cli-$V.cdx.json"
+          sed "s#$GITHUB_WORKSPACE#.#g" apps/1studio/onestudio.cdx.json > "dist/1studio-$V.cdx.json"
+          sed "s#$GITHUB_WORKSPACE#.#g" apps/1studio-cli/onestudio-cli.cdx.json > "dist/1studio-cli-$V.cdx.json"
       - name: SHA256SUMS and notes
         env:
           V: ${{ needs.version.outputs.version }}
         run: |
           (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           # Arch Linux -bin package description with this version and its sums
-          sx=$(sha256sum "dist/1C_Studio-$V-linux-x86_64.tar.gz" | cut -d' ' -f1)
-          sa=$(sha256sum "dist/1C_Studio-$V-linux-aarch64.tar.gz" | cut -d' ' -f1)
-          sed -e "s/@VERSION@/$V/" -e "s/@SHA_X86_64@/$sx/" -e "s/@SHA_AARCH64@/$sa/" packaging/aur/PKGBUILD.in > dist/PKGBUILD-1c-studio-bin
+          sx=$(sha256sum "dist/1studio-$V-linux-x86_64.tar.gz" | cut -d' ' -f1)
+          sa=$(sha256sum "dist/1studio-$V-linux-aarch64.tar.gz" | cut -d' ' -f1)
+          sed -e "s/@VERSION@/$V/" -e "s/@SHA_X86_64@/$sx/" -e "s/@SHA_AARCH64@/$sa/" packaging/aur/PKGBUILD.in > dist/PKGBUILD-1studio-bin
           # the "## <version> ..." section of CHANGELOG.md, up to the next "## "
           awk -v v="$V" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "1C Studio $V" > notes.md
+          [ -s notes.md ] || echo "1Studio $V" > notes.md
           printf '\n---\nBuilds without a signing certificate: macOS shows a Gatekeeper warning (right-click → Open), Windows SmartScreen may warn.\nCheck the files with SHA256SUMS.\n' >> notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.version.outputs.version }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "1C Studio $V" --notes-file notes.md --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "1Studio $V" --notes-file notes.md --verify-tag

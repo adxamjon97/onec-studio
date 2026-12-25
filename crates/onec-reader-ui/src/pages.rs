@@ -72,7 +72,7 @@ impl App {
         );
         ui.add_space(S4);
         ui.label(
-            egui::RichText::new(tr("1С Читатель"))
+            egui::RichText::new(tr("Чтение базы"))
                 .font(kit::medium(theme::T_DISPLAY))
                 .color(l.text),
         );

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/wordmark-dark.png">
-    <img src="docs/img/wordmark-light.png" alt="1C Studio" width="360">
+    <img src="docs/img/wordmark-light.png" alt="1Studio" width="360">
   </picture>
 </p>
 
@@ -9,14 +9,16 @@
 without the platform, .1CD and .dt reading, BSL checks without Java and an editor like 1C:EDT.</p>
 
 <p align="center">
-  <a href="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/onec-studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/adxamjon97/onec-studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/onec-studio" alt="Release"></a>
+  <a href="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml"><img src="https://github.com/adxamjon97/1studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/adxamjon97/1studio/releases"><img src="https://img.shields.io/github/v/release/adxamjon97/1studio" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20LGPL--3.0-blue.svg" alt="License"></a>
 </p>
 
+<p align="center"><sub>Formerly <b>1C Studio</b> (renamed in 0.17.0). For 1C:Enterprise developers.</sub></p>
+
 <p align="center">English · <a href="README.ru.md">Русский</a> · <a href="README.uz.md">Oʻzbekcha</a></p>
 
-<p align="center"><img src="docs/img/editor/02-module.png" alt="The Editor section of 1C Studio" width="900"></p>
+<p align="center"><img src="docs/img/editor/02-module.png" alt="The Editor section of 1Studio" width="900"></p>
 
 ## Features
 
@@ -45,19 +47,19 @@ so comparisons with it mostly measure that; the main reference is ibcmd 8.3.25.
 
 ## Install
 
-Files are on the [Releases](https://github.com/adxamjon97/onec-studio/releases) page; which one to take —
+Files are on the [Releases](https://github.com/adxamjon97/1studio/releases) page; which one to take —
 [docs/en/platforms.md](docs/en/platforms.md).
 
 | System | How |
 |---|---|
-| Windows 10/11 | `1C_Studio-<v>-windows-x86_64.msi` (or `aarch64`), or the portable `.exe` / `.zip` |
-| macOS 11+ | `1C_Studio-<v>-macos-aarch64.dmg` (Apple silicon) or `-x86_64.dmg` (Intel) |
-| Ubuntu, Debian, Mint | `sudo apt install ./1c-studio_<v>_amd64.deb` |
-| Fedora, RHEL, openSUSE | `sudo dnf install ./1c-studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
-| Arch, Manjaro | `sudo pacman -U 1c-studio-bin-<v>-1-x86_64.pkg.tar.zst`, or `makepkg -si` with `PKGBUILD-1c-studio-bin` |
-| NixOS / Nix | `nix run github:adxamjon97/onec-studio` (window), `nix run github:adxamjon97/onec-studio#cli` |
-| Any Linux | `1C_Studio-<v>-x86_64.AppImage`, Flatpak bundle, or the static `1C_Studio_cli-<v>-linux-x86_64-musl` |
-| From source | `cargo build --release -p onec-studio -p onec-studio-cli` (Rust 1.85+) |
+| Windows 10/11 | `1studio-<v>-windows-x86_64.msi` (or `aarch64`), or the portable `.exe` / `.zip` |
+| macOS 11+ | `1studio-<v>-macos-aarch64.dmg` (Apple silicon) or `-x86_64.dmg` (Intel) |
+| Ubuntu, Debian, Mint | `sudo apt install ./1studio_<v>_amd64.deb` |
+| Fedora, RHEL, openSUSE | `sudo dnf install ./1studio-<v>-1.x86_64.rpm` / `sudo zypper install ./…rpm` |
+| Arch, Manjaro | `sudo pacman -U 1studio-bin-<v>-1-x86_64.pkg.tar.zst`, or `makepkg -si` with `PKGBUILD-1studio-bin` |
+| NixOS / Nix | `nix run github:adxamjon97/1studio` (window), `nix run github:adxamjon97/1studio#cli` |
+| Any Linux | `1studio-<v>-x86_64.AppImage`, Flatpak bundle, or the static `1studio-cli-<v>-linux-x86_64-musl` |
+| From source | `cargo build --release -p onestudio -p onestudio-cli` (Rust 1.85+) |
 
 The builds are not signed yet: macOS asks to confirm the first start (right-click → Open), Windows SmartScreen may warn.
 Check the files with `SHA256SUMS`.
@@ -65,17 +67,17 @@ Check the files with `SHA256SUMS`.
 ## Quick start
 
 ```sh
-1C_Studio                                   # the window; section, theme and language as last time
-1C_Studio infobase/1Cv8.1CD                 # open «Read infobase» with this file
-1C_Studio_cli base list                     # infobases from ibases.v8i and the platform of each
-1C_Studio_cli convert cf2xml config.cf xml/ # converter without the platform
-1C_Studio_cli convert xml2epf FOLDER x.epf
-1C_Studio_cli check FOLDER_OR_FILE.bsl      # BSL check without Java
-1C_Studio_cli read tables infobase.1CD --names
-1C_Studio_cli mcp                           # MCP server for AI agents (stdio)
+1studio                                   # the window; section, theme and language as last time
+1studio infobase/1Cv8.1CD                 # open «Read infobase» with this file
+1studio-cli base list                     # infobases from ibases.v8i and the platform of each
+1studio-cli convert cf2xml config.cf xml/ # converter without the platform
+1studio-cli convert xml2epf FOLDER x.epf
+1studio-cli check FOLDER_OR_FILE.bsl      # BSL check without Java
+1studio-cli read tables infobase.1CD --names
+1studio-cli mcp                           # MCP server for AI agents (stdio)
 ```
 
-The window runs every command too: `1C_Studio <command> …` = `1C_Studio_cli <command> …`.
+The window runs every command too: `1studio <command> …` = `1studio-cli <command> …`.
 
 ## Documentation
 

@@ -12,8 +12,8 @@ members = [
     "crates/onec-mcp",
     "crates/onec-runner",
     "crates/onec-reader-ui",
-    "apps/onec-studio-cli",
-    "apps/onec-studio",
+    "apps/1studio-cli",
+    "apps/1studio",
 ]
 
 [workspace.package]

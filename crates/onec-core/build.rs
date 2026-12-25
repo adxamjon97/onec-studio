@@ -1,5 +1,5 @@
 //! libv8dark inside the window's executable: `V8DARK_EMBED=<path to libv8dark.so>` at build time
-//! (scripts/release.sh) puts the library into `OUT_DIR`; without it the copy is empty and 1C_Studio
+//! (scripts/release.sh) puts the library into `OUT_DIR`; without it the copy is empty and 1studio
 //! looks for the library beside itself or in target/ (see `launch::v8dark`).
 fn main() {
     println!("cargo:rerun-if-env-changed=V8DARK_EMBED");

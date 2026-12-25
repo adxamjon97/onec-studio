@@ -1,5 +1,5 @@
 //! The look of the window. The style itself (background, surfaces, accent, palette) comes from the UI catalog,
-//! library `ui-kit` of projects/UI_Catalog, so that our egui programs look alike. This file adds what a data window
+//! library `ui-kit` of the ui-catalog project (github.com/adxamjon97/ui-catalog), so that our egui programs look alike. This file adds what a data window
 //! needs on top of a style: sizes, motion and the colours of states.
 use eframe::egui::{self, Color32};
 use ui_kit::kit::{Accent, Backdrop, Palette, Surface};

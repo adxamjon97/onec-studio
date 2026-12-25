@@ -1,4 +1,4 @@
-﻿# 1C_Studio test on Windows (inside the dockur/windows VM): CLI, the window, and 1C installed by oem\install.bat.
+﻿# 1studio test on Windows (inside the dockur/windows VM): CLI, the window, and 1C installed by oem\install.bat.
 # Reads the builds from the shared folder \\host.lan\Data, writes results\ there.
 $ErrorActionPreference = 'Continue'
 $share = '\\host.lan\Data'
@@ -9,7 +9,7 @@ Start-Transcript -Path (Join-Path $out 'transcript.txt') -Force
 Copy-Item "$share\*.exe" $work -Force
 Copy-Item "$share\small-xml" $work -Recurse -Force
 Copy-Item "$share\demo-xml" $work -Recurse -Force
-$cli = Join-Path $work '1C_Studio_cli-windows-x86_64.exe'
+$cli = Join-Path $work '1studio-cli-windows-x86_64.exe'
 $res = @()
 function Step($name, [scriptblock]$b) {
   $t = [Diagnostics.Stopwatch]::StartNew()
@@ -37,7 +37,7 @@ foreach ($f in $a) {
 }
 "demo round trip: files=$($a.Count) diff=$diff missing=$missing" | Out-File (Join-Path $out 'roundtrip.txt')
 # the window: start, wait, screenshot, close
-$gui = Join-Path $work '1C_Studio-windows-x86_64.exe'
+$gui = Join-Path $work '1studio-windows-x86_64.exe'
 $env:STUDIO_CONFIG = "$work\config"
 $p = Start-Process $gui -PassThru -RedirectStandardError (Join-Path $out 'gui-stderr.txt') -RedirectStandardOutput (Join-Path $out 'gui-stdout.txt')
 Start-Sleep 20
@@ -69,7 +69,7 @@ foreach ($pl in $plats) {
 }
 if ($lines) { [IO.File]::WriteAllLines($list, $lines, (New-Object Text.UTF8Encoding $true)) }
 $env:ONEC_IBASES = $list
-# 1C started by 1C_Studio_cli (as the window does it): as installed (V8DARK_OFF) and with the dark look (v8dark.dll)
+# 1C started by 1studio-cli (as the window does it): as installed (V8DARK_OFF) and with the dark look (v8dark.dll)
 foreach ($pl in $plats) {
   $v = $pl.Name
   foreach ($look in @('original', 'dark')) {

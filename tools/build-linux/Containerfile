@@ -1,4 +1,4 @@
-# Сборка Linux-файлов 1C_Studio на старой glibc (Debian 11, glibc 2.31): тогда они запускаются на Ubuntu 20.04+,
+# Сборка Linux-файлов 1studio на старой glibc (Debian 11, glibc 2.31): тогда они запускаются на Ubuntu 20.04+,
 # Debian 11+, RHEL/Alma 9 и новее. Сборка на новой glibc (rust:1-slim = Debian 13, 2.41) требовала GLIBC_2.39 —
 # на Ubuntu 22.04 и Debian 12 программа не запускалась.
 # Debian 11 переехал в archive.debian.org (deb.debian.org отдаёт 404 на пакеты): источники — оттуда.

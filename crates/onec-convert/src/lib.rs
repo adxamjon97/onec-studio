@@ -1,6 +1,6 @@
 //! 1C_Converter (former edtconv): 1C cf/cfe/epf ↔ XML ↔ EDT and BSL checks, without the 1C platform.
 //! The library holds the whole command line: `main()` is what `edtconv` runs, `main_from()` what
-//! `1C_Studio_cli convert` and `1C_Studio_cli check` run.
+//! `1studio-cli convert` and `1studio-cli check` run.
 /// A regex compiled once per process (a literal pattern): `re!(r"^\d+$").is_match(s)`.
 #[macro_export]
 macro_rules! re {
@@ -416,7 +416,7 @@ fn with_version(c: clap::Command) -> clap::Command {
 /// Parses the command line; help and version are printed as clap renders them, with
 /// `[OPTIONS]` in Russian, errors in Russian. Exit codes stay clap's (0 or 2).
 fn parse(args: Vec<std::ffi::OsString>) -> clap::ArgMatches {
-    // The name the program was started by: edtconv, or `1C_Studio_cli convert` (given by the caller).
+    // The name the program was started by: edtconv, or `1studio-cli convert` (given by the caller).
     let name = args
         .first()
         .and_then(|a| Some(Path::new(a).file_stem()?.to_string_lossy().to_string()))
@@ -542,7 +542,7 @@ pub fn main() {
 }
 
 /// The whole command line from `args` (the first one is the program name shown in help):
-/// `1C_Studio_cli convert …` passes `["1C_Studio_cli convert", …]`.
+/// `1studio-cli convert …` passes `["1studio-cli convert", …]`.
 pub fn main_from(args: Vec<std::ffi::OsString>) {
     match run(args) {
         Ok(0) => {}
@@ -824,7 +824,7 @@ pub mod api {
     }
 
     /// Runs a direction in this process, as `convert <name> <src> <dst>` does; errors come back instead of
-    /// ending the process (1C_Studio_cli base convert uses it instead of ibcmd + 1cedtcli).
+    /// ending the process (1studio-cli base convert uses it instead of ibcmd + 1cedtcli).
     pub fn convert(name: &str, src: &Path, dst: &Path) -> anyhow::Result<()> {
         if !is_ready(name) {
             anyhow::bail!("направление {name} не готово");
@@ -862,7 +862,7 @@ pub mod api {
     }
 
     /// Checks the text of one module with every rule of `edtconv check` (no Java, no files): the Reader's
-    /// editor and 1C_Studio use it. `path` is the module's path when known (some rules depend on the kind of
+    /// editor and 1studio use it. `path` is the module's path when known (some rules depend on the kind of
     /// module), else "".
     pub fn check_module(path: &str, text: &str) -> Vec<Finding> {
         check::check_file_text(path, text, &check::Options::default())

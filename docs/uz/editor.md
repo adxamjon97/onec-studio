@@ -1,4 +1,4 @@
-# 1C Studio «Muharrir» boʻlimi — qoʻllanma
+# 1Studio «Muharrir» boʻlimi — qoʻllanma
 
 [English](../en/editor.md) · [Русский](../ru/editor.md) · Oʻzbekcha
 
@@ -20,16 +20,14 @@ obyektlar daraxti (Ctrl+P). Modul alohida varaqda ochiladi; oʻngda — loyiha h
 Nuqta va ikki harfdan keyin (yoki Ctrl+Space) oʻzi chiqadi: modulning protsedura va oʻzgaruvchilari, loyihaning umumiy
 modullari va ularning eksport metodlari, metamaʼlumot obyektlari, platforma metodlari. Chaqiruv ichida — parametrlar
 boʻyicha maslahat, F1 — maʼlumotnoma maqolasi. Maʼlumotnoma oʻrnatilgan 1C platformasidan olinadi (`shcntx_ru.hbk`);
-1C Studio uni oʻzi bilan olib kelmaydi.
+1Studio uni oʻzi bilan olib kelmaydi.
 
 ![Avtomatik toʻldirish](../img/editor/12-complete.png)
-![Chaqiruv parametrlari](../img/editor/13-params.png)
 
 Maslahatlar obyekt rekvizitlarini biladi: tur zanjir boʻyicha kuzatiladi (`Документы.X.СоздатьДокумент()`, `.Ссылка`,
 havola-rekvizit, `.ТЧ.Добавить()`), oʻzgaruvchilar va `Для Каждого … Из` orqali ham; forma modulida — `Объект.`,
 obyekt modulida — `ЭтотОбъект.`.
 
-![Hujjat rekvizitlari maslahatda](../img/editor/28-attrs-document.png)
 
 ## 3. Formalar
 
@@ -43,8 +41,6 @@ Rekvizitlarni daraxt ostidagi roʻyxatdan eskizga yoki daraxtga sudrab tashlash 
 bilan jadval boʻlib tushadi. EDT loyihalarining formalari (`Form.form`) ham xuddi shunday tahrirlanadi va qaytib
 yoziladi; tahrir boʻlmasa, fayl oʻzgarmaydi.
 
-![Rekvizitni sudrab tashlash](../img/editor/30-form-drag.png)
-![EDT loyihasi formasi](../img/editor/32-edt-form.png)
 
 ## 4. Oʻzgarishlar — git
 
@@ -71,8 +67,6 @@ sanoq, hisobot, ishlov berish, maʼlumot va jamgʻarish registrlari); nom tekshi
 Kengaytmada — «Konfiguratsiyadan oʻzlashtirish»: nom va tur boʻyicha qidiruv, oʻzlashtirilganlari kulrang. Buyruqlar
 qatoridan ham xuddi shunday: `edtconv object list|new|adopt <loyiha> [Tur] [Nom]`.
 
-![Yangi obyekt](../img/editor/33-new-object.png)
-![Oʻzlashtirish](../img/editor/35-adopt.png)
 
 ## 7. Yigʻish va bazaga yuklash
 

@@ -4,3 +4,10 @@
 /result
 /result-*
 *.cdx.json
+# the internal (private) part of the project: its own git, never published (.private/README.md)
+/.private/
+/PROGRESS.md
+/TODO.md
+/MAP.md
+/project.yaml
+/deps.lock.json

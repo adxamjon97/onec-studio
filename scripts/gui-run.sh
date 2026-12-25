@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Запуск окна 1C_Studio в закрытом виртуальном экране (Xvfb) и снимки — не на экране владельца.
+# Запуск окна 1studio в закрытом виртуальном экране (Xvfb) и снимки — не на экране владельца.
 # (по образцу 1C_Reader/scripts/gui-run.sh)
 #
 #   scripts/gui-run.sh <папка снимков> [файл сценария]
@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$(mkdir -p "$1" && cd "$1" && pwd)
 SCN=${2:-}
-BIN=${BIN:-$ROOT/target/release/1C_Studio}
+BIN=${BIN:-$ROOT/target/release/1studio}
 D=${GUI_DISPLAY:-96}
 XTMP=$ROOT/tmp/xtmp-$D
 mkdir -p "$XTMP" "$OUT/config" "$OUT/loader"

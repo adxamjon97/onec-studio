@@ -1,4 +1,4 @@
-# Windows 11 LTSC (evaluation, from Microsoft) for 1C_Studio smoke tests. Web viewer/VNC: http://127.0.0.1:8006
+# Windows 11 LTSC (evaluation, from Microsoft) for 1studio smoke tests. Web viewer/VNC: http://127.0.0.1:8006
 # Storage and the shared folder live in tmp/testenv/win11; the owner's home is never mounted.
 services:
   win11:

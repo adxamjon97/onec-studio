@@ -1,13 +1,13 @@
 # start | Nimadan boşlaş
-1C Studio bitta oynada 1C bazalarini işga tuşiriş, relizlarni yuklab oliş, manba kodini konvertatsiya qiliş, bazalarni 1C siz öqiş va kodni tekşirişni birlaştiradi. Fayllarni özgartiradigan har bir amal avval söraydi; bazalar faqat öqiş uçun oçiladi.
+1Studio bitta oynada 1C bazalarini işga tuşiriş, relizlarni yuklab oliş, manba kodini konvertatsiya qiliş, bazalarni 1C siz öqiş va kodni tekşirişni birlaştiradi. Fayllarni özgartiradigan har bir amal avval söraydi; bazalar faqat öqiş uçun oçiladi.
 ## Oyna
-- Çapdagi menyu: 1C Studio belgisini bossangiz, u faqat belgilargaça yiğiladi va qayta oçiladi. Holati eslab qolinadi.
+- Çapdagi menyu: 1Studio belgisini bossangiz, u faqat belgilargaça yiğiladi va qayta oçiladi. Holati eslab qolinadi.
 - «Sozlamalar» menyuning pastida: barça bölimlarning sozlamalari, «Bazani öqiş» kod muharriri ham şu yerda.
 - Menyu pastidagi «Mavzu» tugmasi: katalog uslubi, qoronği yoki yoruğ köriniş, Minimal rejimi.
 ## Til
 - Rus, ingliz va özbek tili (yangi lotin yozuvi: ö, ğ, ş, ç). «Sozlamalar» → «Til» bölimida almaştiriladi, tanlov saqlanadi.
 ## Buyruq satri
-- `1C_Studio <fayl>` .1CD, .cf, .cfe, .epf, .erf yoki manba kodi jildini «Bazani öqiş» bölimida oçadi.
+- `1studio <fayl>` .1CD, .cf, .cfe, .epf, .erf yoki manba kodi jildini «Bazani öqiş» bölimida oçadi.
 - `--section bases|releases|convert|reader|check|guide|settings` bölimni oçadi.
 
 # bases | Bazalar
@@ -71,7 +71,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Obyekt rekvizitlari: loyiha obyekti qiymatidan keyin röyxatda uning rekvizitlari turlari bilan va jadval qismlari (avval ular, keyin platforma metodlari). Tur zanjir va özgaruvçilar orqali kuzatiladi: `Заказ = Документы.Заказ.СоздатьДокумент();` → `Заказ.` (rekvizitlar, `Товары`, `Записать`…), `Заказ.Контрагент.` (spravoçnik rekvizitlari), `Стр = Заказ.Товары.Добавить();` va `Для Каждого Стр Из Заказ.Товары Цикл` → `Стр.` (jadval qismi ustunlari). Forma modulida — `Объект.`, obyekt modulida — `ЭтотОбъект.` va nuqtasiz rekvizitlar. Rekvizitlar XML yuklamasidan va EDT dan (`.mdo`) öqiladi.
 - Çaqiruv qavslari içida qator ustida parametrlar taklifi körinadi: hozir qaysi parametr va u nima.
 - Söz ustida F1: öz protsedurasi — unga ötiş (umumiy modulda ham), platforma metodi yoki turi — yordam oynasi (sintaksis, parametrlar, tavsif).
-- Yordam örnatilgan 1C platformasidan olinadi (eng yangi `shcntx_ru.hbk`); 1C Studio bilan birga berilmaydi. Platforma bölmasa, takliflar faqat modul va loyihadan.
+- Yordam örnatilgan 1C platformasidan olinadi (eng yangi `shcntx_ru.hbk`); 1Studio bilan birga berilmaydi. Platforma bölmasa, takliflar faqat modul va loyihadan.
 ## «Bazani öqiş»dagi kabi
 - Öşa ranglar («Öquvçi», «Konfigurator», «Yorqin», «Öz» sxemalari), qavslar va çekinişlar kamalagi, böşliqlar nuqta va tabulyatsiya strelka bilan — hammasi «Sozlamalar»da yoqiladi (matn ustidagi slayderli tugma u yerga olib boradi).
 - Qator raqamlari çapidagi strelkalar protsedura, funksiya, soha, şart va sikllarni yiğadi; qatordan keyingi «⋯ N» — neçta qator yaşirinligi, bossangiz oçiladi. Matn ustidagi tugmalar barça protseduralarni yiğadi va hammasini oçadi. Bloklar yiğilganda tahrir faqat körinib turganini özgartiradi: yaşirin blokni faqat uning qatorini butunlay belgilab öçiriş mumkin.

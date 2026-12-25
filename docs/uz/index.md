@@ -1,4 +1,4 @@
-# 1C Studio hujjatlari
+# 1Studio hujjatlari
 
 [English](../en/index.md) · [Русский](../ru/index.md) · Oʻzbekcha
 

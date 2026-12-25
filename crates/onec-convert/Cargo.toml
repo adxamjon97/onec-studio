@@ -11,7 +11,7 @@ publish = false
 name = "onec_convert"
 path = "src/lib.rs"
 
-# The old name: scripts and project instructions call edtconv. Same command line as `1C_Studio_cli convert`.
+# The old name: scripts and project instructions call edtconv. Same command line as `1studio-cli convert`.
 [[bin]]
 name = "edtconv"
 path = "src/bin/edtconv.rs"

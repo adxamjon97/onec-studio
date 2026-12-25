@@ -3449,8 +3449,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "onec-studio"
-version = "0.16.18"
+name = "onestudio"
+version = "0.17.0"
 dependencies = [
  "anyhow",
  "dirs",
@@ -3462,7 +3462,7 @@ dependencies = [
  "onec-reader-ui",
  "onec-releases",
  "onec-runner",
- "onec-studio-cli",
+ "onestudio-cli",
  "rfd",
  "serde",
  "serde_json",
@@ -3473,8 +3473,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "onec-studio-cli"
-version = "0.16.18"
+name = "onestudio-cli"
+version = "0.17.0"
 dependencies = [
  "anyhow",
  "clap",

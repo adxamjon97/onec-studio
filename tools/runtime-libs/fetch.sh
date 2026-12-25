@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Библиотеки, которых 1С (8.3.25–8.5.x) ждёт под старыми именами и которых нет на части систем:
-# libwoff2dec.so.1.0.2 (+ libwoff2common, brotli). Берутся из Debian 11 (glibc 2.31, как и сборка 1C_Studio),
+# libwoff2dec.so.1.0.2 (+ libwoff2common, brotli). Берутся из Debian 11 (glibc 2.31, как и сборка 1studio),
 # с файлами лицензий (MIT). Итог — <dir>: *.so* и LICENSE-*; scripts/release.sh встраивает его в окно.
-#   tools/runtime-libs/fetch.sh <dir>    (внутри образа 1c-studio-linux; результат лежит в tools/runtime-libs/x86_64)
+#   tools/runtime-libs/fetch.sh <dir>    (внутри образа 1studio-linux; результат лежит в tools/runtime-libs/x86_64)
 set -euo pipefail
 OUT=${1:?папка}
 mkdir -p "$OUT" /tmp/rl && cd /tmp/rl

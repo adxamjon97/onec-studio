@@ -1,1 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2235"/><stop offset="1" stop-color="#0d121d"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient><radialGradient id="gl" cx=".85" cy=".9" r=".8"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".28"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient></defs><rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/><rect x="16" y="16" width="480" height="480" rx="112" fill="url(#gl)"/><rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="34"><path d="M168 156 L96 256 L168 356" stroke="#e8ecf6"/><path d="M344 156 L416 256 L344 356" stroke="#e8ecf6"/><path d="M206 214 H300 M270 182 L304 214 L270 246" stroke="url(#ac)"/><path d="M306 298 H212 M242 266 L208 298 L242 330" stroke="url(#ac)"/></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 512 512"
+   version="1.1"
+   id="svg5"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs5" />
+  <title
+     id="title1">1Studio</title>
+  <rect
+     x="16"
+     y="16"
+     width="480"
+     height="480"
+     rx="112"
+     fill="#111827"
+     id="rect1" />
+  <path
+     style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#ffffff;fill-opacity:0.12;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1"
+     d="M 128,16 C 65.977946,16 16,65.977946 16,128 v 256 c 0,62.02205 49.977946,112 112,112 h 256 c 62.02205,0 112,-49.97795 112,-112 V 128 C 496,65.977946 446.02205,16 384,16 Z m 0,3 h 256 c 60.41195,0 109,48.588054 109,109 v 256 c 0,60.41195 -48.58805,109 -109,109 H 128 C 67.588054,493 19,444.41195 19,384 V 128 C 19,67.588054 67.588054,19 128,19 Z"
+     id="rect2" />
+  <g
+     transform="translate(87.0 96.0) scale(1.25)"
+     id="g5">
+    <g
+       fill="none"
+       stroke-width="40"
+       id="g4">
+      <path
+         fill="#2DD4BF"
+         stroke="none"
+         d="M34 40H74V216H34V104L14 124V80Z"
+         id="path2" />
+      <path
+         style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#2dd4bf;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1"
+         d="m 142,40 c -29.58649,0 -54,24.413536 -54,54 0,29.58646 24.41351,54 54,54 v -40 c -7.9689,0 -14,-6.0311 -14,-14 0,-7.968898 6.0311,-14 14,-14 h 80 V 40 Z"
+         id="path3" />
+      <path
+         style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#818cf8;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1"
+         d="m 142,108 v 40 h 60 c 7.9689,0 14,6.0311 14,14 0,7.9689 -6.0311,14 -14,14 h -80 v 40 h 80 c 29.58649,0 54,-24.41354 54,-54 0,-29.58646 -24.41351,-54 -54,-54 z"
+         id="path4" />
+    </g>
+  </g>
+</svg>

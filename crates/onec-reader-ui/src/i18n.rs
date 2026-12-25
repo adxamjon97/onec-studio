@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn every_text_of_the_sources_is_translated() {
         let mut missing = Vec::new();
-        for dir in [concat!(env!("CARGO_MANIFEST_DIR"), "/src"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/onec-studio/src")] {
+        for dir in [concat!(env!("CARGO_MANIFEST_DIR"), "/src"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/1studio/src")] {
             for e in std::fs::read_dir(dir).unwrap().flatten() {
                 let p = e.path();
                 if p.extension().is_some_and(|x| x == "rs") && !p.ends_with("i18n.rs") {

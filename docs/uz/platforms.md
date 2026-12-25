@@ -7,19 +7,19 @@ Linux fayllari Debian 11 da (glibc 2.31) yigʻiladi va glibc 2.30 va undan yangi
 
 | Tizim | Oyna | Faqat buyruqlar qatori |
 |---|---|---|
-| Ubuntu 20.04+, Debian 11+, Mint, Pop!_OS | `1c-studio_<v>_amd64.deb` / `_arm64.deb` | oʻsha paket (`1C_Studio_cli`) |
-| Fedora, RHEL/Alma/Rocky 9+, openSUSE Leap 15.6+/Tumbleweed | `1c-studio-<v>-1.x86_64.rpm` / `.aarch64.rpm` | oʻsha paket |
-| Arch, Manjaro, EndeavourOS | `1c-studio-bin-<v>-1-x86_64.pkg.tar.zst` (`pacman -U`) yoki `PKGBUILD-1c-studio-bin` (`makepkg -si`) | oʻsha paket |
-| NixOS, istalgan Linux/macOS da Nix | `nix run github:adxamjon97/onec-studio` | `nix run github:adxamjon97/onec-studio#cli` |
-| glibc ≥ 2.30 boʻlgan istalgan Linux | `1C_Studio-<v>-x86_64.AppImage` / `-aarch64.AppImage` yoki `.tar.gz` | `1C_Studio_cli-<v>-linux-<arch>` |
-| Istalgan libc li Linux (Alpine, Void musl, eski glibc, konteynerlar) | — (pastga qarang) | `1C_Studio_cli-<v>-linux-<arch>-musl` (statik) |
-| Flatpak (Flatpak oʻrnatilgan istalgan distributiv) | `1C_Studio-<v>-x86_64.flatpak` | — |
-| Windows 10/11 x64, ARM64 | `1C_Studio-<v>-windows-<arch>.msi` (oʻrnatuvchi: «Пуск» menyusi, PATH), `.exe` yoki `.zip` | `1C_Studio_cli-<v>-windows-<arch>.exe` |
-| macOS 11+ Apple silicon, Intel | `1C_Studio-<v>-macos-<arch>.dmg` yoki `.tar.gz` | `1C Studio.app/Contents/MacOS/1C_Studio_cli` |
+| Ubuntu 20.04+, Debian 11+, Mint, Pop!_OS | `1studio_<v>_amd64.deb` / `_arm64.deb` | oʻsha paket (`1studio-cli`) |
+| Fedora, RHEL/Alma/Rocky 9+, openSUSE Leap 15.6+/Tumbleweed | `1studio-<v>-1.x86_64.rpm` / `.aarch64.rpm` | oʻsha paket |
+| Arch, Manjaro, EndeavourOS | `1studio-bin-<v>-1-x86_64.pkg.tar.zst` (`pacman -U`) yoki `PKGBUILD-1studio-bin` (`makepkg -si`) | oʻsha paket |
+| NixOS, istalgan Linux/macOS da Nix | `nix run github:adxamjon97/1studio` | `nix run github:adxamjon97/1studio#cli` |
+| glibc ≥ 2.30 boʻlgan istalgan Linux | `1studio-<v>-x86_64.AppImage` / `-aarch64.AppImage` yoki `.tar.gz` | `1studio-cli-<v>-linux-<arch>` |
+| Istalgan libc li Linux (Alpine, Void musl, eski glibc, konteynerlar) | — (pastga qarang) | `1studio-cli-<v>-linux-<arch>-musl` (statik) |
+| Flatpak (Flatpak oʻrnatilgan istalgan distributiv) | `1studio-<v>-x86_64.flatpak` | — |
+| Windows 10/11 x64, ARM64 | `1studio-<v>-windows-<arch>.msi` (oʻrnatuvchi: «Пуск» menyusi, PATH), `.exe` yoki `.zip` | `1studio-cli-<v>-windows-<arch>.exe` |
+| macOS 11+ Apple silicon, Intel | `1studio-<v>-macos-<arch>.dmg` yoki `.tar.gz` | `1Studio.app/Contents/MacOS/1studio-cli` |
 
-Har bir relizda SBOM (CycloneDX) bor: `1C_Studio-<v>.cdx.json`, `1C_Studio_cli-<v>.cdx.json` — dastur ichidagi barcha
+Har bir relizda SBOM (CycloneDX) bor: `1studio-<v>.cdx.json`, `1studio-cli-<v>.cdx.json` — dastur ichidagi barcha
 kutubxonalar versiya va litsenziyalari bilan. Oyna buyruqlar qatorining hamma buyruqlarini ham bajaradi:
-`1C_Studio <buyruq> …` = `1C_Studio_cli <buyruq> …`.
+`1studio <buyruq> …` = `1studio-cli <buyruq> …`.
 
 **Nega oyna statik (musl) emas.** U OpenGL yoki Vulkan orqali chizadi va Wayland yoki X11 bilan ishlaydi. Bu
 kutubxonalar tizimning grafik drayveri bilan keladi va ish paytida (`dlopen`) tizimning glibc kutubxonalaridan
