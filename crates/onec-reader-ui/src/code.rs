@@ -805,11 +805,10 @@ impl App {
         if let Some(key) = toggle.filter(|k| !k.starts_with('#')) {
             // an object opens on a click and shows its properties; a second click folds it
             let opening = !self.code.open.contains(&key);
-            if opening || object.is_none() || self.code.object == object {
-                if !self.code.open.remove(&key) {
+            if (opening || object.is_none() || self.code.object == object)
+                && !self.code.open.remove(&key) {
                     self.code.open.insert(key);
                 }
-            }
         }
         if let Some(o) = object {
             self.code.object = Some(o);
@@ -2480,6 +2479,7 @@ struct TreeRow {
 
 /// The tree of the modules in `shown`, with only the open nodes unfolded (all of them while searching); the
 /// chosen module shows its outline under it.
+#[allow(clippy::too_many_arguments)] // one caller; the inputs are the tree view's own state, kept flat
 fn tree_rows(
     mods: &[Module],
     shown: &[usize],

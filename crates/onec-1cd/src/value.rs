@@ -41,7 +41,7 @@ impl Value {
                 Value::Str(utf16(&b[2..2 + n * 2]))
             }
             FieldType::Version | FieldType::Version8 => {
-                Value::Version(b.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect())
+                Value::Version(b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect())
             }
             FieldType::Text | FieldType::Image => Value::Blob {
                 idx: u32::from_le_bytes(b[0..4].try_into().unwrap()),
@@ -131,7 +131,7 @@ pub fn ref_uuid(b: &[u8]) -> Option<String> {
 }
 
 pub fn utf16(b: &[u8]) -> String {
-    let u: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
     String::from_utf16_lossy(&u)
 }
 
@@ -140,7 +140,7 @@ pub fn utf16(b: &[u8]) -> String {
 pub fn bcd_number(b: &[u8], length: u32, precision: u32) -> String {
     let nib = |i: usize| -> u8 {
         let x = b.get(i / 2).copied().unwrap_or(0);
-        if i % 2 == 0 {
+        if i.is_multiple_of(2) {
             x >> 4
         } else {
             x & 15

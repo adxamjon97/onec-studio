@@ -1125,19 +1125,6 @@ impl Toasts {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn numbers_read_well() {
-        assert_eq!(num(0), "0");
-        assert_eq!(num(1234567), "1\u{202f}234\u{202f}567");
-        assert_eq!(bytes(5 * 1073741824 / 2), "2,5 ГБ");
-        assert_eq!(bytes(640 * 1024), "640 КБ");
-    }
-}
-
 /// A pill that is on or off: an option that is always in sight (e.g. «Имена 1С» under a search field).
 pub fn pill_toggle(ui: &mut Ui, glyph: char, text: &str, on: &mut bool) -> Response {
     let l = look(ui.ctx());
@@ -1183,4 +1170,17 @@ pub fn pill_toggle(ui: &mut Ui, glyph: char, text: &str, on: &mut bool) -> Respo
         *on = !*on;
     }
     r.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_read_well() {
+        assert_eq!(num(0), "0");
+        assert_eq!(num(1234567), "1\u{202f}234\u{202f}567");
+        assert_eq!(bytes(5 * 1073741824 / 2), "2,5 ГБ");
+        assert_eq!(bytes(640 * 1024), "640 КБ");
+    }
 }

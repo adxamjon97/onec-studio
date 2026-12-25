@@ -84,7 +84,7 @@ impl<R: Read> Lexer<R> {
         let mut v = vec![0u8; len as usize];
         self.r.read_exact(&mut v).context("файл .dt обрывается")?;
         Ok(if wide {
-            let u: Vec<u16> = v.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            let u: Vec<u16> = v.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
             Val::Str(String::from_utf16_lossy(&u))
         } else {
             Val::Bytes(v)
@@ -246,7 +246,7 @@ fn walk<R: Read>(lx: &mut Lexer<R>, ctl: &mut dyn Ctl) -> Result<()> {
         if t.open {
             let depth = stack.len();
             let index = stack.last().map_or(top_index, |p| p.node.n);
-            let store = stack.last().map_or(true, |p| p.store) && ctl.keep(depth, &top, index);
+            let store = stack.last().is_none_or(|p| p.store) && ctl.keep(depth, &top, index);
             stack.push(Frame { node: n, store });
         } else if !attach(&mut stack, n, &top, &mut top_index, ctl) {
             return Ok(());
@@ -588,10 +588,13 @@ pub fn raw_field(f: &Field) -> String {
 /// Keyed by the reference as [`cell`] shows it (32 hex digits, or a GUID where the dump writes one).
 pub type Refs = std::collections::HashMap<String, (usize, String)>;
 
+/// (table, field of ID, fields that make the title).
+type RefWant = (usize, usize, Vec<(usize, char)>);
+
 struct RefCtl<'a> {
     dump: &'a Dump,
     /// item index → (table, field of ID, fields that make the title)
-    want: std::collections::HashMap<usize, (usize, usize, Vec<(usize, char)>)>,
+    want: std::collections::HashMap<usize, RefWant>,
     cur: Option<usize>,
     out: Refs,
 }

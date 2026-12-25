@@ -111,8 +111,8 @@ impl MxlView {
                 let r = Rect::from_min_max(o + vec2(LEFT + main_x[c], 0.0), o + vec2(LEFT + main_x[c + 1], HEAD));
                 p.text(r.center(), Align2::CENTER_CENTER, (c + 1).to_string(), FontId::proportional(11.0), l.text3);
             }
-            for c in 0..=ncols {
-                p.vline(o.x + LEFT + main_x[c], o.y + HEAD..=o.y + HEAD + ys[nrows], Stroke::new(1.0, grid_c));
+            for x in &main_x[..=ncols] {
+                p.vline(o.x + LEFT + x, o.y + HEAD..=o.y + HEAD + ys[nrows], Stroke::new(1.0, grid_c));
             }
             let clip = ui.clip_rect();
             for r in 0..nrows {

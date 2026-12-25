@@ -155,7 +155,7 @@ fn damaged_file() {
 
     let t = open_goods(&db);
     let (live, bad) = t.live_slots(&db, &NoProgress).unwrap();
-    assert!(bad >= 41 && bad <= 43, "{bad}");
+    assert!((41..=43).contains(&bad), "{bad}");
     assert_eq!(live.len() as u64 + bad, 4999);
 
     let dir = common::tmp("damaged_out");
