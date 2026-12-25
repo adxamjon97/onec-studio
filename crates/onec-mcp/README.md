@@ -21,6 +21,8 @@ MCP-сервер 1С для ИИ-агентов (stdio).
 | `search_code(workspace, pattern, path_glob, ignore_case, limit)` | Поиск по regex во всех модулях |
 | `find_method(workspace, name)` | Где объявлена процедура/функция (Экспорт, &НаСервере) и откуда вызывается |
 | `read_form(workspace, form)` | Управляемая форма: дерево элементов, DataPath, обработчики, реквизиты, команды |
+| `check_code(workspace, path, min_severity, limit, bsl_ls)` | Проверка BSL модуля или папки встроенной проверкой `1studio-cli check` (`bsl-check`, без Java): правило, тип и важность Sonar, место, текст, `engine`; `bsl_ls=true` — ещё и BSL Language Server (Java), отчёты сливаются, как `check --bsl-ls` |
+| `get_complexity(workspace, path, limit, bsl_ls)` | Модули по когнитивной сложности (цикломатическая, строки, процедуры и функции) |
 
 Пути обязаны оставаться внутри выгрузки (`..` и абсолютные пути отклоняются). Список хранится в `$ONEC_WORK/workspaces.json` (по умолчанию `~/.cache/onec-mod/work`).
 

@@ -861,6 +861,79 @@ pub mod api {
         /// Must be fixed (error) or a suggestion (warning).
         pub error: bool,
         pub message: String,
+        /// SonarQube type (ERROR, VULNERABILITY, SECURITY_HOTSPOT, CODE_SMELL) and severity (INFO … BLOCKER).
+        pub sonar_type: &'static str,
+        pub sonar_severity: &'static str,
+        /// Found by BSL Language Server (`check_path` with `bsl_ls`), not by the built-in rules.
+        pub bsl_ls: bool,
+    }
+
+    fn finding(i: check::Issue) -> Finding {
+        let (sonar_type, sonar_severity) = check::sonar(i.key);
+        Finding {
+            key: i.key,
+            line: i.line,
+            col: i.col,
+            end_line: i.end_line,
+            end_col: i.end_col,
+            severity: i.severity(),
+            error: i.level() == bsl_check::Level::Error,
+            sonar_type,
+            sonar_severity,
+            bsl_ls: i.bsl_ls.is_some(),
+            message: i.message,
+        }
+    }
+
+    /// A method of a module and its complexity (as `check --report` counts it).
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct MethodNumbers {
+        pub name: String,
+        /// From 0.
+        pub line: usize,
+        pub cognitive: u32,
+        pub cyclomatic: u32,
+    }
+
+    /// The findings of one file of [`check_path`].
+    #[derive(Debug, Clone)]
+    pub struct FileFindings {
+        pub path: std::path::PathBuf,
+        pub findings: Vec<Finding>,
+        /// Methods of a module (empty for other files).
+        pub methods: Vec<MethodNumbers>,
+    }
+
+    /// `edtconv check <input>` as a library call (the MCP server uses it): every module under `input` (a
+    /// file or a folder) and the structure of the dump, with `.bsl-language-server.json` found above
+    /// `input` (else the defaults). `bsl_ls`: also run BSL Language Server (Java) and merge its report, as
+    /// `check --bsl-ls`. Plugin rules (`.edtconv/rules`) are not loaded here.
+    pub fn check_path(input: &Path, bsl_ls: bool) -> anyhow::Result<Vec<FileFindings>> {
+        if !input.exists() {
+            anyhow::bail!("нет такого файла или папки: {}", input.display());
+        }
+        let settings = match bsl_check::settings::Settings::find(input) {
+            Some(f) => bsl_check::settings::Settings::read(&f).map_err(anyhow::Error::msg)?,
+            None => bsl_check::settings::Settings::default(),
+        };
+        bsl_check::settings::set(settings);
+        let mut reports = check::check(input, &check::Options::default())?;
+        if bsl_ls {
+            let bin = check::bslls::find(None)?;
+            check::bslls::merge(&mut reports, check::bslls::run(&bin, input)?, &[]);
+        }
+        Ok(reports
+            .into_iter()
+            .map(|r| FileFindings {
+                path: r.path,
+                findings: r.issues.into_iter().map(finding).collect(),
+                methods: r
+                    .methods
+                    .into_iter()
+                    .map(|m| MethodNumbers { name: m.name, line: m.line, cognitive: m.cognitive, cyclomatic: m.cyclomatic })
+                    .collect(),
+            })
+            .collect())
     }
 
     /// Checks the text of one module with every rule of `edtconv check` (no Java, no files): the Reader's
@@ -869,16 +942,7 @@ pub mod api {
     pub fn check_module(path: &str, text: &str) -> Vec<Finding> {
         check::check_file_text(path, text, &check::Options::default())
             .into_iter()
-            .map(|i| Finding {
-                key: i.key,
-                line: i.line,
-                col: i.col,
-                end_line: i.end_line,
-                end_col: i.end_col,
-                severity: i.severity(),
-                error: i.level() == bsl_check::Level::Error,
-                message: i.message,
-            })
+            .map(finding)
             .collect()
     }
 }

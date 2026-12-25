@@ -53,6 +53,7 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 - A click on a module opens it and shows its regions and methods; the arrow folds them. A method folded in the tree is folded in the text too. «Fold all procedures and functions» and «Unfold all» are above the text.
 ## Checking
 - Code is checked with our rules (bsl-check, the same as edtconv check), without Java or an external BSL LS.
+- The MCP server for AI agents (`1studio-cli mcp`, tool `check_code`) uses the same check; BSL LS (Java) only when asked with `bsl_ls: true`, its findings merged in.
 - After «Magic», «Align» and fixes the check runs again, and line numbers of the remarks are updated.
 - Modules with `//@strict-types` get their descriptions checked: types of parameters and of the returned value.
 

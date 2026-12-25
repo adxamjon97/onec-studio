@@ -214,6 +214,7 @@ pub fn parse(generic: &str, json: &str, src: &str) -> Result<Report> {
                 kind: Kind::parse(&i.kind).unwrap_or(Kind::CodeSmell),
                 severity: Severity::parse(&i.severity).unwrap_or(Severity::Info),
                 effort_min: i.effort_minutes,
+                engine: "bsl-ls".into(),
             }
         })
         .collect();

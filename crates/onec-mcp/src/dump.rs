@@ -116,6 +116,20 @@ fn kind_by_name(s: &str) -> Option<&'static (&'static str, &'static str, &'stati
         .find(|k| k.0.eq_ignore_ascii_case(s) || k.2.to_lowercase() == s.to_lowercase())
 }
 
+/// Metadata object of a file of the dump: `Documents/Заказ/Ext/ObjectModule.bsl` -> `Document.Заказ`,
+/// `Ext/SessionModule.bsl` -> `Configuration`; "" when not known.
+pub fn mdo_ref(file: &str) -> String {
+    let mut parts = file.split('/');
+    match (parts.next(), parts.next()) {
+        (Some("Ext"), _) => "Configuration".into(),
+        (Some(dir), Some(name)) if !name.contains('.') => KINDS
+            .iter()
+            .find(|k| k.1 == dir)
+            .map_or_else(String::new, |k| format!("{}.{name}", k.0)),
+        _ => String::new(),
+    }
+}
+
 fn folder_of(tag: &str) -> String {
     kind_by_name(tag).map_or_else(|| format!("{tag}s"), |k| k.1.to_string())
 }

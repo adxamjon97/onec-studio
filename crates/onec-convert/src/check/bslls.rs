@@ -128,7 +128,10 @@ pub fn merge(reports: &mut Vec<FileReport>, bsl: Value, rules: &[String]) {
         }
     }
     // Every rule BSL LS ran is its; ours of the same keys go (BSL LS runs all of them, found or not).
-    let ours_dup = |i: &Issue| i.bsl_ls.is_none() && super::rules::RULES.iter().any(|r| r.key == i.key);
+    // Rules on the syntax tree (bsl-check) are BSL LS's too, not only the token rules.
+    let ours_dup = |i: &Issue| {
+        i.bsl_ls.is_none() && (super::rules::RULES.iter().any(|r| r.key == i.key) || bsl_check::rules::find(i.key).is_some())
+    };
     for r in reports.iter_mut() {
         r.issues.retain(|i| !ours_dup(i));
         let canon = std::fs::canonicalize(&r.path).unwrap_or_else(|_| r.path.clone());
