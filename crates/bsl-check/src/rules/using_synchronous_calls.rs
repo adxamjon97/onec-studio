@@ -87,7 +87,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
         }
         // Server methods may call them.
         let server = m.method_of(n).is_some_and(|f| {
-            f.annotations().into_iter().filter(|a| is_directive(m, *a)).next_back().is_some_and(|a| {
+            f.annotations().into_iter().rfind(|a| is_directive(m, *a)).is_some_and(|a| {
                 is_name(m.src(a).trim_start_matches('&').trim(), &["НаСервере", "AtServer", "НаСервереБезКонтекста", "AtServerNoContext"])
             })
         });

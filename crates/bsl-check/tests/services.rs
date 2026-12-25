@@ -2,7 +2,10 @@
 //! (tests/bslls-meta/designer, see NOTICE.md): the same findings as the BSL LS tests.
 use bsl_check::Module;
 
-fn run(rel: &str, key: &str) -> Vec<(String, ((usize, usize), (usize, usize)))> {
+/// (line, column) of a range end.
+type Pos = (usize, usize);
+
+fn run(rel: &str, key: &str) -> Vec<(String, (Pos, Pos))> {
     let path = format!("{}/tests/bslls-meta/designer/{rel}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(&path).unwrap();
     let m = Module::parse(path, &text);

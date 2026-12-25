@@ -181,6 +181,7 @@ fn rel_dir(lib: &Library, nick: &str, version: &str) -> PathBuf {
 }
 
 /// Moves `<from>/<nick>/<version>` to the library `to`. Returns the new folder.
+#[allow(clippy::too_many_arguments)] // public API used by the app and CLI; a struct would only rename the list
 pub fn move_release(store: &Store, s: &Settings, nick: &str, version: &str, from: &str, to: &str, progress: MoveProgress, cancel: &AtomicBool) -> Result<PathBuf, String> {
     let (from, to) = (find(s, from)?, find(s, to)?);
     if same_path(&from.path, &to.path) {

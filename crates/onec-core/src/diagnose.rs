@@ -250,6 +250,27 @@ pub fn read_start_on(code: Option<i32>, output: &str, dark: bool, pm: Option<Pm>
     out
 }
 
+/// The installer command for packages: `pkexec apt-get install -y …` where the system has both (the password
+/// is asked by the system's own window), None elsewhere (then only the command is copied).
+pub fn install_command(pkgs: &[String]) -> Option<Vec<String>> {
+    if cfg!(windows) || pkgs.is_empty() {
+        return None;
+    }
+    let pm = Pm::detect()?;
+    if !["/usr/bin", "/bin"].iter().any(|d| std::path::Path::new(d).join("pkexec").is_file()) {
+        return None;
+    }
+    let mut c = vec!["pkexec".to_string()];
+    c.extend(pm.argv().iter().map(|s| s.to_string()));
+    c.extend(pkgs.iter().filter(|p| p.chars().all(|ch| ch.is_ascii_alphanumeric() || ".-+".contains(ch))).cloned());
+    Some(c)
+}
+
+/// The releases.1c.ru product of a platform mask: `8.5…` → Platform85, else Platform83.
+pub fn platform_product(mask: &str) -> &'static str {
+    if mask.starts_with("8.5") { "Platform85" } else { "Platform83" }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -313,25 +334,4 @@ mod tests {
         assert_eq!(codes(&read_start(Some(3), "что-то своё", false)), ["unknown"]);
         assert_eq!(codes(&read_start(Some(1), "Файл базы данных используется другим процессом", false)), ["locked"]);
     }
-}
-
-/// The installer command for packages: `pkexec apt-get install -y …` where the system has both (the password
-/// is asked by the system's own window), None elsewhere (then only the command is copied).
-pub fn install_command(pkgs: &[String]) -> Option<Vec<String>> {
-    if cfg!(windows) || pkgs.is_empty() {
-        return None;
-    }
-    let pm = Pm::detect()?;
-    if !["/usr/bin", "/bin"].iter().any(|d| std::path::Path::new(d).join("pkexec").is_file()) {
-        return None;
-    }
-    let mut c = vec!["pkexec".to_string()];
-    c.extend(pm.argv().iter().map(|s| s.to_string()));
-    c.extend(pkgs.iter().filter(|p| p.chars().all(|ch| ch.is_ascii_alphanumeric() || ".-+".contains(ch))).cloned());
-    Some(c)
-}
-
-/// The releases.1c.ru product of a platform mask: `8.5…` → Platform85, else Platform83.
-pub fn platform_product(mask: &str) -> &'static str {
-    if mask.starts_with("8.5") { "Platform85" } else { "Platform83" }
 }

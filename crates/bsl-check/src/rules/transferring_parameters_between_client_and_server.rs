@@ -16,7 +16,7 @@ enum Side {
 }
 
 fn side(m: &Module, f: &crate::module::Method) -> Side {
-    let d = f.annotations().into_iter().filter(|a| is_directive(m, *a)).next_back();
+    let d = f.annotations().into_iter().rfind(|a| is_directive(m, *a));
     let Some(d) = d else { return Side::Other };
     let t = m.src(d).trim_start_matches('&').trim();
     if is_name(t, &["НаКлиенте", "AtClient"]) {

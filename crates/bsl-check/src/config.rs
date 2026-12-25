@@ -53,8 +53,8 @@ pub fn root_file(module: &str) -> Option<PathBuf> {
 /// Names of the configuration's objects of a kind, lower case (`CommonModule`: dump `<CommonModule>Имя</...>`,
 /// EDT `<commonModules>CommonModule.Имя</...>`). Empty without a configuration.
 pub fn objects(module: &str, kind: &str) -> std::sync::Arc<std::collections::HashSet<String>> {
-    static CACHE: LazyLock<Mutex<HashMap<(PathBuf, String), std::sync::Arc<std::collections::HashSet<String>>>>> =
-        LazyLock::new(Default::default);
+    type Names = std::sync::Arc<std::collections::HashSet<String>>;
+    static CACHE: LazyLock<Mutex<HashMap<(PathBuf, String), Names>>> = LazyLock::new(Default::default);
     let Some(root) = root_file(module) else { return Default::default() };
     let key = (root.clone(), kind.to_string());
     if let Some(v) = CACHE.lock().unwrap().get(&key) {
@@ -105,7 +105,8 @@ pub fn tag(text: &str, name: &str) -> Option<String> {
 /// A property of the configuration the module is in.
 pub fn property(module: &str, name: &str) -> Option<String> {
     // Asked for every module: read the configuration once per (root, property).
-    static CACHE: LazyLock<Mutex<HashMap<(PathBuf, String), Option<String>>>> = LazyLock::new(Default::default);
+    type Cache = Mutex<HashMap<(PathBuf, String), Option<String>>>;
+    static CACHE: LazyLock<Cache> = LazyLock::new(Default::default);
     let root = root_file(module)?;
     let key = (root, name.to_string());
     if let Some(v) = CACHE.lock().unwrap().get(&key) {
@@ -153,24 +154,6 @@ pub fn object_property(module: &str, name: &str) -> Option<String> {
     tag(&std::fs::read_to_string(f).ok()?, name)
 }
 
-#[cfg(test)]
-mod tag_tests {
-    use super::tag;
-
-    #[test]
-    fn finds_the_tag_in_any_case() {
-        let t = "<Properties>\n\t<Name>Общий</Name>\n\t<Global>false</Global>\n\t<SERVER> true </SERVER><serverCall>true</serverCall>\n</Properties>";
-        assert_eq!(tag(t, "Global").as_deref(), Some("false"));
-        assert_eq!(tag(t, "server").as_deref(), Some("true"));
-        assert_eq!(tag(t, "ServerCall").as_deref(), Some("true"));
-        assert_eq!(tag(t, "Name").as_deref(), Some("Общий"));
-        assert_eq!(tag(t, "Privileged"), None);
-        assert_eq!(tag(t, "Serv"), None);
-        assert_eq!(tag("<Global>true", "Global"), None);
-        assert_eq!(tag("<Glob", "Global"), None);
-    }
-}
-
 /// Names (lower case) of the attributes of the form a form module belongs to, from its `Form.xml`
 /// (XML dump: `Forms/Ф/Ext/Form.xml` beside `Form/Module.bsl`) or `Form.form` (EDT: beside `Module.bsl`).
 /// Empty when the form file is not found.
@@ -209,4 +192,22 @@ pub fn form_attributes(module: &str) -> std::sync::Arc<std::collections::HashSet
     let v = Arc::new(names);
     CACHE.lock().unwrap().insert(file, v.clone());
     v
+}
+
+#[cfg(test)]
+mod tag_tests {
+    use super::tag;
+
+    #[test]
+    fn finds_the_tag_in_any_case() {
+        let t = "<Properties>\n\t<Name>Общий</Name>\n\t<Global>false</Global>\n\t<SERVER> true </SERVER><serverCall>true</serverCall>\n</Properties>";
+        assert_eq!(tag(t, "Global").as_deref(), Some("false"));
+        assert_eq!(tag(t, "server").as_deref(), Some("true"));
+        assert_eq!(tag(t, "ServerCall").as_deref(), Some("true"));
+        assert_eq!(tag(t, "Name").as_deref(), Some("Общий"));
+        assert_eq!(tag(t, "Privileged"), None);
+        assert_eq!(tag(t, "Serv"), None);
+        assert_eq!(tag("<Global>true", "Global"), None);
+        assert_eq!(tag("<Glob", "Global"), None);
+    }
 }

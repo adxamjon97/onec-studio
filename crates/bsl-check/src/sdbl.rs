@@ -243,8 +243,10 @@ fn ref_in_chain(bytes: &mut [u8]) {
 
 /// The queries of a module (read once per module and thread).
 pub fn queries(m: &Module) -> Rc<Vec<Query>> {
+    /// (module address, hash of its text, its queries).
+    type Last = Option<(usize, usize, Rc<Vec<Query>>)>;
     thread_local! {
-        static LAST: std::cell::RefCell<Option<(usize, usize, Rc<Vec<Query>>)>> = const { std::cell::RefCell::new(None) };
+        static LAST: std::cell::RefCell<Last> = const { std::cell::RefCell::new(None) };
     }
     let key = {
         use std::hash::{Hash, Hasher};

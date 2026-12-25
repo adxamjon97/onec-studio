@@ -71,7 +71,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             }
             let n = m.src(name);
             let seen = var_refs(m, root, n).into_iter().any(|r| {
-                !is_definition(r) && !loop_var(r) && in_method(r).map_or(true, |f| !own_name(m, f, n))
+                !is_definition(r) && !loop_var(r) && in_method(r).is_none_or(|f| !own_name(m, f, n))
             });
             if !seen {
                 out.push(r.node(m, name, msg(m.src(name))));

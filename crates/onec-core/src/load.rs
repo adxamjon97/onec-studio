@@ -116,7 +116,7 @@ pub fn config_name(root: &Path) -> Option<String> {
     let text = std::fs::read_to_string(root.join("Configuration.xml"))
         .or_else(|_| std::fs::read_to_string(root.join("src/Configuration/Configuration.mdo")))
         .ok()?;
-    let at = text.find("<Properties>").map_or(0, |i| i);
+    let at = text.find("<Properties>").unwrap_or(0);
     let rest = &text[at..];
     let s = rest.find("<Name>")? + 6;
     let e = rest[s..].find("</Name>")?;
