@@ -699,6 +699,25 @@ fn chart_planner_back(tag: &str, fixture: &str, version: &str, build: &str, back
     let out = String::from_utf8_lossy(&o.stdout).into_owned() + &err(&o);
     assert!(matches!(code(&o), 0 | 3), "{out}");
     assert!(!out.contains("Settings"), "{out}");
+    // the chart record: 8.3 writes record 73; 8.5 the platform's record 75 of this very chart (its 8.5 colours and
+    // fonts, 14 more cells), byte for byte up to line breaks
+    let o = edtconv(&[&"unpack", &packed, &d.join("un")]);
+    assert_eq!(code(&o), 0, "{}", err(&o));
+    let chart_at = "3543ef08-3316-4f7e-9447-0cd0a1cbf1d5,{11},";
+    let rec = walk(&d.join("un"))
+        .iter()
+        .filter_map(|f| std::fs::read(f).ok())
+        .map(|b| String::from_utf8_lossy(&b).replace(['\r', '\n'], ""))
+        .find_map(|t| t.find(chart_at).map(|i| t[i + chart_at.len()..].to_string()))
+        .expect("chart record");
+    if version == "2.22" {
+        let line = read(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data/mxl-chart-default.txt"));
+        let platform = line.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).nth(2).unwrap();
+        let platform = &platform["{{11},".len()..platform.len() - 1];
+        assert!(rec.starts_with(platform), "{}", &rec[..200.min(rec.len())]);
+    } else {
+        assert!(rec.starts_with("{73,"), "{}", &rec[..40]);
+    }
     let o = edtconv(&[&back, &packed, &d.join("back")]);
     let out = String::from_utf8_lossy(&o.stdout).into_owned() + &err(&o);
     assert!(matches!(code(&o), 0 | 3), "{out}");
