@@ -37,7 +37,7 @@ jobs:
       - name: Clippy (errors)
         run: cargo clippy --workspace --all-targets --locked -- -D clippy::correctness
       - name: Tests
-        run: cargo test --release --workspace --locked
+        run: cargo test --release --workspace --locked --no-fail-fast
   nix:
     # flake.nix: the window and the command line build with Nix (nix build .#default .#cli)
     runs-on: ubuntu-24.04

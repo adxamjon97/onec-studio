@@ -1,6 +1,6 @@
 [package]
 name = "onestudio"
-version = "0.17.1"
+version = "0.17.2"
 edition = "2024"
 license = "MIT"
 description = "1studio: one window (egui + ui-kit) for 1C bases, releases, conversion, reading .1CD and code checks"

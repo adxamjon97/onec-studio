@@ -98,6 +98,8 @@ mod tests {
         p
     }
 
+    // Unix file names (no .exe) and Linux libraries: Windows has its own code path
+    #[cfg(unix)]
     #[test]
     fn only_what_the_system_lacks() {
         let tmp = tempfile::tempdir().unwrap();

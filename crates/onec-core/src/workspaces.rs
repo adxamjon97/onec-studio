@@ -123,10 +123,12 @@ mod tests {
         fs::create_dir_all(ws1.join("Конфигурация")).unwrap();
         fs::write(ws1.join("Конфигурация/.project"), "<projectDescription/>").unwrap();
         let ecl = tmp.path().join(".eclipse");
-        for (d, v) in [("org.eclipse.platform_4.30.0_1", format!("{}/\\n{}", ws1.display(), ws2.display())), ("org.eclipse.platform_4.38.0_2", ws1.display().to_string()), ("org.jkiss.dbeaver.product_1", ws3.display().to_string())] {
+        // as Eclipse writes the prefs file: `\` and `:` escaped (Windows paths have both)
+        let esc = |p: &Path| p.display().to_string().replace('\\', "\\\\").replace(':', "\\:");
+        for (d, v) in [("org.eclipse.platform_4.30.0_1", format!("{}/\\n{}", esc(&ws1), esc(&ws2))), ("org.eclipse.platform_4.38.0_2", esc(&ws1)), ("org.jkiss.dbeaver.product_1", esc(&ws3))] {
             let p = ecl.join(d).join("configuration/.settings");
             fs::create_dir_all(&p).unwrap();
-            fs::write(p.join("org.eclipse.ui.ide.prefs"), format!("MAX_RECENT_WORKSPACES=10\nRECENT_WORKSPACES={}\nRECENT_WORKSPACES_PROTOCOL=3\n", v.replace(':', "\\:"))).unwrap();
+            fs::write(p.join("org.eclipse.ui.ide.prefs"), format!("MAX_RECENT_WORKSPACES=10\nRECENT_WORKSPACES={}\nRECENT_WORKSPACES_PROTOCOL=3\n", v)).unwrap();
         }
         assert_eq!(recent_workspaces(&ecl), vec![ws1.display().to_string(), ws2.display().to_string()]);
         assert_eq!(unescape(r"C\:\\Users\\a\\ws\nD\:\\x"), "C:\\Users\\a\\ws\nD:\\x");

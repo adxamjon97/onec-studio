@@ -1,5 +1,16 @@
 # CHANGELOG — 1Studio
 
+## 0.17.2 — 25.12.2026
+
+Fixes of the 0.17.1 release run (no 0.17.1 release files were published):
+- Static command line for Linux ARM64: C code is built with `-mno-outline-atomics`; GCC's atomics helpers
+  (`__aarch64_ldadd4_sync`) are not in the static musl link.
+- macOS Intel is built on its own Intel runner (`macos-15-intel`); the second Apple silicon job that cross-compiled
+  it got no free machine twice.
+- Windows tests (CI): tests of Linux behaviour (library preload, NVIDIA EGL, platform folders without `.exe`, extra
+  Linux libraries) run on Unix only; the dark-look tests expect the Windows `v8dark.dll` and `V8DARK_DLL`; the EDT
+  recent-workspaces test writes paths escaped as Eclipse does. CI runs every test suite (`--no-fail-fast`).
+
 ## 0.17.1 — 25.12.2026
 
 Fixes of the first GitHub Actions run of 0.17.0 (no 0.17.0 release files were published):

@@ -1,6 +1,6 @@
 [package]
 name = "onestudio-cli"
-version = "0.17.1"
+version = "0.17.2"
 edition = "2024"
 license = "MIT"
 description = "1studio-cli: bases (launcher), releases (loader), convert and check (converter), read .1CD (reader), MCP"

@@ -463,7 +463,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         assert_eq!(extract_v8dark(&[], tmp.path()), None);
         let got = extract_v8dark(b"ELF-test", tmp.path());
-        if cfg!(target_os = "linux") {
+        // Linux: libv8dark.so, Windows: v8dark.dll; macOS has no dark look of 1C
+        if cfg!(any(target_os = "linux", windows)) {
             let p = got.unwrap();
             assert_eq!(std::fs::read(&p).unwrap(), b"ELF-test");
             assert_eq!(extract_v8dark(b"ELF-test", tmp.path()), Some(p.clone()));
@@ -489,7 +490,7 @@ mod tests {
         assert_eq!(
             env(Look::Dark, true, 100, false),
             [
-                ("LD_PRELOAD".to_string(), lib_s),
+                (if cfg!(windows) { "V8DARK_DLL" } else { "LD_PRELOAD" }.to_string(), lib_s),
                 ("V8DARK_RADIUS".to_string(), "100".to_string())
             ]
         );
@@ -504,6 +505,8 @@ mod tests {
         assert!("neon".parse::<Look>().is_err());
     }
 
+    // Unix file names (no .exe) and Linux libraries: Windows has its own code path
+    #[cfg(unix)]
     #[test]
     fn nvidia_egl_when_installed() {
         let tmp = tempfile::tempdir().unwrap();

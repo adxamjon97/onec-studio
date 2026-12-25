@@ -216,6 +216,8 @@ mod tests {
     }
 
     // from 1C_Loader (local.rs): any 1C program marks a platform folder
+    // Unix file names (no .exe) and Linux libraries: Windows has its own code path
+    #[cfg(unix)]
     #[test]
     fn server_only_installs_count_but_launch_prefers_a_client() {
         let tmp = tempfile::tempdir().unwrap();
@@ -233,6 +235,8 @@ mod tests {
     }
 
     /// The training platform (/opt/1cv8t): `1cv8t`, the thin client `1cv8ct`.
+    // Unix file names (no .exe) and Linux libraries: Windows has its own code path
+    #[cfg(unix)]
     #[test]
     fn training_platform() {
         let tmp = tempfile::tempdir().unwrap();

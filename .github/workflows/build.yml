@@ -89,6 +89,9 @@ jobs:
             set -e
             apk add --no-cache musl-dev gcc make perl git file >/dev/null
             git config --global --add safe.directory /src
+            # GCC on aarch64 calls libgcc helpers for atomics (__aarch64_ldadd4_sync), which the static musl link
+            # of Rust does not bring: C code (dbus) inlines its atomics instead
+            [ "$(uname -m)" = aarch64 ] && export CFLAGS="-mno-outline-atomics"
             cargo build --release --locked -p onestudio-cli
             file target/release/1studio-cli | grep -q "statically linked\|static-pie linked"
             target/release/1studio-cli --version
@@ -227,10 +230,12 @@ jobs:
         include:
           - arch: aarch64
             target: aarch64-apple-darwin
+            runner: macos-15
           - arch: x86_64
             target: x86_64-apple-darwin
-    # Apple silicon builds both: x86_64 by cross-compiling (the SDK has both)
-    runs-on: macos-15
+            runner: macos-15-intel
+    # Intel on its own Intel runner: a second Apple silicon job waited for a free machine and was dropped twice
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
       SIGN: ${{ secrets.MACOS_CERTIFICATE != '' }}
