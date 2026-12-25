@@ -5,6 +5,19 @@
 - cf → XML of a large configuration in one thread: peak memory 0.87–1.03 → 0.72 GB (ibcmd 0.73 GB), the same files
   (ST-38c). The file is mapped to find its streams instead of read whole, and a binary template (drivers of 30–100 MB)
   is decoded straight from its stream instead of through four copies of itself.
+- **One MCP server** (ST-6): `1studio-cli mcp` now has 32 tools instead of 15. New: the converter (`convert`,
+  `list_conversions`, check rules), reading `.1CD` (info, tables, schema, rows, modules, integrity, save `.cf`, export a
+  table to `.csv`/`.xlsx`) and releases from the local cache (products, versions, files, what is installed). New tools
+  only read, or write a new file at an absolute path the caller gives; they never overwrite, start 1C or go online. The
+  BSL LS wrapper (`onec-check`) is now a module of `onec-mcp`.
+- **Chart settings in 8.5 as the platform writes them**: record 75 instead of 73 (the 8.5 demo: one chart byte for byte,
+  two differ only in a hidden series colour). 8.3 keeps 73: no platform sample of 8.3 with a chart.
+- **EDT → cf/cfe as EDT exports it** (ST-33): form events sorted by id like the platform; no extra
+  `AllowGettingCurrentRowURL` in an extension with compatibility 8.3.16; `Width 0` of a chart field; an extension's own
+  subsystem picture is not transparent unless it has a transparent pixel. An extension built from EDT now matches the
+  platform's .cfe in all forms and the subsystem.
+  An EDT project made by an older version with `.xml-keep` may show `xml-keep-stale` for a borrowed form: run xml2edt
+  again with this version.
 
 ## 0.18.0 — 25.12.2026
 
