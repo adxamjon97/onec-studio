@@ -16,7 +16,7 @@ without the platform, .1CD and .dt reading, BSL checks without Java and an edito
 
 <p align="center"><sub>Formerly <b>1C Studio</b> (renamed in 0.17.0). For 1C:Enterprise developers.</sub></p>
 
-<p align="center">English · <a href="README.ru.md">Русский</a> · <a href="README.uz.md">Oʻzbekcha</a></p>
+<p align="center">English · <a href="README.ru.md">Русский</a> · <a href="README.uz.md">Özbekça</a></p>
 
 <p align="center"><img src="docs/img/editor/02-module.png" alt="The Editor section of 1Studio" width="900"></p>
 

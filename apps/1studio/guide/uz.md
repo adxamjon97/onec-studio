@@ -2,12 +2,12 @@
 1Studio bitta oynada 1C bazalarini işga tuşiriş, relizlarni yuklab oliş, manba kodini konvertatsiya qiliş, bazalarni 1C siz öqiş va kodni tekşirişni birlaştiradi. Fayllarni özgartiradigan har bir amal avval söraydi; bazalar faqat öqiş uçun oçiladi.
 ## Oyna
 - Çapdagi menyu: 1Studio belgisini bossangiz, u faqat belgilargaça yiğiladi va qayta oçiladi. Holati eslab qolinadi.
-- «Sozlamalar» menyuning pastida: barça bölimlarning sozlamalari, «Bazani öqiş» kod muharriri ham şu yerda.
+- «Sozlamalar» menyuning pastida: barça bölimlarning sozlamalari, «Baza öqiş» kod muharriri ham şu yerda.
 - Menyu pastidagi «Mavzu» tugmasi: katalog uslubi, qoronği yoki yoruğ köriniş, Minimal rejimi.
 ## Til
 - Rus, ingliz va özbek tili (yangi lotin yozuvi: ö, ğ, ş, ç). «Sozlamalar» → «Til» bölimida almaştiriladi, tanlov saqlanadi.
 ## Buyruq satri
-- `1studio <fayl>` .1CD, .cf, .cfe, .epf, .erf yoki manba kodi jildini «Bazani öqiş» bölimida oçadi.
+- `1studio <fayl>` .1CD, .cf, .cfe, .epf, .erf yoki manba kodi jildini «Baza öqiş» bölimida oçadi.
 - `--section bases|releases|convert|reader|check|guide|settings` bölimni oçadi.
 
 # bases | Bazalar
@@ -18,7 +18,7 @@ Axborot bazalari röyxati, 1C işga tuşirgiçidagi kabi: ayni ibases.v8i fayli,
 - «Konfigurator» — DESIGNER rejimi.
 - «1C:EDT» — topilgan eng yangi 1C:EDT ni şu bazaning işçi sohasi bilan oçadi. Birinçi marta işçi sohani röyxatdan tanlang yoki jildini körsating; u eslab qolinadi, xoç belgisi bilan unutiş mumkin.
 ## Boşqa
-- «Bazani öqişda oçiş» — fayl bazasining jadvallari va kodi, 1C siz.
+- «Baza öqişda oçiş» — fayl bazasining jadvallari va kodi, 1C siz.
 - «Yangi baza» mavjud bazani qöşadi yoki böş fayl bazasini yaratadi.
 - «Röyxatdan olib taşlaş» baza fayllariga tegmaydi.
 
@@ -42,7 +42,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 ## Işga tuşiriş
 - Manba fayl yoki jildni va natija jildini körsating, «Konvertatsiya qiliş» ni bosing. Iş fonda boradi, oyna qotib qolmaydi.
 
-# reader | Bazani öqiş
+# reader | Baza öqiş
 1C ni 1C siz, faqat öqiş uçun köriş: .1CD fayl bazalari, şuningdek .cf, .cfe, .epf, .erf, XML eksport (Configuration.xml) va 1C:EDT loyihasi.
 ## Nimani oçiş mumkin
 - «Faylni oçiş…» — .1CD, .cf, .cfe, .epf, .erf. Konteynerlar avval XML ga oçiladi (foydalanuvçi keşiga), asl fayl özgarmaydi.
@@ -61,7 +61,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 ## Loyihalar
 - Loyiha — işçi maydon papkasi: Konfigurator XML yuklamasi (konfiguratsiya, kengaytma, taşqi işlov yoki hisobot) yoki 1C:EDT loyihasi. `v8project.yaml` (source-set) papkalari ham loyiha bölib çiqadi.
 - Işçi maydon odatda `~/1c-workspace`; boşqa papka — daraxt ustidagi papka tugmasi.
-- «Fayldan loyiha yaratiş» (daraxt ustidagi tugma yoki «Bazani öqiş»dagi «Loyiha yaratiş») .cf, .cfe, .epf yoki .erf ni işçi maydonning yangi papkasiga oçadi.
+- «Fayldan loyiha yaratiş» (daraxt ustidagi tugma yoki «Baza öqiş»dagi «Loyiha yaratiş») .cf, .cfe, .epf yoki .erf ni işçi maydonning yangi papkasiga oçadi.
 ## Tahrirlaş
 - Modulni bossangiz, u varaqda oçiladi. Ctrl+S — manbalarga yoziş (BOM va qator oxirlari saqlanadi), Ctrl+W — varaqni yopiş, Ctrl+Z / Ctrl+Y — bekor qiliş va qaytariş.
 - Ctrl+F — qidiriş va almaştiriş (registrni hisobga olib yoki olmasdan), Ctrl+P — obyekt va modullar böyiça qidiriş.
@@ -72,12 +72,12 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Çaqiruv qavslari içida qator ustida parametrlar taklifi körinadi: hozir qaysi parametr va u nima.
 - Söz ustida F1: öz protsedurasi — unga ötiş (umumiy modulda ham), platforma metodi yoki turi — yordam oynasi (sintaksis, parametrlar, tavsif).
 - Yordam örnatilgan 1C platformasidan olinadi (eng yangi `shcntx_ru.hbk`); 1Studio bilan birga berilmaydi. Platforma bölmasa, takliflar faqat modul va loyihadan.
-## «Bazani öqiş»dagi kabi
+## «Baza öqiş»dagi kabi
 - Öşa ranglar («Öquvçi», «Konfigurator», «Yorqin», «Öz» sxemalari), qavslar va çekinişlar kamalagi, böşliqlar nuqta va tabulyatsiya strelka bilan — hammasi «Sozlamalar»da yoqiladi (matn ustidagi slayderli tugma u yerga olib boradi).
 - Qator raqamlari çapidagi strelkalar protsedura, funksiya, soha, şart va sikllarni yiğadi; qatordan keyingi «⋯ N» — neçta qator yaşirinligi, bossangiz oçiladi. Matn ustidagi tugmalar barça protseduralarni yiğadi va hammasini oçadi. Bloklar yiğilganda tahrir faqat körinib turganini özgartiradi: yaşirin blokni faqat uning qatorini butunlay belgilab öçiriş mumkin.
 - «Tekislaş» (sehrli tayoqça) çekiniş va böşliqlarni sozlamalardagi qoidalar böyiça qöyadi; Ctrl+Z avvalgi holiga qaytaradi.
 ## Forma
-- Forma moduli matni ustida «Modul» va «Forma» bor. «Forma» Form.xml elementlarini daraxt va forma eskizi qilib körsatadi, «Bazani öqiş»dagi kabi.
+- Forma moduli matni ustida «Modul» va «Forma» bor. «Forma» Form.xml elementlarini daraxt va forma eskizi qilib körsatadi, «Baza öqiş»dagi kabi.
 - Tanlangan elementning sarlavhasi va körinişini özgartiriş mumkin. Daraxt ustidagi tugmalar uni qöşnilari orasida yuqoriga va pastga suradi, undan keyin yozuv yoki guruh qöşadi va uni içidagi hamma narsa bilan öçiradi; Ctrl+Z / Ctrl+Y — bekor qiliş va qaytariş.
 - «＋ Maydon» — formada hali yöq forma va obyekt rekvizitlari: Bulevo bayroqçaga, qolgani kiritiş maydoniga aylanadi; maʼlumot yöli, kontekst menyusi va izoh özi qöyiladi. «＋ Tugma» — forma buyruği uçun tugma.
 - Daraxt ostidagi «Rekvizitlar» röyxati: rekvizitni eskizga (körsatkiç ostidagi elementdan keyin turadi, u ajratib körsatiladi) yoki daraxt qatoriga sudrang; bosilsa — tanlangan elementdan keyin. Obyektning jadval qismi va formaning qiymatlar jadvali barça ustunlari bilan jadvalga aylanadi; mavjud jadval uçun yetişmagan ustunlar taklif qilinadi va ular uning içiga tuşadi (`ТоварыЦена`).
@@ -115,5 +115,5 @@ Ilovaning barça sozlamalari bir joyda; özgarişlar darhol qöllanadi va saqlan
 - «Bezak» — mavzu, qoronği yoki yoruğ köriniş.
 - «1C ni işga tuşiriş» — foydalanuvçi, 1C oynasi rejimi, Linux da 1C ning qoronği mavzusi.
 - «Bazalar va platformalar» — bazalar röyxati fayli va platforma jildlari.
-- «Kod muharriri («Bazani öqiş»)» — şrift, satr uzunligi, avtomatik tekşiruv.
+- «Kod muharriri («Baza öqiş»)» — şrift, satr uzunligi, avtomatik tekşiruv.
 - «Relizlar», «Köçma rejim», «Dastur haqida».

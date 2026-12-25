@@ -1,5 +1,11 @@
 # CHANGELOG — 1Studio
 
+## Next
+
+- Uzbek documentation in the new Latin alphabet, as the window already is: Ş Ç Ö Ğ instead of Sh Ch Oʻ Gʻ
+  (`README.uz.md`, `docs/uz/`); the language links read «Özbekça». Button names in the Uzbek docs match the window
+  («Baza öqiş», «＋ yaratmoq», «Faylni qaytarmoq», «Modulga qöymoq»).
+
 ## 0.17.2 — 25.12.2026
 
 Fixes of the 0.17.1 release run (no 0.17.1 release files were published):

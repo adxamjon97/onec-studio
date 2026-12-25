@@ -16,7 +16,7 @@
 
 <p align="center"><sub>Раньше называлась <b>1C Studio</b> (переименована в 0.17.0). Для разработчиков на 1С:Предприятии.</sub></p>
 
-<p align="center"><a href="README.md">English</a> · Русский · <a href="README.uz.md">Oʻzbekcha</a></p>
+<p align="center"><a href="README.md">English</a> · Русский · <a href="README.uz.md">Özbekça</a></p>
 
 <p align="center"><img src="docs/img/editor/02-module.png" alt="Раздел «Редактор» 1Studio" width="900"></p>
 

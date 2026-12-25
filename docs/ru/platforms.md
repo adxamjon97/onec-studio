@@ -1,6 +1,6 @@
 # Какой файл для какой системы
 
-[English](../en/platforms.md) · Русский · [Oʻzbekcha](../uz/platforms.md)
+[English](../en/platforms.md) · Русский · [Özbekça](../uz/platforms.md)
 
 Каждый релиз (тег `v*`, `.github/workflows/release.yml`) содержит эти файлы; `<v>` — версия.
 Файлы для Linux собираются на Debian 11 (glibc 2.31) и работают с glibc 2.30 и новее.

@@ -1,6 +1,6 @@
 # 1Studio «Editor» — guide
 
-English · [Русский](../ru/editor.md) · [Oʻzbekcha](../uz/editor.md)
+English · [Русский](../ru/editor.md) · [Özbekça](../uz/editor.md)
 
 The «Editor» section works with 1C sources — an XML dump (Designer, ibcmd, `edtconv cf2xml`) or a 1C:EDT project —
 without Designer and without EDT: editing modules and forms, new objects, queries, git, and building `.cf`/`.cfe`/`.epf`

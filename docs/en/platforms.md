@@ -1,6 +1,6 @@
 # Which file for which system
 
-English · [Русский](../ru/platforms.md) · [Oʻzbekcha](../uz/platforms.md)
+English · [Русский](../ru/platforms.md) · [Özbekça](../uz/platforms.md)
 
 Every release (a `v*` tag, `.github/workflows/release.yml`) has these files; `<v>` is the version.
 Linux files are built on Debian 11 (glibc 2.31) and need glibc 2.30 or newer.

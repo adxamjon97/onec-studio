@@ -1,6 +1,6 @@
 # «Редактор» 1Studio — руководство
 
-[English](../en/editor.md) · Русский · [Oʻzbekcha](../uz/editor.md)
+[English](../en/editor.md) · Русский · [Özbekça](../uz/editor.md)
 
 Раздел «Редактор» работает с исходниками 1С — выгрузкой XML (Конфигуратор, ibcmd, `edtconv cf2xml`) или проектом
 1C:EDT — без Конфигуратора и без EDT: правка модулей и форм, новые объекты, запросы, git, сборка `.cf`/`.cfe`/`.epf`

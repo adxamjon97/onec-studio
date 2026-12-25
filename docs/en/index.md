@@ -1,6 +1,6 @@
 # 1Studio documentation
 
-English · [Русский](../ru/index.md) · [Oʻzbekcha](../uz/index.md)
+English · [Русский](../ru/index.md) · [Özbekça](../uz/index.md)
 
 - [User guide](guide.md) — every section of the window (the same text as the «Guide» section of the program).
 - [Editor](editor.md) — modules, forms, query builder, git, new objects, building `.cf`/`.cfe`/`.epf`.
