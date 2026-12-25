@@ -424,6 +424,8 @@ mod tests {
         assert_eq!(from.output(), epf);
     }
 
+    // the command lines are compared as text with `/` paths: the same on Windows, with `\\` joins
+    #[cfg(unix)]
     #[test]
     fn plan_to_edt() {
         let t = Path::new("/t");
@@ -456,6 +458,8 @@ mod tests {
         assert!(args(&plan(&cf, "8.5.1.1150", t).unwrap()[1]).ends_with("--file=/in/a.cf /t/xml"));
     }
 
+    // the command lines are compared as text with `/` paths: the same on Windows, with `\\` joins
+    #[cfg(unix)]
     #[test]
     fn plan_from_edt() {
         let tmp = tempfile::tempdir().unwrap();
@@ -509,6 +513,8 @@ mod tests {
         assert!(pick_ibcmd(&platforms, &[vec![8, 3, 20]]).is_none());
     }
 
+    // the command lines are compared as text with `/` paths: the same on Windows, with `\\` joins
+    #[cfg(unix)]
     #[test]
     fn edt_errors_read_well() {
         let out = "Warning: NLS unused message: x\nedtsh: Версия платформенного XML \"2.22\" не поддерживается\nWarning: NLS unused message: y\n";

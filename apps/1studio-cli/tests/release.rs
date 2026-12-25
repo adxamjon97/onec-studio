@@ -141,7 +141,7 @@ fn libraries_and_move() {
     let home = tmp.path().join("home");
     let (a, b) = (tmp.path().join("a"), tmp.path().join("b"));
     std::fs::create_dir_all(&home).unwrap();
-    std::fs::write(home.join("settings.json"), format!(r#"{{"standard_roots": false, "download_dir": "{}"}}"#, a.display())).unwrap();
+    std::fs::write(home.join("settings.json"), serde_json::json!({"standard_roots": false, "download_dir": a}).to_string()).unwrap();
     std::fs::create_dir_all(a.join("Trade/11.5.20.84")).unwrap();
     std::fs::write(a.join("Trade/11.5.20.84/setup.zip"), vec![1u8; 4096]).unwrap();
 
@@ -172,7 +172,7 @@ fn install_configuration_into_templates() {
     let home = tmp.path().join("home");
     let (dl, t) = (tmp.path().join("dl"), tmp.path().join("tmplts"));
     std::fs::create_dir_all(&home).unwrap();
-    std::fs::write(home.join("settings.json"), format!(r#"{{"standard_roots": false, "interval_ms": 0, "download_dir": "{}", "templates_dir": "{}"}}"#, dl.display(), t.display())).unwrap();
+    std::fs::write(home.join("settings.json"), serde_json::json!({"standard_roots": false, "interval_ms": 0, "download_dir": dl, "templates_dir": t}).to_string()).unwrap();
     let o = cli(&home, &srv, &["login", "-N", USER, "--password-stdin", "--no-remember"], &format!("{PASSWORD}\n"));
     assert!(o.status.success(), "{}", text(&o));
 

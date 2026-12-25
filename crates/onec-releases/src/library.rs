@@ -331,7 +331,7 @@ mod tests {
     fn copy_move_resumes_and_updates_downloads() {
         let (tmp, store, s) = setup();
         // A half-done earlier attempt: one file already there with the right size.
-        let dst = tmp.path().join("b/Platform83/8.3.25.1394");
+        let dst = tmp.path().join("b").join("Platform83").join("8.3.25.1394");
         fs::create_dir_all(dst.join("sub")).unwrap();
         fs::write(dst.join("sub/readme.txt"), "x").unwrap();
         let mut last = (0, 0);
