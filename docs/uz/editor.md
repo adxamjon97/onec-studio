@@ -23,11 +23,13 @@ boʻyicha maslahat, F1 — maʼlumotnoma maqolasi. Maʼlumotnoma oʻrnatilgan 1C
 1Studio uni oʻzi bilan olib kelmaydi.
 
 ![Avtomatik toʻldirish](../img/editor/12-complete.png)
+![Chaqiruv parametrlari](../img/editor/13-params.png)
 
 Maslahatlar obyekt rekvizitlarini biladi: tur zanjir boʻyicha kuzatiladi (`Документы.X.СоздатьДокумент()`, `.Ссылка`,
 havola-rekvizit, `.ТЧ.Добавить()`), oʻzgaruvchilar va `Для Каждого … Из` orqali ham; forma modulida — `Объект.`,
 obyekt modulida — `ЭтотОбъект.`.
 
+![Hujjat rekvizitlari maslahatda](../img/editor/28-attrs-document.png)
 
 ## 3. Formalar
 
@@ -41,6 +43,8 @@ Rekvizitlarni daraxt ostidagi roʻyxatdan eskizga yoki daraxtga sudrab tashlash 
 bilan jadval boʻlib tushadi. EDT loyihalarining formalari (`Form.form`) ham xuddi shunday tahrirlanadi va qaytib
 yoziladi; tahrir boʻlmasa, fayl oʻzgarmaydi.
 
+![Rekvizitni sudrab tashlash](../img/editor/30-form-drag.png)
+![EDT loyihasi formasi](../img/editor/32-edt-form.png)
 
 ## 4. Oʻzgarishlar — git
 
@@ -67,6 +71,8 @@ sanoq, hisobot, ishlov berish, maʼlumot va jamgʻarish registrlari); nom tekshi
 Kengaytmada — «Konfiguratsiyadan oʻzlashtirish»: nom va tur boʻyicha qidiruv, oʻzlashtirilganlari kulrang. Buyruqlar
 qatoridan ham xuddi shunday: `edtconv object list|new|adopt <loyiha> [Tur] [Nom]`.
 
+![Yangi obyekt](../img/editor/33-new-object.png)
+![Oʻzlashtirish](../img/editor/35-adopt.png)
 
 ## 7. Yigʻish va bazaga yuklash
 
