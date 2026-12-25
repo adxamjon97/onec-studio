@@ -56,4 +56,6 @@ pub struct Diagnostic {
     pub severity: Severity,
     pub range: (Pos, Pos),
     pub message: String,
+    /// Other places that make the finding (LSP relatedInformation, BSL LS «+1»).
+    pub related: Vec<(Pos, Pos)>,
 }

@@ -4,7 +4,10 @@ use crate::module::{is_name, kids};
 use crate::{Diagnostic, Module};
 
 pub static RULE: Rule = Rule { key: "IfConditionComplexity", kind: "CODE_SMELL", severity: "MINOR", default_on: true, check };
-const MAX: usize = 3;
+/// BSL LS parameter `maxIfConditionComplexity`, default 3.
+fn max() -> usize {
+    crate::settings::int("IfConditionComplexity", "maxIfConditionComplexity", 3)
+}
 
 pub fn bool_ops(m: &Module, n: tree_sitter::Node) -> usize {
     let mut c = 0;
@@ -27,7 +30,7 @@ pub fn conditions<'a>(m: &'a Module) -> Vec<tree_sitter::Node<'a>> {
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     conditions(m)
         .into_iter()
-        .filter(|e| bool_ops(m, *e) + 1 > MAX)
+        .filter(|e| bool_ops(m, *e) + 1 > max())
         .map(|e| r.node(m, e, "Выделите условие оператора Если в отдельный метод или переменную"))
         .collect()
 }

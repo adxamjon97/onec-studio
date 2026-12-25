@@ -3,7 +3,7 @@
 use super::conv::*;
 use super::ctx::Ctx;
 use super::prop::*;
-use super::rec::{at, belong, is_digits, is_uuid, so, st, sv, tok, Rec, NIL};
+use super::rec::{at, belong, is_digits, is_uuid, so, st, sv, tok, Rec};
 use super::rules::rules_of;
 use crate::to_bin::brace::B;
 use crate::to_bin::cf::data::r;
@@ -466,7 +466,8 @@ pub fn element_lines(ctx: &Ctx, kind: &str, rec: &mut Rec, owner: Option<&str>, 
                 }
             }
         }
-        if p == "DynamicDataRestructuringUseMode" && ctx.profile == "854" && (ctx.ext || super::rec::sat(rec, rpath) == "1") {
+        // the property came with 8.5.4: the export of 8.5.1 has no such element
+        if p == "DynamicDataRestructuringUseMode" && (ctx.profile == "85" || ctx.profile == "854" && (ctx.ext || super::rec::sat(rec, rpath) == "1")) {
             continue;
         }
         let v = possible_value(p, v);

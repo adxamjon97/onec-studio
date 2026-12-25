@@ -4,13 +4,15 @@ use super::Rule;
 use crate::{Diagnostic, Module};
 
 pub static RULE: Rule = Rule { key: "MagicNumber", kind: "CODE_SMELL", severity: "MINOR", default_on: true, check };
+/// BSL LS parameter `authorizedNumbers`, default "-1,0,1".
 const AUTHORIZED: &[&str] = &["-1", "0", "1"];
 
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     let mut out = Vec::new();
+    let ok = crate::settings::list("MagicNumber", "authorizedNumbers", AUTHORIZED);
     for n in m.of_kind(&["number"]) {
         let text = m.src(n);
-        if AUTHORIZED.contains(&text) || in_default_value(n) {
+        if ok.iter().any(|a| a == text) || in_default_value(n) {
             continue;
         }
         let Some(c) = n.parent().filter(|c| c.kind() == "const_expression") else { continue };

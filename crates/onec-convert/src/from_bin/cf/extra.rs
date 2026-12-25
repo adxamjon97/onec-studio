@@ -30,7 +30,7 @@ fn decode_schedule(v: &B, depth: usize) -> Option<Sched> {
     }
     let int = |x: Option<&B>| -> Option<i64> { tok(x).filter(|s| crate::re!(r"^-?\d+$").is_match(s))?.parse().ok() };
     let mut i = 8;
-    let mut take_list = |i: &mut usize| -> Option<Vec<B>> {
+    let take_list = |i: &mut usize| -> Option<Vec<B>> {
         let count = int(l.get(*i))?;
         *i += 1;
         if count < 0 || count as usize > l.len() - *i {
@@ -88,6 +88,24 @@ pub fn schedule_xml(ctx: &Ctx, t: &B, notes: &mut Vec<String>, where_: &str) -> 
     Some(document_of(&lines))
 }
 
+/// A standard field of an additional index by its code (Code, Date, Period…), as the stream writes it.
+pub fn index_standard(kind: &str, code: &str) -> Option<&'static str> {
+    Some(match (kind, code) {
+        ("Catalog", "-2") => "Code",
+        ("Catalog", "-3") => "Description",
+        ("Catalog" | "Document", "-5") => "Ref",
+        ("Document", "-2") => "Number",
+        ("Document", "-3") => "Date",
+        ("DocumentJournal", "-2") => "Number",
+        ("DocumentJournal", "-100") => "Date",
+        ("DocumentJournal", "-101") => "Ref",
+        ("AccumulationRegister" | "InformationRegister", "-2") => "Period",
+        ("AccumulationRegister" | "InformationRegister", "-3") => "Recorder",
+        ("AccumulationRegister" | "InformationRegister", "-4") => "LineNumber",
+        _ => return None,
+    })
+}
+
 /// AdditionalIndexes.xml and the number of fields it could not name.
 pub fn additional_indexes(ctx: &Ctx, kind: &str, text: &str, _base: &str) -> Result<(String, usize)> {
     let t = parse(text)?;
@@ -95,23 +113,8 @@ pub fn additional_indexes(ctx: &Ctx, kind: &str, text: &str, _base: &str) -> Res
     let n: usize = lst.first().map(js_str).unwrap_or_default().parse().unwrap_or(0);
     let mut bad = 0;
     let mut out = vec![format!("<AdditionalIndexes xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:v8=\"http://v8.1c.ru/8.1/data/core\" xmlns:xr=\"http://v8.1c.ru/8.3/xcf/readable\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{}\">", ext_version(ctx))];
-    let standard = |code: &str| -> Option<&'static str> {
-        Some(match (kind, code) {
-            ("Catalog", "-2") => "Code",
-            ("Catalog", "-3") => "Description",
-            ("Catalog" | "Document", "-5") => "Ref",
-            ("Document", "-2") => "Number",
-            ("Document", "-3") => "Date",
-            ("DocumentJournal", "-2") => "Number",
-            ("DocumentJournal", "-100") => "Date",
-            ("DocumentJournal", "-101") => "Ref",
-            ("AccumulationRegister" | "InformationRegister", "-2") => "Period",
-            ("AccumulationRegister" | "InformationRegister", "-3") => "Recorder",
-            ("AccumulationRegister" | "InformationRegister", "-4") => "LineNumber",
-            _ => return None,
-        })
-    };
-    let mut field = |f: &B, bad: &mut usize| -> String {
+    let standard = |code: &str| index_standard(kind, code);
+    let field = |f: &B, bad: &mut usize| -> String {
         let rr = super::rec::at_path(f, ".2.1").map(|x| x.items()).unwrap_or(&[]);
         let r0 = rr.first().map(js_str).unwrap_or_default();
         let name: Option<String> = if rr.len() > 1 {
@@ -155,6 +158,83 @@ pub fn additional_indexes(ctx: &Ctx, kind: &str, text: &str, _base: &str) -> Res
     }
     out.push("</AdditionalIndexes>".into());
     Ok((document_of(&out), bad))
+}
+
+/// The aggregates of an accumulation register: `<id>.3`, a value table. Its columns: the aggregate's id, use, periodicity,
+/// then one boolean column per dimension (the column's key names the dimension); a row per aggregate.
+/// Aggregates.xml and the number of dimensions it could not name.
+pub fn aggregates(ctx: &Ctx, text: &str) -> Result<(String, usize)> {
+    let t = parse(text)?;
+    let table = super::rec::at_path(&t, ".1").ok_or_else(|| anyhow!("нет таблицы"))?;
+    let cols = super::rec::at_path(table, ".1").map(|c| c.items()).unwrap_or(&[]);
+    let mut bad = 0;
+    // column index → the dimension's name, for the boolean columns
+    let mut dims: Vec<(String, String)> = Vec::new();
+    for c in cols.iter().skip(1) {
+        let c = c.items();
+        let ix = c.first().map(js_str).unwrap_or_default();
+        let key = st(c.get(1)).unwrap_or("");
+        if key.is_empty() {
+            continue;
+        }
+        let id = parse(key).ok().and_then(|k| super::rec::at_path(&k, ".2.1").map(js_str)).unwrap_or_default();
+        match ctx.names.get(&id) {
+            Some(n) => dims.push((ix, n.clone())),
+            None => {
+                bad += 1;
+                dims.push((ix, format!("?{id}")));
+            }
+        }
+    }
+    let rows = super::rec::at_path(table, ".2").map(|r| r.items()).unwrap_or(&[]);
+    // the rows: {1, n, row…}; a row {2, its number, 5, {"#", type, {1, id}}, {"N", use}, {"N", periodicity}, {"B", 0|1}…, 0}
+    let rows = rows.iter().filter_map(|x| x.list()).find(|l| l.first().map(js_str).as_deref() == Some("1")).map(|l| &l[2..]).unwrap_or(&[]);
+    let mut out = vec![format!("<AccumulationRegisterAggregates xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:v8=\"http://v8.1c.ru/8.1/data/core\" xmlns:xr=\"http://v8.1c.ru/8.3/xcf/readable\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{}\">", ext_version(ctx))];
+    for row in rows {
+        let r = row.items();
+        let cell = |k: usize| r.get(3 + k).and_then(|c| c.list()).and_then(|c| c.get(1)).map(js_str).unwrap_or_default();
+        let id = r.get(3).and_then(|c| super::rec::at_path(c, ".2.1")).map(js_str).unwrap_or_default();
+        out.push(format!("\t<Aggregate id=\"{id}\">"));
+        out.push(format!("\t\t<Use>{}</Use>", aggregate_use(&cell(1)).unwrap_or("Auto")));
+        out.push(format!("\t\t<Periodicity>{}</Periodicity>", aggregate_periodicity(&cell(2)).unwrap_or("Auto")));
+        if dims.is_empty() {
+            out.push("\t\t<Dimensions/>".into());
+        } else {
+            out.push("\t\t<Dimensions>".into());
+            for (ix, name) in &dims {
+                let k: usize = ix.parse().unwrap_or(0);
+                let on = cell(k) == "1";
+                out.push(format!("\t\t\t<Dimension ref=\"{}\">{on}</Dimension>", super::conv::esc(name)));
+            }
+            out.push("\t\t</Dimensions>".into());
+        }
+        out.push("\t</Aggregate>".into());
+    }
+    out.push("</AccumulationRegisterAggregates>".into());
+    Ok((document_of(&out), bad))
+}
+
+/// The use of an aggregate by its number in the stream (learned from ibcmd 8.5.4 saves).
+pub fn aggregate_use(n: &str) -> Option<&'static str> {
+    Some(match n {
+        "0" => "Auto",
+        "1" => "Always",
+        _ => return None,
+    })
+}
+
+/// The periodicity of an aggregate by its number in the stream (learned from ibcmd 8.5.4 saves).
+pub fn aggregate_periodicity(n: &str) -> Option<&'static str> {
+    Some(match n {
+        "0" => "Nonperiodical",
+        "1" => "Auto",
+        "2" => "Day",
+        "3" => "Month",
+        "4" => "Quarter",
+        "5" => "HalfYear",
+        "6" => "Year",
+        _ => return None,
+    })
 }
 
 /// A common picture: <id>.0 {1, {load transparent, 0, x, y}, picture}.
@@ -241,7 +321,8 @@ pub fn template_content(ctx: &Ctx, name: &str, tt: &str, bytes: &[u8], notes: &m
             let exists = |k: &str, n: &str| tops.contains(&format!("{k}.{n}").to_lowercase());
             let opts = crate::from_bin::dcs::DcsOpts {
                 v85: ctx.fmt == "85",
-                format: ctx.fmt.clone(),
+                // "854" apart from "85": 8.5.4 writes some values in its own way (pictures)
+                format: if ctx.profile == "854" { "854".into() } else { ctx.fmt.clone() },
                 names: Some(&ctx.names),
                 types: Some(own_types.as_ref().unwrap_or(&ctx.types)),
                 ref_exists: if ctx.ext { None } else { Some(&exists) },
@@ -388,7 +469,7 @@ pub fn ci_xml(ctx: &Ctx, t: &B, notes: &mut Vec<String>, where_: &str) -> Option
         "<CommandInterface xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:xr=\"http://v8.1c.ru/8.3/xcf/readable\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{}\">",
         ext_version(ctx)
     )];
-    let mut name = |rf: &B, bad: &mut i32| -> String {
+    let name = |rf: &B, bad: &mut i32| -> String {
         let l = rf.list();
         if let Some(l) = l {
             if l.len() == 1 && tok(l.first()).is_some_and(|x| crate::re!(r"^-?\d+$").is_match(x)) {

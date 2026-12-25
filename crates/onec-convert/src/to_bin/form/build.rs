@@ -1,5 +1,6 @@
 //! Сборка управляемой формы (перенос v8-form-build.js: buildAttribute, buildCommand, formAppearance, formExt,
 //! commandInterfaceSection, mobileCommandBarCell, colors85, buildForm, brace).
+use std::collections::HashSet;
 use super::cells::*;
 use super::ctx::{Ctx, ListFields, Opts};
 use super::data::{cell, item_uuid, SK};
@@ -752,20 +753,135 @@ fn replace_all_eq(x: &mut B, from: &B, to: &B) {
 }
 
 pub fn build_form(xml: &str, opts: Opts) -> Built {
-    let fail = |notes: Vec<String>| Built { tree: None, text: None, notes, copy_paths: vec![], has_main_attribute: false };
     static BASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<(?:[\w.-]+:)?BaseForm[\s/>]").unwrap());
-    if BASE.is_match(xml) {
-        // TODO(port v8-form-build.js): the borrowed form of an extension (BaseForm)
-        return fail(vec!["заимствованная форма (BaseForm) пока не собирается".into()]);
+    if !BASE.is_match(xml) {
+        return build_one(xml, opts).0;
     }
+    // a borrowed form of an extension: its own form, then the flag 1 and the base configuration's form (BaseForm)
+    // as a form stream of its own, built from the same names
+    let Some((own, base)) = split_base_form(xml) else {
+        return Built { tree: None, text: None, notes: vec!["заимствованная форма: исходная форма (BaseForm) не разобрана".into()], copy_paths: vec![], has_main_attribute: false };
+    };
+    // the base form has no module of its own: the extension's module is the form's
+    let mut opts = opts;
+    let module = std::mem::take(&mut opts.module);
+    let (mut bb, mut opts) = build_one(&base, opts);
+    opts.module = module;
+    let v854 = opts.v854;
+    let (mut b, _) = build_one(&own, opts);
+    if v854 {
+        // 8.5.4 marks what the form inherits (3 in the third cell): the base form and its items, and the same
+        // items in the extension's form; its own items stay 0
+        if let (Some(base_t), Some(own_t)) = (bb.tree.as_mut(), b.tree.as_mut()) {
+            if let Some(u) = items_uuid(base_t) {
+                let mut ids = HashSet::new();
+                mark_inherited(base_t, &u, None, &mut ids);
+                mark_inherited(own_t, &u, Some(&ids), &mut HashSet::new());
+            }
+        }
+    }
+    b.notes.extend(bb.notes.into_iter().map(|n| format!("BaseForm: {n}")));
+    let (Some(B::L(mut items)), Some(base_tree)) = (b.tree.take(), bb.tree) else {
+        return Built { tree: None, text: None, notes: b.notes, copy_paths: vec![], has_main_attribute: false };
+    };
+    if items.len() == 10 && items[8] == tk("0") {
+        items[8] = tk("1");
+        items.insert(9, base_tree);
+    } else {
+        b.notes.push(format!("заимствованная форма: поток формы из {} частей, исходная форма (BaseForm) не добавлена", items.len()));
+    }
+    for p in bb.copy_paths {
+        if !b.copy_paths.contains(&p) {
+            b.copy_paths.push(p);
+        }
+    }
+    let tree = B::L(items);
+    b.text = Some(format!("\u{feff}{}", brace(&tree)));
+    b.tree = Some(tree);
+    b
+}
+
+/// The id the items of a form are numbered under: the one of its command bar ({-1, uuid}).
+fn items_uuid(tree: &B) -> Option<String> {
+    match tree {
+        B::L(x) => {
+            if let [k, B::T(u)] = x.as_slice() {
+                if k == &tk("-1") && u.len() == 36 {
+                    return Some(u.clone());
+                }
+            }
+            x.iter().find_map(items_uuid)
+        }
+        _ => None,
+    }
+}
+
+/// Sets the inherited mark: the form record's cell 1 and the cell 2 of every item numbered {n, uuid} (all of
+/// them in the base form, those the base form has in the extension's form); `seen` collects the numbers.
+fn mark_inherited(tree: &mut B, u: &str, only: Option<&HashSet<String>>, seen: &mut HashSet<String>) {
+    fn walk(x: &mut B, u: &str, only: Option<&HashSet<String>>, seen: &mut HashSet<String>) {
+        let B::L(v) = x else { return };
+        let id = match v.get(1) {
+            Some(B::L(k)) if k.len() == 2 && k[1] == tk(u) => k[0].token().map(str::to_string),
+            _ => None,
+        };
+        if let Some(id) = id {
+            if v.len() > 6 && v[2] == tk("0") && only.map_or(true, |o| o.contains(&id)) {
+                v[2] = tk("3");
+            }
+            seen.insert(id);
+        }
+        for y in v.iter_mut() {
+            walk(y, u, only, seen);
+        }
+    }
+    if let Some(form) = tree.list_mut().and_then(|t| t.get_mut(1)).and_then(|f| f.list_mut()) {
+        if form.len() > 1 && form[1] == tk("0") {
+            form[1] = tk("3");
+        }
+    }
+    walk(tree, u, only, seen);
+}
+
+/// A borrowed form's XML as two forms: its own (without <BaseForm>) and the base one (the <BaseForm> body
+/// one tab shallower, under the form's root element with the base form's version).
+fn split_base_form(xml: &str) -> Option<(String, String)> {
+    let start = xml.find("<BaseForm")?;
+    let line_start = xml[..start].rfind('\n').map_or(0, |i| i + 1);
+    let open_end = start + xml[start..].find('>')? + 1;
+    let close = xml.rfind("</BaseForm>")?;
+    let close_end = close + "</BaseForm>".len();
+    let after = if xml[close_end..].starts_with("\r\n") { close_end + 2 } else if xml[close_end..].starts_with('\n') { close_end + 1 } else { close_end };
+    let own = format!("{}{}", &xml[..line_start], &xml[after..]);
+    let version = crate::re!(r#"version="([^"]+)""#).captures(&xml[start..open_end]).map(|c| c[1].to_string());
+    let root = xml.find("<Form ")?;
+    let root_end = root + xml[root..].find('>')? + 1;
+    let mut root_tag = xml[root..root_end].to_string();
+    if let Some(v) = version {
+        root_tag = crate::re!(r#" version="[^"]*""#).replace(&root_tag, format!(" version=\"{v}\"").as_str()).into_owned();
+    }
+    let body_start = if xml[open_end..].starts_with("\r\n") { open_end + 2 } else if xml[open_end..].starts_with('\n') { open_end + 1 } else { open_end };
+    let close_line = xml[..close].rfind('\n').map_or(0, |i| i + 1);
+    let nl = if xml.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut base = format!("{}{root_tag}{nl}", &xml[..root]);
+    for line in xml[body_start..close_line].split_inclusive('\n') {
+        base.push_str(line.strip_prefix('\t').unwrap_or(line));
+    }
+    base.push_str("</Form>");
+    base.push_str(nl);
+    Some((own, base))
+}
+
+fn build_one<'a>(xml: &str, opts: Opts<'a>) -> (Built, Opts<'a>) {
+    let fail = |notes: Vec<String>| Built { tree: None, text: None, notes, copy_paths: vec![], has_main_attribute: false };
     let doc = match parse::parse_with_xmlns(xml.trim_start_matches('\u{feff}')) {
         Ok(d) => d,
-        Err(e) => return fail(vec![format!("не форма: {e}")]),
+        Err(e) => return (fail(vec![format!("не форма: {e}")]), opts),
     };
     let form = if doc.local == "Form" { &doc } else {
         match doc.kid("Form") {
             Some(f) => f,
-            None => return fail(vec!["не форма".into()]),
+            None => return (fail(vec!["не форма".into()]), opts),
         }
     };
     let mut ctx = Ctx::new(opts);
@@ -817,6 +933,12 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
                             lf.std_names.push((r, e));
                         }
                     }
+                }
+                // a list of the main table (no manual query): its standard fields named in Russian (EDT keeps the
+                // name as written, `Список.Период`) are the English ones the platform keeps (`Список.Period`)
+                if text(Some(settings), "ManualQuery") != "true" {
+                    let kind = text(Some(settings), "MainTable").split('.').next().unwrap_or("").to_string();
+                    lf.std_names.extend(crate::from_edt::form_paths::std_names(&kind));
                 }
                 ctx.dynamic_lists.insert(an.clone(), lf);
                 ctx.list_main_kinds.insert(an.clone(), text(Some(settings), "MainTable").split('.').next().unwrap_or("").to_string());
@@ -889,7 +1011,7 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
     let sk = skeleton(&format!("Form {ver}"), &fmt, &mut notes_tmp);
     let tsk = skeleton("Tree 10", &fmt, &mut notes_tmp);
     ctx.notes = notes_tmp;
-    let (Some(mut sk), Some(tsk)) = (sk, tsk) else { return fail(ctx.notes) };
+    let (Some(mut sk), Some(tsk)) = (sk, tsk) else { return (fail(ctx.notes), ctx.opts) };
     let mut c = sk.c.clone();
     let mut children: Vec<Child> = Vec::new();
     let mut comps: Vec<(String, B)> = Vec::new();
@@ -1022,7 +1144,7 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
     }
     let Some(form_rec) = form_rec else {
         ctx.note("Form: дети некуда поставить");
-        return fail(ctx.notes);
+        return (fail(ctx.notes), ctx.opts);
     };
     let mut tree = tsk.c.clone();
     put(&mut tree, 1, form_rec);
@@ -1111,7 +1233,7 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
         items_825(&mut tree);
     }
     let text = format!("\u{feff}{}", brace(&tree));
-    Built { tree: Some(tree), text: Some(text), notes: ctx.notes, copy_paths: ctx.copy_paths, has_main_attribute: has_main }
+    (Built { tree: Some(tree), text: Some(text), notes: ctx.notes, copy_paths: ctx.copy_paths, has_main_attribute: has_main }, ctx.opts)
 }
 
 /// Текст формы: перевод строки перед каждой вложенной скобкой и перед закрывающей после закрывающей,

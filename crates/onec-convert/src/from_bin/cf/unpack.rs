@@ -31,36 +31,142 @@ pub struct Export {
     pub format: String,
     pub files: BTreeMap<String, Vec<u8>>,
     pub notes: Vec<String>,
+    /// files the sink took as their objects were written (they are not in `files`)
+    pub streamed: usize,
+}
+
+/// Where the files of an object go as soon as it is written (relative path → bytes): the dump of a large
+/// configuration then never sits in memory whole (ST-38). An error stops nothing; the first one is returned.
+fn hwm_mb() -> usize {
+    let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    s.lines().find(|l| l.starts_with("VmHWM:")).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<usize>().ok()).unwrap_or(0) / 1024
+}
+
+pub type Sink<'a> = &'a (dyn Fn(Vec<(String, Vec<u8>)>) -> std::result::Result<(), String> + Sync);
+
+fn file_bytes(files: BTreeMap<String, File>) -> Vec<(String, Vec<u8>)> {
+    files
+        .into_iter()
+        .map(|(k, v)| {
+            (
+                k,
+                match v {
+                    File::Text(t) => text_breaks(&t).into_bytes(),
+                    File::Bin(b) => b,
+                },
+            )
+        })
+        .collect()
 }
 
 /// The streams of the file, inflated when they were deflated, and their trees once read.
+/// Where the streams are: in memory, as stored (deflated), or in the file, read when asked for (ST-38: a large
+/// configuration's 0.6 GB of streams not kept in memory).
+pub enum Store {
+    Mem(HashMap<String, Vec<u8>>),
+    File { f: std::fs::File, at: HashMap<String, Vec<(usize, usize)>> },
+}
+impl Store {
+    fn has(&self, n: &str) -> bool {
+        match self {
+            Store::Mem(m) => m.contains_key(n),
+            Store::File { at, .. } => at.contains_key(n),
+        }
+    }
+    /// The size a stream has as stored.
+    pub fn size(&self, n: &str) -> usize {
+        match self {
+            Store::Mem(m) => m.get(n).map_or(0, |d| d.len()),
+            Store::File { at, .. } => at.get(n).map_or(0, |p| p.iter().map(|x| x.1).sum()),
+        }
+    }
+    pub fn names(&self) -> Vec<String> {
+        match self {
+            Store::Mem(m) => m.keys().cloned().collect(),
+            Store::File { at, .. } => at.keys().cloned().collect(),
+        }
+    }
+    fn stored(&self, n: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
+        match self {
+            Store::Mem(m) => m.get(n).map(|d| std::borrow::Cow::Borrowed(&d[..])),
+            Store::File { f, at } => {
+                let p = at.get(n)?;
+                let mut out = vec![0u8; p.iter().map(|x| x.1).sum()];
+                let mut o = 0;
+                for &(off, len) in p {
+                    read_at(f, &mut out[o..o + len], off as u64).ok()?;
+                    o += len;
+                }
+                Some(std::borrow::Cow::Owned(out))
+            }
+        }
+    }
+}
+#[cfg(unix)]
+fn read_at(f: &std::fs::File, buf: &mut [u8], off: u64) -> std::io::Result<()> {
+    std::os::unix::fs::FileExt::read_exact_at(f, buf, off)
+}
+#[cfg(windows)]
+fn read_at(f: &std::fs::File, mut buf: &mut [u8], mut off: u64) -> std::io::Result<()> {
+    while !buf.is_empty() {
+        let n = std::os::windows::fs::FileExt::seek_read(f, buf, off)?;
+        if n == 0 {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        buf = &mut buf[n..];
+        off += n as u64;
+    }
+    Ok(())
+}
+
+/// The streams of the file, inflated when they are read, and their trees once read.
 pub struct Src {
-    pub raw: HashMap<String, Vec<u8>>,
+    /// shared with the threads that write the objects (each keeps its own trees)
+    pub raw: std::sync::Arc<Store>,
     trees: RefCell<HashMap<String, Option<Rc<B>>>>,
 }
 impl Src {
     pub fn new(bytes: &[u8]) -> Result<Self> {
         let c = Container::parse_any(bytes)?;
-        let mut raw = HashMap::new();
-        for e in &c.entries {
-            let d = if e.data.is_empty() { Vec::new() } else { inflate(&e.data).unwrap_or_else(|| e.data.clone()) };
-            raw.insert(e.name.clone(), d);
-        }
-        Ok(Self { raw, trees: RefCell::new(HashMap::new()) })
+        // in the container's order (a repeated name: the last one)
+        let raw: HashMap<String, Vec<u8>> = c.entries.into_iter().map(|e| (e.name, e.data)).collect();
+        Ok(Self { raw: std::sync::Arc::new(Store::Mem(raw)), trees: RefCell::new(HashMap::new()) })
+    }
+    /// The streams of a file, read from it when asked for: only where they lie stays in memory.
+    pub fn open(path: &std::path::Path) -> Result<Self> {
+        let at: HashMap<String, Vec<(usize, usize)>> = Container::places_any(&std::fs::read(path)?)?.into_iter().collect();
+        let f = std::fs::File::open(path)?;
+        Ok(Self { raw: std::sync::Arc::new(Store::File { f, at }), trees: RefCell::new(HashMap::new()) })
+    }
+    /// The same streams for another thread, with trees of its own.
+    pub fn shared(raw: std::sync::Arc<Store>) -> Self {
+        Self { raw, trees: RefCell::new(HashMap::new()) }
     }
     pub fn has(&self, n: &str) -> bool {
-        self.raw.contains_key(n)
+        self.raw.has(n)
     }
-    pub fn load(&self, n: &str) -> Option<&[u8]> {
-        self.raw.get(n).map(|v| v.as_slice())
+    /// A stream, inflated (one that is not deflated as it is).
+    pub fn load(&self, n: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
+        let d = self.raw.stored(n)?;
+        if d.is_empty() {
+            return Some(d);
+        }
+        Some(match inflate(&d) {
+            Some(x) => std::borrow::Cow::Owned(x),
+            None => d,
+        })
     }
     pub fn tree(&self, n: &str) -> Option<Rc<B>> {
         if let Some(t) = self.trees.borrow().get(n) {
             return t.clone();
         }
-        let t = self.raw.get(n).filter(|b| !b.is_empty()).and_then(|b| parse(&utf8(b)).ok()).map(Rc::new);
+        let t = self.load(n).filter(|b| !b.is_empty()).and_then(|b| parse(&utf8(&b)).ok()).map(Rc::new);
         self.trees.borrow_mut().insert(n.to_string(), t.clone());
         t
+    }
+    /// Forgets the parsed trees (after an object: the next one reads other streams).
+    pub fn forget_trees(&self) {
+        self.trees.borrow_mut().clear();
     }
 }
 
@@ -178,10 +284,114 @@ pub struct Run<'s> {
     pub files: BTreeMap<String, File>,
     pub notes: Vec<String>,
     /// what the forms ask of the configuration, built once after pass 1
-    pub form_shared: Option<std::rc::Rc<super::form::Shared>>,
+    pub form_shared: Option<std::sync::Arc<super::form::Shared>>,
+}
+
+/// What one object wrote: its files and notes.
+#[derive(Default)]
+struct ObjectOut {
+    files: BTreeMap<String, File>,
+    notes: Vec<String>,
+    ctx_notes: Vec<String>,
+}
+
+/// The objects written on `threads` threads. Each object only reads what pass 1 gathered, so a thread works on
+/// its own copy of the context (and its own trees of the streams); the files and notes go back in the objects'
+/// order, as one thread would have left them.
+fn objects_parallel(run: &mut Run, objects: &[Obj], threads: usize, sink: Option<Sink>, sunk: &std::sync::Mutex<(usize, Option<String>)>) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let outs: Vec<std::sync::Mutex<ObjectOut>> = objects.iter().map(|_| Default::default()).collect();
+    let ctxs: Vec<Ctx> = (0..threads).map(|_| run.ctx.clone()).collect();
+    if std::env::var_os("EDTCONV_TRACE").is_some() {
+        eprintln!("trace: contexts of the threads, {}", crate::common::rss_trace());
+    }
+    let raw = run.src.raw.clone();
+    // what the forms ask of the configuration: one for all the threads (ST-38)
+    let form_shared = std::sync::Arc::new(super::form::Shared::new(&run.ctx));
+    // the weight of an object: its own streams as stored. A thread waits with an object while those in work with it
+    // would weigh more than the budget (unless none is in work): large binary templates on all cores at once are
+    // what made the memory of a large configuration grow (ST-38)
+    let weight = |o: &Obj| -> usize {
+        let own = |n: &str| raw.size(n);
+        own(&o.id) + (0..=12).map(|k| own(&format!("{}.{k}", o.id))).sum::<usize>()
+    };
+    let weights: Vec<usize> = objects.iter().map(weight).collect();
+    let budget = crate::common::heavy_budget_bytes();
+
+    let load = (std::sync::Mutex::new(0usize), std::sync::Condvar::new());
+
+    std::thread::scope(|sc| {
+        for mut ctx in ctxs {
+            let raw = raw.clone();
+            let (next, outs, load, weights) = (&next, &outs, &load, &weights);
+            let form_shared = form_shared.clone();
+            sc.spawn(move || {
+                let src = Src::shared(raw);
+                ctx.notes.clear();
+                let mut w = Run { src: &src, ctx, files: BTreeMap::new(), notes: Vec::new(), form_shared: Some(form_shared) };
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(o) = objects.get(i) else { break };
+                    let wt = weights[i];
+                    {
+                        let mut g = load.0.lock().unwrap();
+                        while budget > 0 && *g > 0 && *g + wt > budget {
+                            g = load.1.wait(g).unwrap();
+                        }
+                        *g += wt.max(1);
+                    }
+                    w.one_object(o);
+                    src.forget_trees();
+                    let mut files = std::mem::take(&mut w.files);
+                    if let Some(sink) = sink {
+                        let list = file_bytes(std::mem::take(&mut files));
+                        let n = list.len();
+                        let r = sink(list);
+                        let mut g = sunk.lock().unwrap();
+                        g.0 += n;
+                        if let Err(e) = r {
+                            g.1.get_or_insert(e);
+                        }
+                    }
+                    *load.0.lock().unwrap() -= wt.max(1);
+                    load.1.notify_all();
+                    *outs[i].lock().unwrap() = ObjectOut {
+                        files,
+                        notes: std::mem::take(&mut w.notes),
+                        ctx_notes: std::mem::take(&mut w.ctx.notes),
+                    };
+                }
+            });
+        }
+    });
+    for out in outs {
+        let out = out.into_inner().unwrap();
+        run.files.extend(out.files);
+        run.notes.extend(out.notes);
+        run.ctx.notes.extend(out.ctx_notes);
+    }
 }
 
 impl<'s> Run<'s> {
+    /// The files of one object (or why it has none).
+    fn one_object(&mut self, o: &Obj) {
+        let Some(kind) = &o.kind else {
+            self.notes.push(format!("Неизвестный вид объекта {} ({})", o.cls, o.id));
+            return;
+        };
+        if kind == "Queue" && self.ctx.profile != "854" {
+            self.notes.push(format!("Queue.{}: требуется формат XML 2.22", if o.name.is_empty() { &o.id } else { &o.name }));
+            return;
+        }
+        if o.name.is_empty() {
+            self.notes.push(format!("Не найден блок имени объекта {kind} ({})", o.id));
+            return;
+        }
+        self.ctx.me = None;
+        self.ctx.cur = None;
+        self.object_files(o);
+    }
     fn put(&mut self, path: String, text: String) {
         self.files.insert(path, File::Text(text));
     }
@@ -678,7 +888,7 @@ impl<'s> Run<'s> {
                     children.push(line);
                     if tag == "Command" {
                         if let Some(b) = self.src.load(&format!("{mid}.2")).filter(|b| !b.is_empty()) {
-                            if let Some(t) = self.module_text(b) {
+                            if let Some(t) = self.module_text(&b) {
                                 self.put(format!("{base}/Commands/{mname}/Ext/CommandModule.bsl"), t);
                             }
                         }
@@ -713,14 +923,14 @@ impl<'s> Run<'s> {
             }
             "XDTOPackage" => {
                 if let Some(b) = self.src.load(&format!("{}.0", o.id)).filter(|b| !b.is_empty()) {
-                    let data = if b.starts_with(&[0xef, 0xbb]) { b.to_vec() } else { [&[0xef, 0xbb, 0xbf][..], b].concat() };
+                    let data = if b.starts_with(&[0xef, 0xbb]) { b.to_vec() } else { [&[0xef, 0xbb, 0xbf][..], &b].concat() };
                     self.files.insert(format!("{base}/Ext/Package.bin"), File::Bin(data));
                 }
             }
             // a WS reference: <id>.0 is a container of 0.wsdl and the schemas it imports
             "WSReference" => {
                 if let Some(b) = self.src.load(&format!("{}.0", o.id)).filter(|b| !b.is_empty()) {
-                    match crate::container::format::Container::parse_any(b) {
+                    match crate::container::format::Container::parse_any(&b) {
                         Ok(c) => {
                             for e in &c.entries {
                                 let d = if crate::container::format::Container::is_container(&e.data) { e.data.clone() } else { crate::container::format::inflate(&e.data).unwrap_or_else(|| e.data.clone()) };
@@ -747,6 +957,7 @@ impl<'s> Run<'s> {
             _ => self.role_files(o, &base, &desc),
         }
         self.additional_indexes(o, &base);
+        self.aggregates(o, &base);
         self.module_files(o, &base);
         for (tag, id) in file_members {
             self.member_files(o, &tag, &id, &base);
@@ -819,7 +1030,7 @@ impl<'s> Run<'s> {
                 if b.is_empty() && !self.ctx.ext {
                     continue;
                 }
-                match self.module_text(b) {
+                match self.module_text(&b) {
                     Some(t) => self.put(format!("{base}/Ext/{file}"), t),
                     None => {
                         let b = b.to_vec();
@@ -847,7 +1058,7 @@ impl<'s> Run<'s> {
         let ext = if base.is_empty() { "Ext/".to_string() } else { format!("{base}/Ext/") };
         let mut out: BTreeMap<String, Vec<u8>> = BTreeMap::new();
         let mut notes = Vec::new();
-        crate::from_bin::external::add_help(&mut out, &ext, data, ext_version(&self.ctx), &mut notes);
+        crate::from_bin::external::add_help(&mut out, &ext, &data, ext_version(&self.ctx), &mut notes);
         self.notes.extend(notes);
         for (k, v) in out {
             if k.ends_with(".html") && k.starts_with(&format!("{ext}Help/")) {
@@ -871,7 +1082,7 @@ impl<'s> Run<'s> {
             _ => return,
         };
         let Some(b) = self.src.load(&format!("{}{suffix}", o.id)).filter(|b| !b.is_empty()) else { return };
-        let text = utf8(b);
+        let text = utf8(&b);
         if !text.chars().take(80).collect::<String>().contains("4b3b32e1-14f6-4ce8-b4c4-1bc85a74237e") {
             return;
         }
@@ -883,6 +1094,23 @@ impl<'s> Run<'s> {
                 self.put(format!("{base}/Ext/AdditionalIndexes.xml"), x);
             }
             Err(e) => self.notes.push(format!("{base}: дополнительные индексы не разобраны ({e})")),
+        }
+    }
+
+    fn aggregates(&mut self, o: &Obj, base: &str) {
+        if o.kind.as_deref() != Some("AccumulationRegister") {
+            return;
+        }
+        let Some(b) = self.src.load(&format!("{}.3", o.id)).filter(|b| !b.is_empty()) else { return };
+        let text = utf8(&b);
+        match super::extra::aggregates(&self.ctx, &text) {
+            Ok((x, bad)) => {
+                if bad > 0 {
+                    self.notes.push(format!("{base}: в агрегатах не опознано измерений: {bad}"));
+                }
+                self.put(format!("{base}/Ext/Aggregates.xml"), x);
+            }
+            Err(e) => self.notes.push(format!("{base}: агрегаты не разобраны ({e})")),
         }
     }
 
@@ -1124,7 +1352,7 @@ impl<'s> Run<'s> {
             for m in mods {
                 let (Some(suffix), Some(file)) = (m.get(0).and_then(Value::as_str), m.get(1).and_then(Value::as_str)) else { continue };
                 let Some(b) = self.src.load(&format!("{pid}{suffix}")).filter(|b| !b.is_empty()) else { continue };
-                if let Some(t) = self.module_text(b) {
+                if let Some(t) = self.module_text(&b) {
                     self.put(format!("Ext/{file}"), t);
                 }
             }
@@ -1210,7 +1438,7 @@ impl<'s> Run<'s> {
         let mut by_name: HashMap<String, usize> = HashMap::new();
         let mut ids: HashSet<String> = HashSet::new();
         let mut unknown: Vec<String> = Vec::new();
-        let mut add_unknown = |u: String, unknown: &mut Vec<String>| {
+        let add_unknown = |u: String, unknown: &mut Vec<String>| {
             if !unknown.contains(&u) {
                 unknown.push(u);
             }
@@ -1326,7 +1554,7 @@ impl<'s> Run<'s> {
             self.notes.push(format!("ConfigDumpInfo.xml: не сопоставлены потоки ({}){detail}", unknown.join(", ")));
             return None;
         }
-        let mut add_member = |name: &str, id: &str, rows: &mut Vec<Row>| {
+        let add_member = |name: &str, id: &str, rows: &mut Vec<Row>| {
             if !is_uuid(id) || ids.contains(id) || ctx.parent_names.as_ref().is_some_and(|p| p.contains_key(id)) {
                 return;
             }
@@ -1465,15 +1693,39 @@ fn any_infobase_reference(extension: bool, compatibility: Option<u32>, file_uses
 
 /// `.cf`/`.cfe` → the files of its XML dump. `format`: 83, 85 or 854 (by default the one that saved it).
 pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export> {
-    let src = Src::new(bytes)?;
+    unpack_configuration_to(bytes.to_vec(), format, None)
+}
+
+/// The same, the objects' files given to `sink` as each object is written (see [`Sink`]).
+/// It takes the bytes of the file to free them once the streams are read out of them (ST-38).
+pub fn unpack_configuration_to(bytes: Vec<u8>, format: Option<&str>, sink: Option<Sink>) -> Result<Export> {
+    let src = Src::new(&bytes)?;
+    drop(bytes);
+    unpack_src(src, format, sink)
+}
+
+/// The same from a file whose streams are read from it as the objects need them (ST-38).
+pub fn unpack_configuration_file(path: &std::path::Path, format: Option<&str>, sink: Option<Sink>) -> Result<Export> {
+    unpack_src(Src::open(path)?, format, sink)
+}
+
+fn unpack_src(src: Src, format: Option<&str>, sink: Option<Sink>) -> Result<Export> {
+    let trace = std::env::var_os("EDTCONV_TRACE").is_some();
+    let t0 = std::time::Instant::now();
+    let lap = |what: &str| {
+        if trace {
+            eprintln!("trace: {what} {:.2} s, {}", t0.elapsed().as_secs_f64(), crate::common::rss_trace());
+        }
+    };
+    lap("inflate");
     let mut is_ext = false;
     let mut version: u32 = 0;
     let mut extension_versions: Option<String> = None;
     let root_id = if src.has("root") {
-        let t = utf8(src.load("root").unwrap_or_default());
+        let t = utf8(&src.load("root").unwrap_or_default());
         crate::re!(r"^\s*\{2,([0-9a-f-]{36})[,}]").captures(&t).map(|m| m[1].to_string())
     } else {
-        let t = utf8(src.load("configinfo").ok_or_else(|| anyhow!("Не найден корневой объект"))?);
+        let t = utf8(&src.load("configinfo").ok_or_else(|| anyhow!("Не найден корневой объект"))?);
         let m = crate::re!(r"\{2,([0-9a-f-]{36}),").captures(&t);
         if let Some(v) = crate::re!(r"\{21[67],0,\s*\{(\d+)").captures(&t) {
             version = v[1].parse().unwrap_or(0);
@@ -1492,7 +1744,7 @@ pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export
     };
     let root_id = root_id.ok_or_else(|| anyhow!("Не найден корневой объект"))?;
     let cfg = src.tree(&root_id).ok_or_else(|| anyhow!("Не найден корневой объект"))?;
-    let stored = src.load("version").map(utf8);
+    let stored = src.load("version").map(|b| utf8(&b));
     if let Some(s) = &stored {
         if let Some(v) = crate::re!(r"\{21[67],0,\s*\{(\d+)").captures(s) {
             version = v[1].parse().unwrap_or(0);
@@ -1508,7 +1760,19 @@ pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export
         0
     };
     let platform = version.max(stored_compat);
-    let source_profile = if platform >= 80504 || modern { "854" } else if platform >= 80500 { "85" } else { "83" };
+    // the record of 8.5 (79 cells) with the version of 8.3.16 is what 8.5.4 saves; a configuration that says 8.5.1
+    // has the same record and is 8.5.1 (its platform exports 2.21). An extension's record 79 holds the properties
+    // 8.5.4 brought (DefaultExtensionPropertyCheckAction and the others, 8.5.1 has none of them): it is 8.5.4 whatever
+    // its version says (8.5.4 writes the extension's compatibility mode there, 8.5.1 for example).
+    let source_profile = if platform >= 80504 || is_ext && modern {
+        "854"
+    } else if platform >= 80500 {
+        "85"
+    } else if modern {
+        "854"
+    } else {
+        "83"
+    };
     let profile = format.unwrap_or(source_profile).to_string();
     if !matches!(profile.as_str(), "83" | "85" | "854") {
         bail!("Неподдерживаемый профиль выгрузки: {profile}");
@@ -1538,7 +1802,7 @@ pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export
         }
     }
     let mut ctx = Ctx { fmt, profile: profile.clone(), ext: is_ext, any_ib: version >= 80324, html82, ..Default::default() };
-    ctx.streams = src.raw.keys().cloned().collect();
+    ctx.streams = src.raw.names().into_iter().collect();
     let mut objects: Vec<Obj> = Vec::new();
     for g in &groups {
         let kind = r(&["classes", &g.cls]).as_str().map(str::to_string);
@@ -1553,27 +1817,51 @@ pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export
     }
     let mut run = Run { src: &src, ctx, files: BTreeMap::new(), notes: Vec::new(), form_shared: None };
     run.pass1(&mut objects);
+    lap("pass 1");
     run.root_props(&cfg, &root_id);
-    for o in &objects {
-        let Some(kind) = &o.kind else {
-            run.notes.push(format!("Неизвестный вид объекта {} ({})", o.cls, o.id));
-            continue;
-        };
-        if kind == "Queue" && run.ctx.profile != "854" {
-            run.notes.push(format!("Queue.{}: требуется формат XML 2.22", if o.name.is_empty() { &o.id } else { &o.name }));
-            continue;
+    // what pass 1 needs later it keeps itself; the threads read the streams again
+    run.src.forget_trees();
+    // 8 threads: a large configuration (9 600 objects) is written as fast as with 12–16 (the disk and the shared
+    // parts wait), and each thread holds ~100 MB of its own; measured 21.12.2026: 8 — 18 s, 1.9 GB; 16 — 2.2 GB (ST-38)
+    let threads = crate::common::threads(8);
+    let sunk = std::sync::Mutex::new((0usize, None::<String>));
+    let trace_obj = std::env::var_os("EDTCONV_TRACE_OBJECTS").is_some();
+    if objects.len() >= crate::common::parallel_min() && threads > 1 && std::env::var_os("EDTCONV_SERIAL").is_none() {
+        objects_parallel(&mut run, &objects, threads, sink, &sunk);
+    } else {
+        for o in &objects {
+            match sink {
+                None => run.one_object(o),
+                Some(sink) => {
+                    let before = std::mem::take(&mut run.files);
+                    let hwm = trace_obj.then(hwm_mb);
+                    run.one_object(o);
+                    if let Some(h) = hwm {
+                        let now = hwm_mb();
+                        if now > h + 10 {
+                            eprintln!("trace: object {} {} +{} MB (peak {} MB)", o.kind.as_deref().unwrap_or("?"), o.name, now - h, now);
+                        }
+                    }
+                    run.src.forget_trees();
+                    let list = file_bytes(std::mem::replace(&mut run.files, before));
+                    let mut g = sunk.lock().unwrap();
+                    g.0 += list.len();
+                    if let Err(e) = sink(list) {
+                        g.1.get_or_insert(e);
+                    }
+                }
+            }
         }
-        if o.name.is_empty() {
-            run.notes.push(format!("Не найден блок имени объекта {kind} ({})", o.id));
-            continue;
-        }
-        run.ctx.me = None;
-        run.ctx.cur = None;
-        run.object_files(o);
     }
+    let (streamed, sink_error) = sunk.into_inner().unwrap();
+    if let Some(e) = sink_error {
+        bail!("{e}");
+    }
+    lap("objects");
     run.ctx.me = None;
     run.ctx.cur = None;
     run.configuration_files(&cfg, &root_id, &groups);
+    lap("configuration");
     let versions = if is_ext { extension_versions.as_deref().and_then(|v| parse(v).ok()) } else if src.has("versions") { src.tree("versions").map(|t| (*t).clone()) } else { None };
     if is_ext || src.has("versions") {
         match versions {
@@ -1586,20 +1874,9 @@ pub fn unpack_configuration(bytes: &[u8], format: Option<&str>) -> Result<Export
         }
     }
     let name = run.ctx.config_name.clone();
-    let files = run
-        .files
-        .into_iter()
-        .map(|(k, v)| {
-            (
-                k,
-                match v {
-                    File::Text(t) => text_breaks(&t).into_bytes(),
-                    File::Bin(b) => b,
-                },
-            )
-        })
-        .collect();
-    Ok(Export { name, kind: if is_ext { "ConfigurationExtension" } else { "Configuration" }.into(), format: profile, files, notes: run.notes })
+    lap("dump info");
+    let files = file_bytes(run.files).into_iter().collect();
+    Ok(Export { name, kind: if is_ext { "ConfigurationExtension" } else { "Configuration" }.into(), format: profile, files, notes: run.notes, streamed })
 }
 
 #[allow(unused)]

@@ -1,5 +1,5 @@
 //! The rules of records (where each property of a kind lives) and the record skeletons to start from.
-use super::data::{r, R, SK};
+use super::data::{r, SK};
 use crate::to_bin::brace::{self, B};
 use serde_json::Value;
 

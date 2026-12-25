@@ -10,9 +10,9 @@ const REGIONS: &str = "#Область ПрограммныйИнтерфейс\
 #[test]
 fn non_standard_region_by_module_kind() {
     // A common module: only Прочее is not standard.
-    assert_eq!(keys("src/CommonModules/Общий/Module.bsl", REGIONS, "NonStandardRegion"), vec![(2, 0)]);
+    assert_eq!(keys("src/CommonModules/Общий/Module.bsl", REGIONS, "NonStandardRegion"), vec![(2, 1)]);
     // A form module has no ПрограммныйИнтерфейс.
-    assert_eq!(keys("src/Catalogs/Т/Forms/ФормаЭлемента/Module.bsl", REGIONS, "NonStandardRegion"), vec![(0, 0), (2, 0)]);
+    assert_eq!(keys("src/Catalogs/Т/Forms/ФормаЭлемента/Module.bsl", REGIONS, "NonStandardRegion"), vec![(0, 1), (2, 1)]);
     // A loose file: unknown kind, nothing to say.
     assert!(keys("Модуль.bsl", REGIONS, "NonStandardRegion").is_empty());
 }

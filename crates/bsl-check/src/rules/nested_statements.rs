@@ -5,7 +5,10 @@ use crate::{Diagnostic, Module};
 use tree_sitter::Node;
 
 pub static RULE: Rule = Rule { key: "NestedStatements", kind: "CODE_SMELL", severity: "CRITICAL", default_on: true, check };
-const MAX: usize = 4;
+/// BSL LS parameter `maxAllowedLevel`, default 4.
+fn max() -> usize {
+    crate::settings::int("NestedStatements", "maxAllowedLevel", 4)
+}
 const KINDS: &[&str] = &["if_statement", "while_statement", "for_statement", "for_each_statement", "try_statement"];
 
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
@@ -16,7 +19,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             if KINDS.contains(&k.kind()) {
                 *last = Some(k.id());
                 go(k, depth + 1, last, out);
-                if *last == Some(k.id()) && depth + 1 > MAX {
+                if *last == Some(k.id()) && depth + 1 > max() {
                     out.push(k);
                 }
             } else {

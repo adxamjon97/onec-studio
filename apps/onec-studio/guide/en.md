@@ -56,6 +56,49 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 - After «Magic», «Align» and fixes the check runs again, and line numbers of the remarks are updated.
 - Modules with `//@strict-types` get their descriptions checked: types of parameters and of the returned value.
 
+# editor | Editor
+A workspace as in 1C:EDT: a folder of projects that are edited as sources and built into .cf, .cfe, .epf and .erf by our converter — no 1C platform, ibcmd or Java.
+## Projects
+- A project is a folder of the workspace: a Designer XML dump (configuration, extension, external data processor or report) or a 1C:EDT project. Folders of a `v8project.yaml` (source-set) become projects too.
+- The workspace is `~/1c-workspace` by default; pick another folder with the folder button above the tree.
+- «Create a project from a file» (the button above the tree, or «Create project» in «Read infobase») unpacks a .cf, .cfe, .epf or .erf into a new folder of the workspace.
+## Editing
+- Click a module to open it in a tab. Ctrl+S writes it to the sources (the BOM and line ends are kept), Ctrl+W closes the tab, Ctrl+Z / Ctrl+Shift+Z undo and redo.
+- Ctrl+F finds and replaces (with or without case), Ctrl+P searches objects and modules.
+- As you type, the module is checked (bsl-check): the remarks are below, their lines are underlined; click a remark to go to its line. On the right: the procedures and functions of the module.
+## Completion and help
+- The completion list opens by itself after a dot and after two letters, or with Ctrl+Space: variables and procedures of the module, common modules of the project and their export methods, metadata objects (`Справочники.` — catalogs of the project, `Справочники.Товары.` — methods of the manager), methods and properties of a type for a variable `= Новый Тип`, the global context and keywords. ↑↓ choose, Enter or Tab insert, Esc closes. English names of the platform are found too (`StrTe` → `StrTemplate`).
+- Attributes of objects: after a value of an object of the project the list shows its attributes with types and its tabular sections (first, then the platform's methods). The type follows the chain and variables: `Заказ = Документы.Заказ.СоздатьДокумент();` → `Заказ.` (attributes, `Товары`, `Записать`…), `Заказ.Контрагент.` (the catalog's attributes), `Стр = Заказ.Товары.Добавить();` and `Для Каждого Стр Из Заказ.Товары Цикл` → `Стр.` (the columns of the tabular section). In a form module — `Объект.`, in an object module — `ЭтотОбъект.` and attributes without a dot. Attributes are read from an XML dump and from EDT (`.mdo`).
+- Inside the brackets of a call a hint of parameters is shown over the line: which parameter it is and what it means.
+- F1 on a word: an own procedure — go to it (in a common module too); a method or type of the platform — a help window (syntax, parameters, description).
+- The help comes from the installed 1C platform (the newest `shcntx_ru.hbk`); it is not shipped with 1C Studio. Without a platform, completion uses only the module and the project.
+## As in «Read infobase»
+- The same colours (schemes «Reader», «Designer», «Vivid», «Own»), rainbow brackets and indents, spaces as dots and tabs as arrows — all are turned on in «Settings» (the sliders button above the text leads there).
+- The arrows left of the line numbers fold procedures, functions, regions, ifs and loops; «⋯ N» after a line tells how many lines are hidden, a click opens them. The buttons above the text fold all procedures and open everything. Editing with folded blocks changes only what is shown: a hidden block is deleted only when its whole line is selected.
+- «Format» (the magic wand) sets indents and spaces by the rules of the settings; Ctrl+Z undoes it.
+## Form
+- A form module has «Module» and «Form» above the text. «Form» shows the elements of Form.xml as a tree and a sketch of the form, as in «Read infobase».
+- The chosen element can get another title and visibility. The buttons above the tree move it up and down among its siblings, add a label or a group after it, and delete it with everything inside; Ctrl+Z / Ctrl+Y undo and redo.
+- «＋ Field» lists the attributes of the form and of its object not on the form yet: a boolean becomes a check box, the rest an input field; the data path, context menu and tooltip are set for you. «＋ Button» adds a button for a form command.
+- The «Attributes» list under the tree: drag an attribute onto the sketch (it goes after the element under the pointer, which is outlined) or onto a row of the tree; a click puts it after the chosen element. A tabular section of the object and a value table of the form become a table with all its columns; for a table already there the missing columns are offered, and they go inside it (`ТоварыЦена`).
+- Forms of EDT projects (`Form.form`) are edited the same way: on save our converter writes the form back to Form.form; without edits the file stays as it was.
+- «Properties» of the chosen element follow its kind (read only, width, title location, grouping…); «×» puts the default back.
+- «Events» of an element, and of the form when nothing is chosen. «to code →» goes to the procedure, «＋ create» sets the event in the form and adds a procedure at the end of the module (&AtClient or &AtServer, with the event's parameters).
+- Form «Commands»: «to code →», a button for the command, a new command with its procedure in the module.
+- Ctrl+S writes both the module and the form (Form.xml or Form.form); «Build project» builds with the new form.
+## Query builder
+- Ctrl+Shift+Q (or the table button above the text): with the cursor in a query text the builder opens that query, on an empty line a new one.
+- On the left are the tables of the configuration (catalogs, documents and their tabular sections, registers and their virtual tables) with fields and types; for a processor, the tables of a configuration of the workspace. Double-click a table to add it, a field to add the field. The second table is left-joined by the field that refers to it.
+- Fields get a total (Sum, Count…) and a name; «СГРУППИРОВАТЬ ПО» is built for you. Joins, conditions, order and the text are on their tabs; the text follows every change.
+- «Insert into module» puts the text in place of the old one (lines with «|»), on an empty line as a whole statement. Batches, ПОМЕСТИТЬ, ОБЪЕДИНИТЬ, ИТОГИ, ИМЕЮЩИЕ and nested queries are not opened: edit them in the text.
+## Changes (git)
+- When the project is in a git repository, the header has «Changes N»: the files of the project changed since the last commit (M changed, A new, D deleted), and a dot at the project in the tree.
+- A click on a file shows its difference from the last commit: old and new line numbers, added lines green, removed red; a click on a line of a module, or «to module →», opens the module there.
+- Check boxes choose what goes to the commit; «Commit» runs git add and git commit with the message. «Revert file» (asks first) puts the file back as in the last commit. The program does not push.
+## Build
+- «Build project» (Ctrl+B) first writes the changed modules of the project, then builds the file into `<workspace>/build/<project folder>`.
+- «Load into a base…» puts the built .cf or .cfe into a file base of the «Bases» list without Designer (the platform's ibcmd). The window names the base, the platform and what changes: a configuration replaces the base's configuration, an extension replaces the extension of its name (or is added); then the database is updated. By default a copy of `1Cv8.1CD` is made beside it first (`1Cv8.1CD.<date-time>.bak`): that is the way back. The base must be closed in 1C. Server bases are updated in Designer; an external processor or report is opened in 1C with «File → Open».
+
 # check | Code check
 Checks .bsl files and whole projects with the rules of edtconv check: errors and warnings, an HTML report.
 ## How to check
@@ -70,7 +113,7 @@ Every setting of the application in one place; changes apply at once and are sav
 ## Parts of the settings
 - «Language» — Russian, English, Uzbek.
 - «Appearance» — theme, dark or light.
-- «Launching 1C» — user, 1C window mode, bundled libraries for 1C on Linux.
+- «Launching 1C» — user, 1C window mode, dark 1C on Linux.
 - «Infobases and platforms» — the infobase list file and platform folders.
 - «Code editor (Read infobase)» — font, line length, automatic check.
 - «Releases», «Portable mode», «About».

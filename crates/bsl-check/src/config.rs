@@ -85,11 +85,21 @@ pub fn objects(module: &str, kind: &str) -> std::sync::Arc<std::collections::Has
 
 /// The text of `<Tag>value</Tag>`, the tag in any case (XML dump: `ModalityUseMode`, EDT: `modalityUseMode`).
 pub fn tag(text: &str, name: &str) -> Option<String> {
-    let low = text.to_lowercase();
-    let open = format!("<{}>", name.to_lowercase());
-    let i = low.find(&open)? + open.len();
-    let j = low[i..].find('<')? + i;
-    Some(text[i..j].trim().to_string())
+    // Before: the whole file lowercased for every tag (8 tags per module of a common module: 12% of a check).
+    // Tag names are ASCII: compare `<name>` ignoring ASCII case right in the text, no copy.
+    let (t, n) = (text.as_bytes(), name.as_bytes());
+    let mut from = 0;
+    while let Some(p) = t[from..].iter().position(|&b| b == b'<') {
+        let at = from + p + 1;
+        let end = at + n.len();
+        if t.get(at..end).is_some_and(|x| x.eq_ignore_ascii_case(n)) && t.get(end) == Some(&b'>') {
+            let i = end + 1;
+            let j = t[i..].iter().position(|&b| b == b'<')? + i;
+            return Some(text[i..j].trim().to_string());
+        }
+        from = at;
+    }
+    None
 }
 
 /// A property of the configuration the module is in.
@@ -108,7 +118,15 @@ pub fn property(module: &str, name: &str) -> Option<String> {
 
 /// The configuration's compatibility mode as (8, 3, 10); None without a configuration or with "DontUse".
 pub fn compatibility(module: &str) -> Option<(u32, u32, u32)> {
-    let v = property(module, "CompatibilityMode")?;
+    version_of(&property(module, "CompatibilityMode")?)
+}
+
+/// The compatibility mode of an extension (`ConfigurationExtensionCompatibilityMode`), as (8, 3, 16).
+pub fn extension_compatibility(module: &str) -> Option<(u32, u32, u32)> {
+    version_of(&property(module, "ConfigurationExtensionCompatibilityMode")?)
+}
+
+fn version_of(v: &str) -> Option<(u32, u32, u32)> {
     let nums: Vec<u32> = v.split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).filter_map(|s| s.parse().ok()).collect();
     match nums.as_slice() {
         [a, b, c, ..] => Some((*a, *b, *c)),
@@ -133,4 +151,62 @@ pub fn object_file(module: &str) -> Option<PathBuf> {
 pub fn object_property(module: &str, name: &str) -> Option<String> {
     let f = object_file(module)?;
     tag(&std::fs::read_to_string(f).ok()?, name)
+}
+
+#[cfg(test)]
+mod tag_tests {
+    use super::tag;
+
+    #[test]
+    fn finds_the_tag_in_any_case() {
+        let t = "<Properties>\n\t<Name>Общий</Name>\n\t<Global>false</Global>\n\t<SERVER> true </SERVER><serverCall>true</serverCall>\n</Properties>";
+        assert_eq!(tag(t, "Global").as_deref(), Some("false"));
+        assert_eq!(tag(t, "server").as_deref(), Some("true"));
+        assert_eq!(tag(t, "ServerCall").as_deref(), Some("true"));
+        assert_eq!(tag(t, "Name").as_deref(), Some("Общий"));
+        assert_eq!(tag(t, "Privileged"), None);
+        assert_eq!(tag(t, "Serv"), None);
+        assert_eq!(tag("<Global>true", "Global"), None);
+        assert_eq!(tag("<Glob", "Global"), None);
+    }
+}
+
+/// Names (lower case) of the attributes of the form a form module belongs to, from its `Form.xml`
+/// (XML dump: `Forms/Ф/Ext/Form.xml` beside `Form/Module.bsl`) or `Form.form` (EDT: beside `Module.bsl`).
+/// Empty when the form file is not found.
+pub fn form_attributes(module: &str) -> std::sync::Arc<std::collections::HashSet<String>> {
+    use std::collections::HashSet;
+    use std::sync::Arc;
+    static CACHE: LazyLock<Mutex<HashMap<PathBuf, Arc<HashSet<String>>>>> = LazyLock::new(Default::default);
+    let p = Path::new(module);
+    let Some(dir) = p.parent() else { return Default::default() };
+    let file = [dir.join("Form.form"), dir.with_extension("xml")].into_iter().find(|f| f.is_file());
+    let Some(file) = file else { return Default::default() };
+    if let Some(v) = CACHE.lock().unwrap().get(&file) {
+        return v.clone();
+    }
+    let t = std::fs::read_to_string(&file).unwrap_or_default();
+    let mut names = HashSet::new();
+    if file.extension().is_some_and(|e| e == "form") {
+        // <attributes><name>X</name> (columns of a table attribute are inside it as <columns><name>)
+        let mut rest = t.as_str();
+        while let Some(i) = rest.find("<attributes>") {
+            rest = &rest[i + 12..];
+            let head = rest.trim_start();
+            if let Some(n) = head.strip_prefix("<name>").and_then(|h| h.split_once("</name>")) {
+                names.insert(n.0.trim().to_lowercase());
+            }
+        }
+    } else {
+        let mut rest = t.as_str();
+        while let Some(i) = rest.find("<Attribute name=\"") {
+            rest = &rest[i + 17..];
+            if let Some((n, _)) = rest.split_once('"') {
+                names.insert(n.to_lowercase());
+            }
+        }
+    }
+    let v = Arc::new(names);
+    CACHE.lock().unwrap().insert(file, v.clone());
+    v
 }

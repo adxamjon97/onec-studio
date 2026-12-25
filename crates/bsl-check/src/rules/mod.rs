@@ -41,7 +41,22 @@ impl Rule {
 
 /// The Russian name of a strict typing rule (`Strict*`).
 pub fn strict_name(key: &str) -> Option<&'static str> {
-    strict::name(key)
+    strict::name(key).or_else(|| own_name(key))
+}
+
+/// The Russian names of our own rules (not in BSL LS): from ITS and 1C:Code style V8 advice.
+pub fn own_name(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "TempTableWithoutIndex" => "Временная таблица в нескольких соединениях без индекса",
+        "SingleRecordWithoutTop" => "Читается одна запись запроса без ПЕРВЫЕ 1",
+        "ServerMethodWithoutContext" => "Серверный метод формы без обращения к форме (&НаСервереБезКонтекста)",
+        "StringForExchange" => "Строка() даты или числа в данных для обмена (XMLСтрока)",
+        "GetObjectInLoop" => "ПолучитьОбъект() в цикле только для чтения",
+        "LineWrapStd444" => "Перенос выражений по стандарту ИТС #std444",
+        "SelectionLoopBreak" => "Цикл по выборке, который всегда прерывается на первой записи",
+        "CompositeFieldDereference" => "Поле через точку от поля составного типа (ВЫРАЗИТЬ)",
+        _ => return None,
+    })
 }
 
 /// One file per rule; after `;`, files holding a family of rules (`file::{rule, ...}`).
@@ -54,6 +69,11 @@ macro_rules! rules {
 }
 
 mod find_method;
+
+/// Is a module text a password-protected module (no code in the dump)?
+pub fn is_protected(text: &str) -> bool {
+    protected_module::is_protected(text)
+}
 mod stmt_stream;
 mod if_else_duplicated;
 mod magic;
@@ -175,14 +195,53 @@ rules![
     nested_constructors_in_structure_declaration,
     if_else_duplicated_condition,
     if_else_duplicated_code_block,
+    transferring_parameters_between_client_and_server,
+    common_module_variables,
+    deprecated_attributes8312,
+    unavailable_member_call,
+    data_exchange_loading,
+    missing_temp_storage_deletion,
+    code_after_async_call,
+    unsafe_find_by_code,
+    deprecated_method_call,
+    bad_words,
+    reserved_parameter_names,
+    missing_common_module_method,
+    privileged_module_method_call,
+    protected_module,
+    assign_to_read_only_property,
+    selection_loop_break,
+    single_record_without_top,
+    server_method_without_context,
+    string_for_exchange,
+    get_object_in_loop,
+    line_wrap_std444,
+    unknown_member,
+    typo,
     ;
     common_module_name::{cached, client, client_server, full_access, global, global_client, server_call, words},
     common_module::{invalid_type, missing_api, cached_public, execute_external_code},
+    service_handler::{http, web},
+    event_handler_outside_event_region::{outside_region, invalid_signature},
+    multilingual_string::{has_all_declared_languages, using_with_template},
+    query::{select_top_without_order_by, assign_alias_fields_in_query, query_nested_fields_by_dot, full_outer_join_query, union_all, join_with_sub_query, join_with_virtual_table, logical_or_in_the_where_section_of_query, logical_or_in_join_query_section, query_parse_error, multiline_string_in_query, using_like_in_query, incorrect_use_like_in_query, virtual_table_call_without_parameters, ref_overuse, fields_from_joins_without_is_null, query_to_missing_metadata, composite_field_dereference, temp_table_without_index},
     strict::{variable_value_type, statement_type_change, function_return_value_type, invocation_parameter_type, parameter_count, typed_value_to_untyped_collection, structure_constructor_value_type, structure_key_modification, method_not_found, property_not_found, doc_field_type, constructor_return_section, metadata_object_not_found, undefined_access, property_value_type},
 ];
 
 /// Rules only for 1C modules (.bsl) and only for OneScript (.os), as BSL LS scopes them.
 pub const OS_ONLY: &[&str] = &["UnusedParameters"];
+
+static IN_CONFIGURATION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The checked folder holds a configuration (as BSL LS sees it): a module outside it is then of an
+/// unknown kind, and rules meant for some kinds of modules skip it.
+pub fn set_configuration(yes: bool) {
+    IN_CONFIGURATION.store(yes, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn in_configuration() -> bool {
+    IN_CONFIGURATION.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Does a rule apply to this file (by its extension)?
 pub fn applies(key: &str, path: &str) -> bool {
@@ -195,7 +254,7 @@ pub fn applies(key: &str, path: &str) -> bool {
     let os = path.to_lowercase().ends_with(".os");
     if let Some((_, types)) = MODULES.iter().find(|(k, _)| *k == key) {
         let t = module_type(path);
-        if t != ModuleType::Unknown && !types.contains(&t) {
+        if (t != ModuleType::Unknown || in_configuration()) && !types.contains(&t) {
             return false;
         }
     }
@@ -237,6 +296,9 @@ pub fn ordinary_form(path: &str) -> bool {
 /// A loose file is `Unknown`, and then every rule applies (as in BSL LS).
 pub fn module_type(path: &str) -> ModuleType {
     use ModuleType::*;
+    if in_configuration() && crate::config::root_file(path).is_none() {
+        return Unknown;
+    }
     let p = format!("/{}", path.replace('\\', "/"));
     let file = p.rsplit('/').next().unwrap_or("");
     let file = file.strip_suffix(".bsl").unwrap_or(file);
@@ -281,7 +343,8 @@ const MODULES: &[(&str, &[ModuleType])] = {
     &[
         ("OrdinaryAppSupport", &[Session]),
         ("UsingThisForm", &[Form]),
-        ("UnusedLocalMethod", &[Common]),
+        // BSL LS also checks modules of an unknown kind (outside the configuration) for unused methods
+        ("UnusedLocalMethod", &[Common, Unknown]),
         ("CommonModuleMissingAPI", &[Common]),
         ("ServerCallsInFormEvents", &[Form]),
         ("RedundantAccessToObject", &[Common, Object, Manager, Form, RecordSet]),
@@ -298,10 +361,19 @@ const MODULES: &[(&str, &[ModuleType])] = {
             &[Command, ExternalConnection, Form, HttpService, Object, OrdinaryApplication, RecordSet, ValueManager, WebService, Session],
         ),
         ("ExcessiveAutoTestCheck", &[Form, Object, RecordSet, Common]),
+        ("DataExchangeLoading", &[Object, RecordSet, ValueManager]),
+        ("CommonModuleVariables", &[Common]),
+        ("CodeAfterAsyncCall", &[Command, Form, ManagedApplication]),
+        ("ServerMethodWithoutContext", &[Form]),
     ]
 };
 
 pub const BSL_ONLY: &[&str] = &[
+    "DataExchangeLoading", "CommonModuleVariables", "CodeAfterAsyncCall", "UnsafeFindByCode", "DeprecatedMethodCall", "MissingCommonModuleMethod", "PrivilegedModuleMethodCall", "ProtectedModule", "AssignToReadOnlyProperty", "EventHandlerOutsideEventRegion", "EventHandlerInvalidSignature", "WrongHttpServiceHandler", "QueryToMissingMetadata", "CompositeFieldDereference", "WrongWebServiceHandler", "DeprecatedAttributes8312", "UnavailableMemberCall",
+    "MultilingualStringHasAllDeclaredLanguages", "MultilingualStringUsingWithTemplate",
+    "SelectTopWithoutOrderBy", "AssignAliasFieldsInQuery", "QueryNestedFieldsByDot", "FullOuterJoinQuery", "UnionAll",
+    "JoinWithSubQuery", "JoinWithVirtualTable", "LogicalOrInTheWhereSectionOfQuery", "LogicalOrInJoinQuerySection",
+    "QueryParseError", "MultilineStringInQuery", "UsingLikeInQuery", "IncorrectUseLikeInQuery", "VirtualTableCallWithoutParameters", "RefOveruse", "FieldsFromJoinsWithoutIsNull",
     "OrdinaryAppSupport",
     "UsingModalWindows", "UsingSynchronousCalls", "ServerCallsInFormEvents", "RedundantAccessToObject", "CompilationDirectiveLost", "ThisObjectAssign", "CommandModuleExportMethods", "ServerSideExportFormMethod", "CodeOutOfRegion", "DeprecatedCurrentDate", "DeprecatedTypeManagedForm", "FormDataToValue", "GetFormMethod", "IsInRoleMethod",
     "OSUsersMethod", "TempFilesDir", "DeprecatedFind", "DeprecatedMessage", "UsingFindElementByString", "ExternalAppStarting", "FileSystemAccess", "SetPrivilegedMode", "DisableSafeMode", "UnsafeSafeModeMethodCall", "UsingHardcodePath", "UsingHardcodeSecretInformation",

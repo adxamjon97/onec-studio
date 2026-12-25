@@ -138,6 +138,8 @@ pub struct Obj {
     /// Export methods of the object module and of the manager module (lowercase names).
     pub object_methods: Option<Vec<String>>,
     pub manager_methods: Option<Vec<String>>,
+    /// Methods of the manager module marked «Устарела.» (lowercase name → the text after the mark).
+    pub manager_deprecated: Vec<(String, String)>,
 }
 
 /// An export method of a common module.
@@ -153,6 +155,12 @@ pub struct Export {
 #[derive(Debug, Default)]
 pub struct Common {
     pub exports: Vec<Export>,
+    /// Export methods marked «Устарела.» (lowercase name → the text after the mark).
+    pub deprecated: Vec<(String, String)>,
+    /// All methods of the module, export or not (lowercase names).
+    pub methods: Vec<String>,
+    /// `Привилегированный`: runs without access checks.
+    pub privileged: bool,
     pub adopted: bool,
 }
 
@@ -163,6 +171,10 @@ pub struct Meta {
     pub extension: bool,
     objects: Mutex<HashMap<String, Option<Arc<Obj>>>>,
     commons: Mutex<HashMap<String, Option<Arc<Common>>>>,
+    /// `AccumulationRegister.Продажи` (lowercase) → the documents that write it (read once).
+    recorders: OnceLock<HashMap<String, Vec<String>>>,
+    /// The export methods of the global common modules (lowercase), read once.
+    globals: OnceLock<std::collections::HashSet<String>>,
 }
 
 thread_local! {
@@ -215,14 +227,14 @@ impl Meta {
         let cfg = if edt { root.join("Configuration").join("Configuration.mdo") } else { root.join("Configuration.xml") };
         let head = std::fs::read_to_string(cfg).map(|t| t.chars().take(20_000).collect::<String>()).unwrap_or_default();
         let extension = head.contains("<ConfigurationExtensionPurpose>") || head.contains("<configurationExtensionPurpose>");
-        Arc::new(Meta { root: root.to_path_buf(), edt, extension, objects: Default::default(), commons: Default::default() })
+        Arc::new(Meta { root: root.to_path_buf(), edt, extension, objects: Default::default(), commons: Default::default(), recorders: OnceLock::new(), globals: OnceLock::new() })
     }
 
     fn object_dir(&self, k: &Kind, name: &str) -> PathBuf {
         self.root.join(k.dir).join(name)
     }
 
-    fn object_file(&self, k: &Kind, name: &str) -> PathBuf {
+    pub fn object_file(&self, k: &Kind, name: &str) -> PathBuf {
         if self.edt { self.root.join(k.dir).join(name).join(format!("{name}.mdo")) } else { self.root.join(k.dir).join(format!("{name}.xml")) }
     }
 
@@ -252,6 +264,7 @@ impl Meta {
         let exports = |module: &str| std::fs::read_to_string(self.module_file(k, name, module)).ok().map(|t| export_names(&t));
         o.object_methods = exports("ObjectModule");
         o.manager_methods = exports("ManagerModule");
+        o.manager_deprecated = std::fs::read_to_string(self.module_file(k, name, "ManagerModule")).map(|t| deprecated_exports(&t)).unwrap_or_default();
         // an object without its module (none written) has no own methods
         if o.object_methods.is_none() {
             o.object_methods = Some(vec![]);
@@ -273,10 +286,70 @@ impl Meta {
         let desc = if self.edt { dir.join(format!("{name}.mdo")) } else { self.root.join("CommonModules").join(format!("{name}.xml")) };
         let c = std::fs::read_to_string(&desc).ok().map(|d| {
             let text = std::fs::read_to_string(&file).unwrap_or_default();
-            Arc::new(Common { exports: super::docs::exports(&text), adopted: is_adopted(&d) })
+            Arc::new(Common { exports: super::docs::exports(&text), deprecated: deprecated_exports(&text), methods: method_names(&text), privileged: d.contains("<Privileged>true</Privileged>") || d.contains("<privileged>true</privileged>"), adopted: is_adopted(&d) })
         });
         self.commons.lock().ok()?.insert(key, c.clone());
         c
+    }
+
+    /// The documents whose movements go to a register (`AccumulationRegister`, `Продажи`): the types of its
+    /// `Регистратор`. Empty in an extension that does not show them.
+    pub fn recorders(&self, register_kind: &str, name: &str) -> Vec<String> {
+        let all = self.recorders.get_or_init(|| {
+            let mut m: HashMap<String, Vec<String>> = HashMap::new();
+            let Ok(rd) = std::fs::read_dir(self.root.join("Documents")) else { return m };
+            let mut docs: Vec<(String, PathBuf)> = rd
+                .flatten()
+                .filter_map(|e| {
+                    let p = e.path();
+                    let n = p.file_stem()?.to_string_lossy().to_string();
+                    if self.edt {
+                        let f = p.join(format!("{n}.mdo"));
+                        f.is_file().then_some((n, f))
+                    } else {
+                        (p.extension()? == "xml").then_some((n, p))
+                    }
+                })
+                .collect();
+            docs.sort();
+            for (doc, file) in docs {
+                let Ok(text) = std::fs::read_to_string(&file) else { continue };
+                let block = if self.edt {
+                    all(&text, "registerRecords").into_iter().map(str::trim).collect::<Vec<_>>()
+                } else {
+                    all(first(&text, "RegisterRecords"), "xr:Item").into_iter().map(str::trim).collect()
+                };
+                for r in block {
+                    m.entry(r.to_lowercase()).or_default().push(doc.clone());
+                }
+            }
+            m
+        });
+        all.get(&format!("{register_kind}.{name}").to_lowercase()).cloned().unwrap_or_default()
+    }
+
+    /// The export methods of the common modules marked `Глобальный` (called without the module's name).
+    pub fn global_methods(&self) -> &std::collections::HashSet<String> {
+        self.globals.get_or_init(|| {
+            let mut out = std::collections::HashSet::new();
+            let Ok(rd) = std::fs::read_dir(self.root.join("CommonModules")) else { return out };
+            for e in rd.flatten() {
+                let p = e.path();
+                let (desc, module) = if self.edt {
+                    let n = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+                    (p.join(format!("{n}.mdo")), p.join("Module.bsl"))
+                } else if p.extension().is_some_and(|x| x == "xml") {
+                    (p.clone(), p.with_extension("").join("Ext").join("Module.bsl"))
+                } else {
+                    continue;
+                };
+                let Ok(d) = std::fs::read_to_string(&desc) else { continue };
+                if d.contains("<Global>true</Global>") || d.contains("<global>true</global>") {
+                    out.extend(export_names(&std::fs::read_to_string(module).unwrap_or_default()).into_iter().map(|x| x.to_lowercase()));
+                }
+            }
+            out
+        })
     }
 
     pub fn has_common(&self, name: &str) -> bool {
@@ -291,15 +364,97 @@ fn is_adopted(desc: &str) -> bool {
 }
 
 /// `Процедура Имя(...) Экспорт`: the export method names of a module, lowercase.
-pub fn export_names(text: &str) -> Vec<String> {
+/// The mark «Устарела.» / «Deprecated.» opening a method description: the text after it.
+pub fn deprecation(first_line: &str) -> Option<String> {
+    let t = first_line.trim_start_matches('/').trim();
+    let low = t.to_lowercase();
+    let n = ["устарела", "deprecated", "deprecate"].iter().find(|k| low.starts_with(*k))?.len();
+    let rest = &t[n..];
+    // a word that only starts so (`УстаревшаяФункция`) is not the mark
+    if rest.chars().next().is_some_and(|c| c.is_alphanumeric()) {
+        return None;
+    }
+    Some(rest.trim_start_matches(['.', ':']).trim().to_string())
+}
+
+/// Export methods of a module text whose description starts with «Устарела.» (read as text, without parsing).
+pub fn deprecated_exports(text: &str) -> Vec<(String, String)> {
+    let low_all = text.to_lowercase();
+    if !low_all.contains("устарела") && !low_all.contains("deprecate") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    // the first line of the comment block above the current line
+    let mut first: Option<&str> = None;
+    for line in text.lines() {
+        let l = line.trim_start();
+        if l.starts_with("//") {
+            first.get_or_insert(l);
+            continue;
+        }
+        if l.starts_with('&') {
+            continue;
+        }
+        let low = l.to_lowercase();
+        let rest = ["процедура ", "функция ", "procedure ", "function "].iter().find_map(|k| low.strip_prefix(k).map(|_| &l[k.len()..]));
+        if let (Some(rest), Some(info)) = (rest, first.and_then(deprecation)) {
+            if let Some(open) = rest.find('(') {
+                if low.contains(" экспорт") || low.contains(" export") {
+                    out.push((rest[..open].trim().to_lowercase(), info));
+                }
+            }
+        }
+        first = None;
+    }
+    out
+}
+
+/// The names of all methods of a module text (lowercase), read as text.
+pub fn method_names(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for line in text.lines() {
         let l = line.trim_start();
         let low = l.to_lowercase();
         let rest = ["процедура ", "функция ", "procedure ", "function "].iter().find_map(|k| low.strip_prefix(k).map(|_| &l[k.len()..]));
+        if let Some(open) = rest.and_then(|r| r.find('(').map(|o| (r, o))) {
+            out.push(open.0[..open.1].trim().to_lowercase());
+        }
+    }
+    out
+}
+
+pub fn export_names(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let lines: Vec<&str> = text.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let l = line.trim_start();
+        let low = l.to_lowercase();
+        let rest = ["процедура ", "функция ", "procedure ", "function "].iter().find_map(|k| low.strip_prefix(k).map(|_| &l[k.len()..]));
         let Some(rest) = rest else { continue };
         let Some(open) = rest.find('(') else { continue };
-        if low.contains(" экспорт") || low.contains(" export") {
+        // the header may go over several lines: what follows its closing `)`
+        let mut depth = 0i32;
+        let mut tail = None;
+        'scan: for (k, part) in std::iter::once(&rest[open..]).chain(lines[i + 1..].iter().copied()).enumerate().take(30) {
+            for (j, c) in part.char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            tail = Some(part[j + 1..].to_lowercase());
+                            break 'scan;
+                        }
+                    }
+                    '/' if part[j..].starts_with("//") => break,
+                    _ => {}
+                }
+            }
+            let _ = k;
+        }
+        let t = tail.unwrap_or_default();
+        let t = t.split("//").next().unwrap_or("");
+        if t.contains("экспорт") || t.contains("export") {
             out.push(rest[..open].trim().to_lowercase());
         }
     }

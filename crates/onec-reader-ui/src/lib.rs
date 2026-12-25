@@ -5,7 +5,7 @@
 
 mod code;
 pub mod editor;
-mod formview;
+pub mod formview;
 pub mod frame;
 pub mod fx;
 mod graph;
@@ -14,6 +14,9 @@ mod grid;
 pub mod icons;
 pub mod i18n;
 pub mod jobs;
+mod logview;
+mod dtview;
+mod mxlview;
 #[allow(dead_code)]
 pub mod kit;
 mod objview;
@@ -185,6 +188,19 @@ pub struct App {
     pub embedded: bool,
     /// studio: the gear of the editor was pressed: 1C Studio opens its page of settings.
     pub want_settings: bool,
+    /// studio: the .cf/.cfe/.epf/.erf the open sources were unpacked from.
+    pub source_file: Option<PathBuf>,
+    /// studio: «Создать проект» was pressed: 1C Studio unpacks this file into the workspace of «Редактор».
+    pub want_project: Option<PathBuf>,
+    /// The event log shown instead of a base (ST-39a), and the one being read.
+    pub log: Option<logview::LogView>,
+    pub log_job: Option<(PathBuf, Job<Vec<onec_1cd::eventlog::Event>>)>,
+    /// An infobase dump (.dt) shown instead of a base (ST-39b), and the one being read.
+    pub dt: Option<dtview::DtView>,
+    pub dt_job: Option<(PathBuf, Job<onec_1cd::dt::Dump>)>,
+    /// A spreadsheet document (.mxl, Template.xml) shown instead of a base (ST-39d), and the one being read.
+    pub mxl: Option<mxlview::MxlView>,
+    pub mxl_job: Option<(PathBuf, Job<onec_convert::sheet::Sheet>)>,
 }
 
 impl App {
@@ -239,12 +255,38 @@ impl App {
             frame_shown,
             embedded: false,
             want_settings: false,
+            source_file: None,
+            want_project: None,
+            log: None,
+            log_job: None,
+            dt: None,
+            dt_job: None,
+            mxl: None,
+            mxl_job: None,
         }
     }
 
     /// studio: opens a .1CD, a folder of sources (XML dump or EDT project), or a .cf/.cfe/.epf/.erf (unpacked
     /// to XML in the cache first, by onec-convert).
     pub fn open(&mut self, ctx: &egui::Context, path: PathBuf) {
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let is_template = ext == "xml" && path.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Template.xml"));
+        if ext == "mxl" || is_template {
+            let p = path.clone();
+            self.mxl_job = Some((path, Job::spawn(ctx, tr("чтение табличного документа"), move |_| onec_convert::sheet::from_file(&p))));
+            return;
+        }
+        if ext == "dt" {
+            let p = path.clone();
+            self.dt_job = Some((path, Job::spawn(ctx, tr("чтение выгрузки .dt"), move |_| onec_1cd::dt::open(&p))));
+            return;
+        }
+        // the event log: its file, its folder, or the folder of a base that has only it
+        if matches!(ext.as_str(), "lgf" | "lgp" | "lgd") || path.is_dir() && !onec_1cd::sources::is_sources(&path) && onec_1cd::eventlog::locate(&path).is_some() {
+            let p = path.clone();
+            self.log_job = Some((path, Job::spawn(ctx, tr("чтение журнала регистрации"), move |_| onec_1cd::eventlog::read(&p))));
+            return;
+        }
         if path.is_dir() {
             self.open_sources(ctx, path.clone(), &path);
             return;
@@ -305,9 +347,11 @@ impl App {
         self.meta_job = None;
         self.settings.opened(shown);
         self.source_name = shown.file_name().map(|n| n.to_string_lossy().into_owned());
+        self.source_file = shown.is_file().then(|| shown.to_path_buf());
     }
 
     fn open_1cd(&mut self, ctx: &egui::Context, path: PathBuf) {
+        self.source_file = None;
         self.meta = None;
         self.meta_job = None;
         match Db::open(&path) {
@@ -442,6 +486,43 @@ impl App {
     }
 
     fn poll(&mut self, ctx: &egui::Context) {
+        if let Some(r) = self.dt_job.as_mut().and_then(|(_, j)| j.poll()) {
+            let (src, _) = self.dt_job.take().unwrap();
+            match r {
+                Ok(d) => {
+                    self.log = None;
+                    self.mxl = None;
+                    self.dt = Some(dtview::DtView::new(ctx, d));
+                }
+                Err(e) => self.toasts.push(ctx, Tone::Bad, tr("Выгрузка .dt не прочитана"), format!("{}\n{e:#}", src.display())),
+            }
+        }
+        if let Some(r) = self.mxl_job.as_mut().and_then(|(_, j)| j.poll()) {
+            let (src, _) = self.mxl_job.take().unwrap();
+            match r {
+                Ok(s) => {
+                    self.dt = None;
+                    self.log = None;
+                    self.mxl = Some(mxlview::MxlView::new(src, s));
+                }
+                Err(e) => self.toasts.push(ctx, Tone::Bad, tr("Табличный документ не прочитан"), format!("{}\n{e:#}", src.display())),
+            }
+        }
+        if let Some(cf) = self.dt.as_mut().and_then(|d| d.open_cf.take()) {
+            self.dt = None;
+            self.open(ctx, cf);
+        }
+        if let Some(r) = self.log_job.as_mut().and_then(|(_, j)| j.poll()) {
+            let (src, _) = self.log_job.take().unwrap();
+            match r {
+                Ok(ev) => {
+                    self.dt = None;
+                    self.mxl = None;
+                    self.log = Some(logview::LogView::new(src, ev));
+                }
+                Err(e) => self.toasts.push(ctx, Tone::Bad, tr("Журнал не прочитан"), format!("{}\n{e:#}", src.display())),
+            }
+        }
         if let Some(r) = self.unpack_job.as_mut().and_then(|(_, j)| j.poll()) {
             let (src, _) = self.unpack_job.take().unwrap();
             match r {
@@ -916,6 +997,17 @@ impl App {
                 }
                 ui.data_mut(|d| d.insert_temp(Id::NULL.with("style-anchor"), style_btn.rect));
             }
+            if self.embedded && self.source_file.is_some() {
+                if kit::btn(tr("Создать проект"))
+                    .icon(icons::FILE_DOWN)
+                    .ghost()
+                    .tip(tr("Распаковать файл в рабочую область «Редактора» и править его там"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.want_project = self.source_file.clone();
+                }
+            }
             if kit::btn(tr("Открыть"))
                 .icon(icons::FOLDER_OPEN)
                 .ghost()
@@ -1046,7 +1138,31 @@ impl App {
         );
         self.top_bar(ui, top);
 
-        if self.db.is_none() {
+        if let Some(m) = self.mxl.as_mut() {
+            kit::panel(ui.painter(), &self.fx, body);
+            let mut child = ui.new_child(UiBuilder::new().max_rect(body.shrink(theme::S4)).layout(egui::Layout::top_down(egui::Align::Min)));
+            child.set_clip_rect(body);
+            m.show(&mut child, &l);
+            if m.close {
+                self.mxl = None;
+            }
+        } else if let Some(dt) = self.dt.as_mut() {
+            kit::panel(ui.painter(), &self.fx, body);
+            let mut child = ui.new_child(UiBuilder::new().max_rect(body.shrink(theme::S4)).layout(egui::Layout::top_down(egui::Align::Min)));
+            child.set_clip_rect(body);
+            dt.show(&mut child, &l, &mut self.toasts);
+            if dt.close {
+                self.dt = None;
+            }
+        } else if let Some(log) = self.log.as_mut() {
+            kit::panel(ui.painter(), &self.fx, body);
+            let mut child = ui.new_child(UiBuilder::new().max_rect(body.shrink(theme::S4)).layout(egui::Layout::top_down(egui::Align::Min)));
+            child.set_clip_rect(body);
+            log.show(&mut child, &l, &mut self.toasts);
+            if log.close {
+                self.log = None;
+            }
+        } else if self.db.is_none() {
             let mut child = ui.new_child(UiBuilder::new().max_rect(body));
             self.welcome(&mut child, body);
         } else {

@@ -8,7 +8,6 @@ use crate::codes;
 use crate::container::format::{inflate, Container};
 use crate::to_bin::brace::{parse, B};
 use crate::to_bin::tables::table;
-use std::rc::Rc;
 use anyhow::{anyhow, bail, Result};
 use std::collections::{BTreeMap, HashMap};
 
@@ -936,10 +935,10 @@ pub fn unpack_external(bytes: &[u8], format: Option<&str>, designer: bool) -> Re
                     newer_file: m.newer_file,
                     unresolved_type: m.designer.then(|| "0".to_string()),
                     option_ids: !m.designer,
-                    members: Rc::new(info.members.clone()),
-                    types: Rc::new(info.types.clone()),
-                    tabular: Rc::new(info.tabular.keys().cloned().collect()),
-                    composers: Rc::new(info.composers.keys().cloned().collect()),
+                    members: std::sync::Arc::new(info.members.clone()),
+                    types: std::sync::Arc::new(info.types.clone()),
+                    tabular: std::sync::Arc::new(info.tabular.keys().cloned().collect()),
+                    composers: std::sync::Arc::new(info.composers.keys().cloned().collect()),
                     no_dcssch: false,
                     external_object: true,
                     ..Default::default()

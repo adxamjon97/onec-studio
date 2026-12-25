@@ -2,7 +2,7 @@
 //! The look and the kit are the Reader's (`onec_reader_ui`), driven by the theme of the UI catalog.
 
 use crate::config::{self, Config, Section};
-use crate::{sec_bases, sec_check, sec_convert, sec_guide, sec_releases, sec_settings};
+use crate::{sec_bases, sec_check, sec_convert, sec_editor, sec_guide, sec_releases, sec_settings};
 use eframe::egui::{self, Id, Rect, Sense, UiBuilder, pos2, vec2};
 use onec_reader_ui::theme::{GAP, T_META, T_SMALL};
 use onec_reader_ui::i18n::{tr, trf};
@@ -84,6 +84,8 @@ pub struct Studio {
     pub releases: sec_releases::Releases,
     pub convert: sec_convert::Convert,
     pub check: sec_check::Check,
+    /// «Редактор»: the workspace and its projects.
+    pub editor: sec_editor::Editor,
     pub settings: sec_settings::SettingsPage,
     pub guide: sec_guide::Guide,
     /// Whether the window has the system's frame now (follows `cfg.system_frame`).
@@ -111,6 +113,7 @@ impl Studio {
             releases: sec_releases::Releases::new(args.product.clone()),
             convert: sec_convert::Convert::new(&cfg),
             check: sec_check::Check::new(&cfg),
+            editor: sec_editor::Editor::new(&cfg.editor_workspace),
             settings: sec_settings::SettingsPage::default(),
             guide: sec_guide::Guide::default(),
             reader: onec_reader_ui::App::embedded(),
@@ -191,6 +194,7 @@ impl Studio {
             Section::Releases => self.releases.busy(),
             Section::Convert => self.convert.busy(),
             Section::Check => self.check.busy(),
+            Section::Editor => self.editor.busy(),
             Section::Reader => self.reader.task.is_some(),
             Section::Settings | Section::Guide => false,
         }
@@ -221,6 +225,7 @@ impl Studio {
             Section::Releases => icons::DOWNLOAD,
             Section::Convert => icons::REFRESH_CW,
             Section::Reader => icons::BOOK_OPEN,
+            Section::Editor => icons::BRACES,
             Section::Check => icons::SHIELD_CHECK,
             Section::Guide => icons::LIFE_BUOY,
             Section::Settings => icons::SETTINGS_2,
@@ -365,11 +370,15 @@ impl eframe::App for Studio {
                     Section::Releases => self.show_releases(ui, content),
                     Section::Convert => self.show_convert(ui, content),
                     Section::Check => self.show_check(ui, content),
+                    Section::Editor => self.show_editor(ui, content),
                     Section::Settings => self.show_settings(ui, content),
                     Section::Guide => self.show_guide(ui, content),
                     Section::Reader => {}
                 }
             }
+        }
+        if let Some(f) = self.reader.want_project.take() {
+            self.import_project(&ctx, f);
         }
         if std::mem::take(&mut self.reader.want_settings) {
             self.cfg.section = Section::Settings;
@@ -402,6 +411,7 @@ impl Studio {
         self.poll_releases(ctx);
         self.poll_convert(ctx);
         self.poll_check(ctx);
+        self.poll_editor(ctx);
     }
 }
 

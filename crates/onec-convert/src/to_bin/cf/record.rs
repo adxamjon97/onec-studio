@@ -525,6 +525,45 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
             nb.push(B::from("0"));
         }
     }
+    if ctx.profile == "854" && adopted && kind == "Enum/EnumValue" {
+        // 8.5.4 keeps an adopted enum value in the record 1 with its color, auto
+        let at = rec.nb_at[..rec.nb_at.len().saturating_sub(1)].to_vec();
+        if let Some(body) = get_idx_mut(&mut rec.root, &at).and_then(|b| b.list_mut()) {
+            if body.len() == 2 && tok(&body[0]) == "0" {
+                body[0] = B::from("1");
+                body.push(B::L(vec![B::from("4"), B::from("4"), B::L(vec![B::from("0")]), B::from("4")]));
+            }
+        }
+    }
+    if ctx.profile == "854" && adopted && kind == "StyleItem" {
+        // the empty color of an adopted style item: {4,0,{0},0} in 8.5.4 ({3,0,{0}} before)
+        fn upgrade(x: &mut B) {
+            if let B::L(v) = x {
+                if v.len() == 4 && v[0] == s("#") && tok(&v[1]) == "9cd510c7-abfc-11d4-9434-004095e12fc7" {
+                    if let B::L(c) = &mut v[3] {
+                        if c.len() == 3 && tok(&c[0]) == "3" && tok(&c[1]) == "0" && matches!(&c[2], B::L(z) if z.len() == 1 && tok(&z[0]) == "0") {
+                            c[0] = B::from("4");
+                            c.push(B::from("0"));
+                        }
+                    }
+                }
+                for y in v.iter_mut() {
+                    upgrade(y);
+                }
+            }
+        }
+        upgrade(&mut rec.root);
+    }
+    if ctx.profile == "854" && adopted && kind == "Report" {
+        // 8.5.4 keeps an adopted report in the record 21: two more cells, empty
+        if let Some(body) = rec.root.list_mut().and_then(|l| l.get_mut(1)).and_then(|b| b.list_mut()) {
+            if tok(&body[0]) == "19" && body.len() == 18 {
+                body[0] = B::from("21");
+                body.push(B::from(NIL));
+                body.push(B::from(NIL));
+            }
+        }
+    }
     if ctx.profile == "854" && (adopted || ctx.import_extension_xml && kind != "Configuration") {
         let requested = if adopted { t(props, "ActionOnConfigurationObjectMissing") } else { String::new() };
         let action = EXTENSION_ACTIONS.iter().position(|a| *a == if requested.is_empty() { "Auto" } else { requested.as_str() });
@@ -535,10 +574,16 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
         if nb.len() == tail {
             nb.push(B::from("0"));
         }
+        // the object's own record of 8.5 ends at the extension values: 8.5.4 adds the count of the
+        // checked properties (none yet) and the action
+        if extension_check_count_index(nb) == Some(nb.len()) {
+            nb.push(B::from("0"));
+            nb.push(B::from("3"));
+        }
         let cci = extension_check_count_index(nb);
         let ai = extension_object_action_index(nb);
         match (action, cci, ai) {
-            (Some(action), Some(cci), Some(ai)) => {
+            (Some(action), Some(cci), Some(ai)) if ai < nb.len() => {
                 nb[0] = B::from("4");
                 if let Some(h) = nb[1].list_mut() {
                     h[0] = B::from("1");
@@ -555,7 +600,7 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
                 repl.push(B::from(action));
                 nb.splice(cci..=ai, repl);
             }
-            _ => ctx.note(format!("{where_}: не собирается ActionOnConfigurationObjectMissing")),
+            _ => ctx.note(format!("{where_}: не собирается ActionOnConfigurationObjectMissing (записей свойств {}, ждали больше)", nb.len())),
         }
     }
 }

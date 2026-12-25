@@ -350,7 +350,8 @@ pub fn flowchart(ctx: &Ctx, src: &str, notes: &mut Vec<String>) -> R<B> {
     let mut fo = FormOpts::default();
     fo.format = ctx.fmt.clone();
     let ids = &ctx.ids;
-    fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned()));
+    let ext = ctx.ext;
+    fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { super::build::base_style(n) } else { None })));
     fo.palette_id = Some(Box::new(move |n: &str| ids.get(&format!("PaletteColor.{n}")).cloned()));
     let mut fb = Fb { ctx, form: FormCtx::new(fo) };
     let d = Some(&doc);

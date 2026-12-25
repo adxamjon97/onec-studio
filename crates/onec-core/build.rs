@@ -1,5 +1,17 @@
-//! Libraries for 1C inside the window's executable (see `runtime_libs`).
+//! libv8dark inside the window's executable: `V8DARK_EMBED=<path to libv8dark.so>` at build time
+//! (scripts/release.sh) puts the library into `OUT_DIR`; without it the copy is empty and 1C_Studio
+//! looks for the library beside itself or in target/ (see `launch::v8dark`).
 fn main() {
+    println!("cargo:rerun-if-env-changed=V8DARK_EMBED");
+    let out = std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("libv8dark.so");
+    let data = match std::env::var_os("V8DARK_EMBED") {
+        Some(p) => {
+            println!("cargo:rerun-if-changed={}", std::path::Path::new(&p).display());
+            std::fs::read(&p).unwrap_or_else(|e| panic!("V8DARK_EMBED {}: {e}", std::path::Path::new(&p).display()))
+        }
+        None => Vec::new(),
+    };
+    std::fs::write(out, data).unwrap();
     runtime_libs();
 }
 

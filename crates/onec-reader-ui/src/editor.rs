@@ -899,7 +899,13 @@ impl App {
             });
         };
         row(ui, tr("Размер шрифта"), &mut |ui| {
-            ui.add(egui::Slider::new(&mut s.code_font, 10.0..=20.0).step_by(1.0).suffix(" pt"));
+            // the kit's slider (filled up to the knob, as the theme draws it); egui's own had no fill and,
+            // squeezed by the row, kept its knob at the left edge (ST-23)
+            let mut f = ((s.code_font - 10.0) / 10.0).clamp(0.0, 1.0);
+            if kit::skin(&l).slider(ui, &mut f, 220.0).changed() {
+                s.code_font = (10.0 + f * 10.0).round();
+            }
+            ui.label(egui::RichText::new(format!("{:.0} pt", s.code_font)).color(l.text2));
         });
         row(ui, tr("Ширина табуляции"), &mut |ui| {
             kit::segmented(

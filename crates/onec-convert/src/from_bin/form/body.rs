@@ -102,7 +102,7 @@ fn index_form_commands(tree: &[B]) -> std::collections::HashMap<String, String> 
 fn walk_items(ctx: &mut Ctx, a: &B) {
     let Some(l) = a.list() else { return };
     if is_rec(Some(a)) && l.len() > 6 {
-        let cc = canon_of(l).c;
+        let cc = canon_c(l);
         let id = js_opt(at_c(l, &[1, 0]));
         let comp = companion_tag(l);
         ctx.items.insert(id.clone(), name_of(&cc));
@@ -127,7 +127,7 @@ fn walk_items(ctx: &mut Ctx, a: &B) {
                 if is_uuid(cls) {
                     let r = l[j].list().unwrap();
                     let item_id = js_opt(at_c(r, &[1, 0]));
-                    let rec = canon_of(r).c;
+                    let rec = canon_c(r);
                     let tag = tag_of(cls, &rec);
                     if let Some(tg) = tag {
                         ctx.item_tags.insert(item_id.clone(), tg);
@@ -203,13 +203,14 @@ fn form_body(tree: Vec<B>, opts: Opts, w: &mut W) -> Ctx {
         });
         let kc = k.c.clone();
         d.set("CreateButtonsGroupTitle", move |ctx, w| {
-            if ctx.opts.v85 && is(kc.first(), "59") {
+            // record 55 that 8.5.1 saved keeps the title in the same cell as 59
+            if ctx.opts.v85 && (is(kc.first(), "59") || is(kc.first(), "55")) {
                 w.local("CreateButtonsGroupTitle", kc.get(47), "", None);
             }
         });
         let kc = k.c.clone();
         d.set("CreateButtonsGroupPicture", move |ctx, w| {
-            if !ctx.opts.v85 || !is(kc.first(), "59") {
+            if !ctx.opts.v85 || !(is(kc.first(), "59") || is(kc.first(), "55")) {
                 return;
             }
             let Some(pic) = picture_value(kc.get(48), "CreateButtonsGroupPicture", ctx.opts.unresolved_type.is_some()) else { return };
@@ -257,6 +258,14 @@ fn form_body(tree: Vec<B>, opts: Opts, w: &mut W) -> Ctx {
         let cc = c.clone();
         d.set("CommandSet", move |ctx, w| form_command_set(ctx, w, &cc));
         if ctx.opts.v85 && is(k.c.first(), "59") {
+            // the cell after Group (4th from the end): ChildItemsTitleLocation, 0 = Auto (since 8.5.1)
+            let at = k.c.len().checked_sub(4).and_then(|i| k.c.get(i));
+            let loc = js_opt(at);
+            d.set("ChildItemsTitleLocation", move |_, w| {
+                if let Some(x) = child_title_location(&loc) {
+                    w.leaf("ChildItemsTitleLocation", x);
+                }
+            });
             let v = js_opt(k.c.get(57));
             d.set("ShowTitle", move |_, w| {
                 if v == "0" || v == "1" {
@@ -1004,11 +1013,23 @@ fn commands_xml(ctx: &mut Ctx, w: &mut W) {
         }
         // a plain form's command joined after the base handler keeps the handler in 17 or 18
         let after = if is(r.get(15), "2") { [r.get(17), r.get(18)].into_iter().find_map(|x| s_of(x).filter(|s| !s.is_empty())) } else { None };
+        // a borrowed command: 15 and 16 say how its handler joins the base's: {1, 2} instead of it, {1, 0} before it,
+        // {2, …, handler in 17 or 18} after it (the base form keeps the join too)
+        let borrowed_cmd = (ctx.opts.adopted || ctx.opts.base_form) && r.get(15).is_some();
         if let Some(act) = s_of(r.get(8)).filter(|s| !s.is_empty()) {
-            w.leaf("Action", act);
+            let joins = if borrowed_cmd && (is(r.get(15), "1") || is(r.get(15), "2")) { if is(r.get(16), "2") { "Override" } else { "Before" } } else { "" };
+            if joins.is_empty() {
+                w.leaf("Action", act);
+            } else {
+                w.leaf_a("Action", act, &format!(" callType=\"{joins}\""));
+            }
         }
         if let Some(a) = after {
-            w.leaf("Action", a);
+            if borrowed_cmd {
+                w.leaf_a("Action", a, " callType=\"After\"");
+            } else {
+                w.leaf("Action", a);
+            }
         }
         functional_options_xml(ctx, w, r.get(12));
         if let Some(rep) = match tok(r.get(9)) {
@@ -1202,4 +1223,14 @@ fn command_interface_xml(ctx: &mut Ctx, w: &mut W) {
         w.close(sec);
     }
     w.close("CommandInterface");
+}
+
+/// Form.ChildItemsTitleLocation of a form record 59: the enum's order (Auto, Left, LeftIfPossible, Top).
+pub(crate) fn child_title_location(code: &str) -> Option<&'static str> {
+    match code {
+        "1" => Some("Left"),
+        "2" => Some("LeftIfPossible"),
+        "3" => Some("Top"),
+        _ => None,
+    }
 }

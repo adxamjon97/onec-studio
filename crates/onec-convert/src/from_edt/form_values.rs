@@ -59,6 +59,13 @@ fn xml_type(learned: &Value, name: &str) -> XType {
         }
     }
     let look = |k: &str| learned.get(k).or_else(|| types_table().get(k));
+    // the object of an external processor or report: EDT names it `ExternalDataProcessor.X`, the Configurator dump
+    // (and the platform) `ExternalDataProcessorObject.X` — with the other name the form loses its object
+    for (edt, xml) in [("ExternalDataProcessor.", "ExternalDataProcessorObject."), ("ExternalReport.", "ExternalReportObject.")] {
+        if let Some(rest) = name.strip_prefix(edt) {
+            return XType { tag: "v8:Type".into(), text: format!("cfg:{xml}{rest}"), dq: None };
+        }
+    }
     if let Some(dot) = name.find('.') {
         let k = look(&format!("{}.", &name[..dot]));
         return XType {

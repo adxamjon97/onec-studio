@@ -193,7 +193,7 @@ fn layout(a: &[B]) -> R<Layout> {
     }
     let mut at = HashMap::new();
     let mut i = 1usize;
-    let mut fields = |at: &mut HashMap<String, usize>, i: &mut usize, names: &str| {
+    let fields = |at: &mut HashMap<String, usize>, i: &mut usize, names: &str| {
         for k in names.split(' ') {
             at.insert(k.to_string(), *i);
             *i += 1;
@@ -449,7 +449,7 @@ fn gantt_item(cx: &Cx, el: &Element, old: &mut B, points: bool) -> R<()> {
     {
         let c = list_mut(&mut x[5])?;
         let c = list_mut(c.get_mut(2).ok_or("диаграмма Ганта: цвета")?)?;
-        let mut set = |b: &mut B, tag: &str| -> R<()> {
+        let set = |b: &mut B, tag: &str| -> R<()> {
             if let Some(e) = kid(cc, tag) {
                 *b = cx.typed("Color", e, Some(&b.clone()))?;
             }

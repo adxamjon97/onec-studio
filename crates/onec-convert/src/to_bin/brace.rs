@@ -266,93 +266,198 @@ fn write_into(x: &B, first: bool, compact: bool, out: &mut String) {
 }
 
 /// Port of v8-export.js `parse`: brace text back to a value.
+///
+/// Works on the UTF-8 bytes: every delimiter (`{ } , "` and the spaces) is ASCII, so a slice cut at one is
+/// always valid UTF-8, and no `Vec<char>` copy of the text is made (it took 4 bytes per byte and was the
+/// largest allocation when reading a configuration). Nesting deeper than [`MAX_DEPTH`] is an error instead of
+/// a stack overflow on a damaged or hostile file.
 pub fn parse(text: &str) -> Result<B> {
-    let t: Vec<char> = text
-        .strip_prefix('\u{feff}')
-        .unwrap_or(text)
-        .chars()
-        .collect();
+    let t = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut p = Parser { t, b: t.as_bytes(), i: 0 };
+    let v = p.value(0)?;
+    p.ws();
+    if p.i != p.b.len() {
+        bail!("brace: extra text at {}", p.char_pos(p.i));
+    }
+    Ok(v)
+}
+
+/// The deepest nesting `parse` accepts (real files stay under a hundred levels).
+pub const MAX_DEPTH: usize = 1000;
+
+struct Parser<'a> {
+    t: &'a str,
+    b: &'a [u8],
+    i: usize,
+}
+
+impl Parser<'_> {
+    /// The position in characters, as the error messages always gave it.
+    fn char_pos(&self, byte: usize) -> usize {
+        self.t.get(..byte.min(self.b.len())).map_or(byte, |p| p.chars().count())
+    }
+    fn ws(&mut self) {
+        while self.i < self.b.len() && matches!(self.b[self.i], b' ' | b'\r' | b'\n' | b'\t') {
+            self.i += 1;
+        }
+    }
+    fn find(&self, from: usize, c: u8) -> Option<usize> {
+        memchr::memchr(c, &self.b[from..]).map(|p| p + from)
+    }
+
+    fn value(&mut self, depth: usize) -> Result<B> {
+        if depth > MAX_DEPTH {
+            bail!("brace: nesting deeper than {MAX_DEPTH} at {}", self.char_pos(self.i));
+        }
+        self.ws();
+        let c = self.b.get(self.i).copied();
+        if c == Some(b'{') {
+            if self.b[self.i + 1..].starts_with(b"#base64:") {
+                let close = self.find(self.i, b'}').ok_or_else(|| anyhow::anyhow!("brace: open base64"))?;
+                let body = &self.t[self.i + 9..close];
+                // base64 is ASCII: drop the line breaks byte by byte (char::is_whitespace on ASCII is
+                // is_ascii_whitespace plus \x0b); anything else goes the old char-by-char way
+                let raw: String = if body.is_ascii() {
+                    let v: Vec<u8> = body.bytes().filter(|&x| !(x.is_ascii_whitespace() || x == 0x0b)).collect();
+                    String::from_utf8(v).expect("ASCII stays UTF-8")
+                } else {
+                    body.chars().filter(|c| !c.is_whitespace()).collect()
+                };
+                self.i = close + 1;
+                return Ok(B::B64(raw));
+            }
+            self.i += 1;
+            let mut list = Vec::new();
+            self.ws();
+            if self.b.get(self.i) == Some(&b'}') {
+                self.i += 1;
+                return Ok(B::L(list));
+            }
+            loop {
+                list.push(self.value(depth + 1)?);
+                self.ws();
+                let c = self.b.get(self.i).copied();
+                self.i += 1;
+                match c {
+                    Some(b',') => continue,
+                    Some(b'}') => return Ok(B::L(list)),
+                    _ => bail!("brace: comma or brace expected at {}", self.char_pos(self.i - 1)),
+                }
+            }
+        }
+        if c == Some(b'"') {
+            let mut s = String::new();
+            self.i += 1;
+            loop {
+                let j = self.find(self.i, b'"').ok_or_else(|| anyhow::anyhow!("brace: open string"))?;
+                s.push_str(&self.t[self.i..j]);
+                self.i = j + 1;
+                if self.b.get(self.i) == Some(&b'"') {
+                    s.push('"');
+                    self.i += 1;
+                    continue;
+                }
+                return Ok(B::S(s));
+            }
+        }
+        if matches!(c, Some(b',') | Some(b'}')) {
+            return Ok(B::T(String::new()));
+        }
+        let k = self.i;
+        while self.i < self.b.len() && !matches!(self.b[self.i], b',' | b'{' | b'}' | b' ' | b'\r' | b'\n' | b'\t') {
+            self.i += 1;
+        }
+        if self.i == k {
+            bail!("brace: unexpected character at {}", self.char_pos(k));
+        }
+        Ok(B::T(self.t[k..self.i].to_owned()))
+    }
+}
+
+/// The parser before AL (char by char), kept for the equivalence test.
+#[cfg(test)]
+fn parse_chars(text: &str) -> Result<B> {
+    let t: Vec<char> = text.strip_prefix('\u{feff}').unwrap_or(text).chars().collect();
     let mut i = 0usize;
-    let v = value(&t, &mut i)?;
-    ws(&t, &mut i);
+    let v = old::value(&t, &mut i)?;
+    old::ws(&t, &mut i);
     if i != t.len() {
         bail!("brace: extra text at {i}");
     }
     Ok(v)
 }
 
-fn ws(t: &[char], i: &mut usize) {
-    while *i < t.len() && matches!(t[*i], ' ' | '\r' | '\n' | '\t') {
-        *i += 1;
-    }
-}
-fn starts(t: &[char], at: usize, p: &str) -> bool {
-    p.chars()
-        .enumerate()
-        .all(|(k, c)| t.get(at + k) == Some(&c))
-}
-fn find(t: &[char], from: usize, c: char) -> Option<usize> {
-    t[from..].iter().position(|x| *x == c).map(|p| p + from)
-}
-
-fn value(t: &[char], i: &mut usize) -> Result<B> {
-    ws(t, i);
-    let c = t.get(*i).copied();
-    if c == Some('{') {
-        if starts(t, *i + 1, "#base64:") {
-            let close = find(t, *i, '}').ok_or_else(|| anyhow::anyhow!("brace: open base64"))?;
-            let raw: String = t[*i + 9..close]
-                .iter()
-                .filter(|c| !c.is_whitespace())
-                .collect();
-            *i = close + 1;
-            return Ok(B::B64(raw));
+#[cfg(test)]
+mod old {
+    use super::B;
+    use anyhow::{bail, Result};
+    pub fn ws(t: &[char], i: &mut usize) {
+        while *i < t.len() && matches!(t[*i], ' ' | '\r' | '\n' | '\t') {
+            *i += 1;
         }
-        *i += 1;
-        let mut list = Vec::new();
+    }
+    fn starts(t: &[char], at: usize, p: &str) -> bool {
+        p.chars().enumerate().all(|(k, c)| t.get(at + k) == Some(&c))
+    }
+    fn find(t: &[char], from: usize, c: char) -> Option<usize> {
+        t[from..].iter().position(|x| *x == c).map(|p| p + from)
+    }
+    pub fn value(t: &[char], i: &mut usize) -> Result<B> {
         ws(t, i);
-        if t.get(*i) == Some(&'}') {
+        let c = t.get(*i).copied();
+        if c == Some('{') {
+            if starts(t, *i + 1, "#base64:") {
+                let close = find(t, *i, '}').ok_or_else(|| anyhow::anyhow!("brace: open base64"))?;
+                let raw: String = t[*i + 9..close].iter().filter(|c| !c.is_whitespace()).collect();
+                *i = close + 1;
+                return Ok(B::B64(raw));
+            }
             *i += 1;
-            return Ok(B::L(list));
-        }
-        loop {
-            list.push(value(t, i)?);
+            let mut list = Vec::new();
             ws(t, i);
-            let c = t.get(*i).copied();
-            *i += 1;
-            match c {
-                Some(',') => continue,
-                Some('}') => return Ok(B::L(list)),
-                _ => bail!("brace: comma or brace expected at {}", *i - 1),
-            }
-        }
-    }
-    if c == Some('"') {
-        let mut s = String::new();
-        *i += 1;
-        loop {
-            let j = find(t, *i, '"').ok_or_else(|| anyhow::anyhow!("brace: open string"))?;
-            s.extend(&t[*i..j]);
-            *i = j + 1;
-            if t.get(*i) == Some(&'"') {
-                s.push('"');
+            if t.get(*i) == Some(&'}') {
                 *i += 1;
-                continue;
+                return Ok(B::L(list));
             }
-            return Ok(B::S(s));
+            loop {
+                list.push(value(t, i)?);
+                ws(t, i);
+                let c = t.get(*i).copied();
+                *i += 1;
+                match c {
+                    Some(',') => continue,
+                    Some('}') => return Ok(B::L(list)),
+                    _ => bail!("brace: comma or brace expected at {}", *i - 1),
+                }
+            }
         }
+        if c == Some('"') {
+            let mut s = String::new();
+            *i += 1;
+            loop {
+                let j = find(t, *i, '"').ok_or_else(|| anyhow::anyhow!("brace: open string"))?;
+                s.extend(&t[*i..j]);
+                *i = j + 1;
+                if t.get(*i) == Some(&'"') {
+                    s.push('"');
+                    *i += 1;
+                    continue;
+                }
+                return Ok(B::S(s));
+            }
+        }
+        if matches!(c, Some(',') | Some('}')) {
+            return Ok(B::T(String::new()));
+        }
+        let k = *i;
+        while *i < t.len() && !matches!(t[*i], ',' | '{' | '}' | ' ' | '\r' | '\n' | '\t') {
+            *i += 1;
+        }
+        if *i == k {
+            bail!("brace: unexpected character at {k}");
+        }
+        Ok(B::T(t[k..*i].iter().collect()))
     }
-    if matches!(c, Some(',') | Some('}')) {
-        return Ok(B::T(String::new()));
-    }
-    let k = *i;
-    while *i < t.len() && !matches!(t[*i], ',' | '{' | '}' | ' ' | '\r' | '\n' | '\t') {
-        *i += 1;
-    }
-    if *i == k {
-        bail!("brace: unexpected character at {k}");
-    }
-    Ok(B::T(t[k..*i].iter().collect()))
 }
 
 #[cfg(test)]
@@ -364,6 +469,41 @@ mod tests {
         let v = br!["1", s("a\"b"), br!["0", "x"], "2"];
         assert_eq!(write(&v), "{1,\"a\"\"b\",\r\n{0,x},2}");
         assert_eq!(parse(&write(&v)).unwrap(), v);
+    }
+
+    #[test]
+    fn bytes_parser_matches_char_parser() {
+        let cases = [
+            "{1,\"a\"\"b\",\r\n{0,x},2}",
+            "\u{feff}{3,{1,0,abc},\"Имя\",{1,\"ru\",\"Синоним, «с запятой»\"},\"\"}",
+            "{ {#base64:QUJD\r\nREVG}, {#base64:}, тест_Ёж, -1.5e3, {}, {,}, \"\"\"\" }",
+            "{{#base64:QU\tJD\x0b\x0cRE VG\u{a0}x}}",
+            "{1,{2,{3,{4,\"глубоко\"}}}}",
+            // errors: the same message, positions in characters
+            "{1,2",
+            "{\"открыт",
+            "{1,2} хвост",
+            "{1;2}",
+            "{#base64:QUJD",
+            "",
+            "}",
+        ];
+        for c in cases {
+            let (a, b) = (parse(c), parse_chars(c));
+            match (&a, &b) {
+                (Ok(x), Ok(y)) => assert_eq!(x, y, "{c:?}"),
+                (Err(x), Err(y)) => assert_eq!(x.to_string(), y.to_string(), "{c:?}"),
+                _ => panic!("{c:?}: {a:?} vs {b:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn deep_nesting_is_an_error_not_a_crash() {
+        let deep = format!("{}{}", "{".repeat(MAX_DEPTH + 5), "}".repeat(MAX_DEPTH + 5));
+        assert!(parse(&deep).unwrap_err().to_string().contains("nesting deeper"));
+        let ok = format!("{}{}", "{".repeat(100), "}".repeat(100));
+        assert!(parse(&ok).is_ok());
     }
 
     #[test]

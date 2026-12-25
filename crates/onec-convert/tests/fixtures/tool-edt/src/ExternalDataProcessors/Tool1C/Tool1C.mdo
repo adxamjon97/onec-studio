@@ -9,7 +9,7 @@
     <key>ru</key>
     <value>1C_tool: конфигурация, терминал и файлы сервера 1С</value>
   </synonym>
-  <comment>1C_tool 1.2.0, автор 1C Studio contributor (1c-tool/sources/epf-source); только для права Администрирование</comment>
+  <comment>1C_tool 1.2.0, автор 1C Studio contributor (automation/epf); только для права Администрирование</comment>
   <containedObjects classId="c3831ec8-d8d5-4f93-8a22-f9bfae07327f" objectId="a6033cd7-3205-4f19-bf47-9747d8519a13"/>
   <defaultForm>ExternalDataProcessor.Tool1C.Form.Форма</defaultForm>
   <help>

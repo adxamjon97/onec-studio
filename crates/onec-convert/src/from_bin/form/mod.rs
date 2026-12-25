@@ -15,4 +15,4 @@ pub mod query;
 pub mod sdbl;
 pub mod style;
 
-pub use body::{form_xml, FormXml};
+pub use body::form_xml;

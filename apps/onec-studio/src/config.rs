@@ -24,6 +24,7 @@ pub enum Section {
     Releases,
     Convert,
     Reader,
+    Editor,
     Check,
     Guide,
     Settings,
@@ -31,11 +32,12 @@ pub enum Section {
 
 impl Section {
     /// In the order of the menu; Settings is the last one, at the bottom of the menu.
-    pub const ALL: [Section; 7] = [
+    pub const ALL: [Section; 8] = [
         Section::Bases,
         Section::Releases,
         Section::Convert,
         Section::Reader,
+        Section::Editor,
         Section::Check,
         Section::Guide,
         Section::Settings,
@@ -48,6 +50,7 @@ impl Section {
             Section::Releases => tr("Загрузка"),
             Section::Convert => tr("Конвертация"),
             Section::Reader => tr("Чтение базы"),
+            Section::Editor => tr("Редактор"),
             Section::Check => tr("Проверка кода"),
             Section::Guide => tr("Руководство"),
             Section::Settings => tr("Настройки"),
@@ -61,6 +64,7 @@ impl Section {
             Section::Releases => tr("Релизы 1С с releases.1c.ru: версии, файлы, загрузка, установка шаблонов"),
             Section::Convert => tr("cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С"),
             Section::Reader => tr("Файловая база .1CD, cf, cfe, epf или проект EDT без 1С — только чтение"),
+            Section::Editor => tr("Рабочая область как в EDT: проекты, правка модулей, сборка .cf/.cfe/.epf/.erf без 1С"),
             Section::Check => tr("Проверка кода BSL без Java: замечания по правилам BSL LS"),
             Section::Guide => tr("Как пользоваться каждой частью программы"),
             Section::Settings => tr("Все настройки: язык, оформление, пути, запуск 1С, редактор кода, вход"),
@@ -74,6 +78,7 @@ impl Section {
             Section::Releases => "releases",
             Section::Convert => "convert",
             Section::Reader => "reader",
+            Section::Editor => "editor",
             Section::Check => "check",
             Section::Guide => "guide",
             Section::Settings => "settings",
@@ -85,10 +90,12 @@ impl Section {
     }
 }
 
-/// How the window starts 1C:Enterprise (the launcher's defaults: Taxi in kiosk mode).
+/// How the window starts 1C:Enterprise (the launcher's defaults: Taxi in kiosk mode, dark look).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Launch {
+    /// `dark`, `light` or `original` (libv8dark; `original`: 1C as it is).
+    pub look: String,
     /// `/iTaxi /MainWindowMode Kiosk` for 1C:Enterprise.
     pub kiosk: bool,
     /// User name for `/N` (empty: 1C asks or uses OS authentication). Passwords are never kept.
@@ -104,7 +111,7 @@ fn yes() -> bool {
 
 impl Default for Launch {
     fn default() -> Self {
-        Launch { kiosk: true, user: String::new(), bundled_libs: true }
+        Launch { look: "dark".into(), kiosk: true, user: String::new(), bundled_libs: true }
     }
 }
 
@@ -123,6 +130,8 @@ pub struct Config {
     pub convert_src: String,
     pub convert_dst: String,
     pub check_path: String,
+    /// «Редактор»: the workspace folder (empty: ~/1c-workspace).
+    pub editor_workspace: String,
     /// Bases folded in the list (by folder name).
     pub folded: Vec<String>,
     /// The platform a base is started with when chosen in the window (base name → version); others: by mask.
@@ -148,6 +157,7 @@ impl Default for Config {
             convert_src: String::new(),
             convert_dst: String::new(),
             check_path: String::new(),
+            editor_workspace: String::new(),
             folded: vec![],
             base_platform: Default::default(),
             base_workspace: Default::default(),

@@ -10,6 +10,9 @@ pub mod module;
 pub mod plugin;
 pub use tree_sitter;
 pub mod rules;
+pub mod settings;
+pub mod sdbl;
+pub mod spell;
 
 pub use diag::{Diagnostic, Level, Severity};
 pub use module::Module;
@@ -20,7 +23,7 @@ pub fn check(m: &Module, only: &[String]) -> Vec<Diagnostic> {
         .iter()
         .filter(|r| {
             if only.is_empty() {
-                r.default_on
+                settings::on(r.key, r.default_on)
             } else {
                 only.iter().any(|k| k == r.key)
             }

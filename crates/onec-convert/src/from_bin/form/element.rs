@@ -183,7 +183,7 @@ fn stored_row_actions(rec: &[B], from: Option<usize>, table: bool) -> i64 {
             n += 1;
         } else if table && is(r.first(), "6") && (is(r.get(5), "0") || is(r.get(5), "2")) {
             n += 1;
-            for (_, ch) in canon_of(r).companions {
+            for (_, ch) in canon_companions(r) {
                 if let Some(l) = ch.list() {
                     if matches!(companion_tag(l), Some("ContextMenu" | "ExtendedTooltip")) {
                         n += 1;
@@ -225,7 +225,7 @@ fn addition_source_slot(c: &[B]) -> Option<usize> {
 fn nearest_table(ctx: &Ctx, id: &str) -> String {
     let mut order: Vec<(String, bool)> = Vec::new();
     fn walk(rec: &[B], order: &mut Vec<(String, bool)>) {
-        for (cls, ch) in canon_of(rec).children {
+        for (cls, ch) in canon_children(rec) {
             let Some(r) = ch.list() else { continue };
             order.push((js_opt(at_c(r, &[1, 0])), cls.starts_with("143c00f7")));
             walk(r, order);
@@ -295,16 +295,20 @@ fn default_companion(ctx: &mut Ctx, w: &mut W, tag: &str, owner: &str, generated
 }
 
 pub fn companion(ctx: &mut Ctx, w: &mut W, tag: &str, rec: &[B], owner: Option<&str>) {
-    let mut rec = rec.to_vec();
-    if !is_rec(Some(&B::L(rec.clone()))) {
+    // copied only when the id has to be replaced (before: two full copies of the record on every call)
+    let mut owned: Option<Vec<B>> = None;
+    if !is_rec_list(rec) {
         if let Some(n) = ctx.next_companion_id {
             ctx.next_companion_id = Some(n + 1);
             if rec.len() > 1 {
-                rec[1] = B::L(vec![B::T((n + 1).to_string()), B::T(ITEM.into())]);
+                let mut v = rec.to_vec();
+                v[1] = B::L(vec![B::T((n + 1).to_string()), B::T(ITEM.into())]);
+                owned = Some(v);
             }
         }
     }
-    let k = Rc::new(canon_of(&rec));
+    let rec: &[B] = owned.as_deref().unwrap_or(rec);
+    let k = Rc::new(canon_of(rec));
     let mut c = k.c.clone();
     if is(c.first(), "21") {
         c = upgrade("cd5394d0", &c);
@@ -469,10 +473,32 @@ fn is_adopted(c: &[B]) -> bool {
     false
 }
 /// The `uuid, "handler"` pairs of a record, breadth first, outside element records.
-fn event_pairs(c: &[B]) -> Vec<(String, String, Option<&'static str>)> {
+fn event_pairs(c: &[B], adopted: bool) -> Vec<(String, String, Option<&'static str>)> {
     let mut list = Vec::new();
     if is_adopted(c) {
         return list;
+    }
+    if adopted {
+        // level by level: the record's own events before those of its type block, each with its call type
+        let mut all: Option<Vec<(String, String, Option<&'static str>)>> = None;
+        let mut level: Vec<&[B]> = vec![c];
+        for _ in 0..3 {
+            let mut next: Vec<&[B]> = Vec::new();
+            for l in level {
+                for b in l {
+                    if let Some(x) = b.list().filter(|_| !is_rec(Some(b))) {
+                        match borrowed_events(x) {
+                            Some(be) => all.get_or_insert_with(Vec::new).extend(be.into_iter().map(|e| (e.0, e.1, Some(e.2)))),
+                            None => next.push(x),
+                        }
+                    }
+                }
+            }
+            level = next;
+        }
+        if let Some(all) = all {
+            return all;
+        }
     }
     let mut queue: Vec<&Vec<B>> = c.iter().filter(|x| x.list().is_some() && !is_rec(Some(x))).filter_map(|x| x.list()).collect();
     for _ in 0..3 {
@@ -520,7 +546,7 @@ fn event_name(u: &str) -> Option<&'static str> {
 }
 
 pub fn events_xml(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], unknown_list: Unknown) {
-    let list = event_pairs(c);
+    let list = event_pairs(c, ctx.opts.adopted);
     if list.is_empty() {
         return;
     }
@@ -1060,7 +1086,7 @@ fn choice_params(ctx: &Ctx, c0: &[B], d: &mut Done) {
     let mut found: Option<(Vec<B>, usize)> = None;
     'o: for sub in c0 {
         let Some(sub) = sub.list() else { continue };
-        if is_rec(Some(&B::L(sub.clone()))) {
+        if is_rec_list(sub) {
             continue;
         }
         for (i, x) in sub.iter().enumerate() {
@@ -1531,6 +1557,16 @@ pub fn element(ctx: &mut Ctx, w: &mut W, cls: &str, rec: &[B]) {
             }
         });
     }
+    if table && ctx.opts.v85 && tok(k.c.first()).parse::<u32>().is_ok_and(|v| v < 73) {
+        // a table stored before 8.5: the platform shows its command bar unless the bar has no place
+        // (no place: the platform writes false only for a choice table, cell 22 — demo 8.5.1, 3 tables)
+        let vis = if is(c.get(8), "0") { if is(c.get(22), "1") { "false" } else { "" } } else { "auto" };
+        d.set("ShowCommandBar", move |_, w| {
+            if !vis.is_empty() {
+                w.leaf("ShowCommandBar", vis)
+            }
+        });
+    }
     if table && is(k.c.first(), "73") && is(k.c.get(103), "1") && ctx.opts.v85 {
         let vis = if is(k.c.get(8), "0") {
             Some("false")
@@ -1777,7 +1813,7 @@ pub fn element(ctx: &mut Ctx, w: &mut W, cls: &str, rec: &[B]) {
     }
     if tag == "GanttChartField" {
         let gt = k.companions.iter().map(|(_, r)| r).find(|r| {
-            r.list().is_some_and(|l| companion_tag(l).is_none() && tag_of(TABLE_CLASS, &canon_of(l).c) == Some("Table") && l.len() > 60)
+            r.list().is_some_and(|l| companion_tag(l).is_none() && tag_of(TABLE_CLASS, &canon_c(l)) == Some("Table") && l.len() > 60)
         });
         if let Some(gt) = gt.and_then(|g| g.list()).cloned() {
             d.set("Table", move |ctx, w| element(ctx, w, TABLE_CLASS, &gt));

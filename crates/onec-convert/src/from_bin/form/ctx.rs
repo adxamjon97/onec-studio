@@ -4,7 +4,6 @@
 use super::core::*;
 use crate::to_bin::brace::B;
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 
 /// What a configuration's form asks of the configuration (v8-cf-export.js formOptions); an external
 /// file's form has none of it.
@@ -73,6 +72,10 @@ pub trait Hooks: super::query::Tables {
     fn member_kind(&self, _table: &str, _field: &str) -> Option<String> {
         None
     }
+    /// a metadata member's platform type of its own (v8:ValueListType, v8:StandardPeriod…), by its uuid
+    fn metadata_member_type(&self, _id: &str) -> Option<String> {
+        None
+    }
     /// a table (uuid or full name) has the field
     fn table_has_field(&self, table: &str, field: &str) -> bool;
     /// a table (uuid or full name) has a tabular section of that name
@@ -94,7 +97,7 @@ pub trait Hooks: super::query::Tables {
         None
     }
     /// what a query can read of a table (queryTableFields of a configuration; None: not known)
-    fn query_table_fields(&self, _table: &str, _source_class: Option<&str>) -> Option<std::rc::Rc<TableSchema>> {
+    fn query_table_fields(&self, _table: &str, _source_class: Option<&str>) -> Option<std::sync::Arc<TableSchema>> {
         None
     }
     /// a member's present name when the given one differs from it in case alone
@@ -127,10 +130,10 @@ pub struct Opts {
     pub unresolved_type: Option<String>,
     pub option_ids: bool,
     /// the object's members by uuid, its types by id, its tabular sections
-    pub members: Rc<HashMap<String, String>>,
-    pub types: Rc<HashMap<String, String>>,
-    pub tabular: Rc<HashSet<String>>,
-    pub composers: Rc<HashSet<String>>,
+    pub members: std::sync::Arc<HashMap<String, String>>,
+    pub types: std::sync::Arc<HashMap<String, String>>,
+    pub tabular: std::sync::Arc<HashSet<String>>,
+    pub composers: std::sync::Arc<HashSet<String>>,
     /// the form declares no composition schema namespace (compatibility before 8.3.19)
     pub no_dcssch: bool,
     /// the form belongs to an external object (an external file)
@@ -138,6 +141,10 @@ pub struct Opts {
     /// the export of a configuration: `Some(false)` a configuration's, `Some(true)` an extension's
     pub ext: Option<bool>,
     pub compat: u32,
+    /// a form an extension borrows: its events are `{n, (event, "before")×n, 1, 0, …}` with call types
+    pub adopted: bool,
+    /// the base form of a borrowed one (BaseForm)
+    pub base_form: bool,
     pub hooks: Option<std::rc::Rc<dyn Hooks>>,
 }
 impl Opts {
@@ -181,6 +188,9 @@ impl Opts {
     pub fn member_kind(&self, table: &str, field: &str) -> Option<String> {
         self.hooks.as_ref().and_then(|h| h.member_kind(table, field))
     }
+    pub fn metadata_member_type(&self, id: &str) -> Option<String> {
+        self.hooks.as_ref().and_then(|h| h.metadata_member_type(id))
+    }
     pub fn constants_use_always(&self, v85: bool) -> Option<Vec<String>> {
         self.hooks.as_ref().and_then(|h| h.constants_use_always(v85))
     }
@@ -209,7 +219,7 @@ impl Opts {
         }
         disabled.then_some(Err(()))
     }
-    pub fn query_table_fields(&self, table: &str, source_class: Option<&str>) -> Option<std::rc::Rc<TableSchema>> {
+    pub fn query_table_fields(&self, table: &str, source_class: Option<&str>) -> Option<std::sync::Arc<TableSchema>> {
         self.hooks.as_ref().and_then(|h| h.query_table_fields(table, source_class))
     }
     pub fn table_field_case(&self, table: &str, field: &str) -> Option<String> {

@@ -168,6 +168,10 @@ pub fn table_has_command(ctx: &Ctx, cc: &[B], name: &str) -> bool {
 
 /// The commands a table's command set writes (`c` as stored, `cc` upgraded).
 pub fn table_commands_shown(ctx: &Ctx, c: &[B], set: TableSet, cc: Option<&[B]>, of_form: bool) -> Vec<String> {
+    // a table bound to no data has no commands of its own: the platform writes no command set (ST-35)
+    if !of_form && list(cc.unwrap_or(c).get(11)).is_some_and(|d| !(num(d.first()).unwrap_or(f64::NAN) > 0.0)) {
+        return Vec::new();
+    }
     if ctx.opts.hooks.is_some() {
         return table_commands_shown_conf(ctx, c, set, cc, of_form);
     }
@@ -378,7 +382,8 @@ pub fn command_name(ctx: &mut Ctx, v: Option<&B>) -> Option<String> {
     }
     let Some(owner) = owner else { return Some(raw) };
     if let Some(t) = tag {
-        if t != "Table" && !t.ends_with("Field") {
+        // a label field has no list output of its own (ST-35)
+        if t != "Table" && !t.ends_with("Field") || t == "LabelField" && std == "OutputList" {
             return Some(raw);
         }
     }
@@ -403,7 +408,9 @@ pub fn command_name(ctx: &mut Ctx, v: Option<&B>) -> Option<String> {
             }
         }
         if let Some(ex) = ctx.excluded.get(&n) {
-            if if std == "Delete" { ex.delete_ids.contains(&u) } else { ex.names.iter().any(|x| x == std) } {
+            // 8.5: a table that excludes its Delete names no other Delete either (demo 8.5.1: `5:ec576e13…`)
+            let delete_excluded = ex.delete_ids.contains(&u) || ctx.opts.v85 && !ex.delete_ids.is_empty();
+            if if std == "Delete" { delete_excluded } else { ex.names.iter().any(|x| x == std) } {
                 return Some(raw);
             }
         }
@@ -636,6 +643,23 @@ fn table_has_command_conf(ctx: &Ctx, cc: &[B], name: &str) -> bool {
             return false;
         }
         if name == "CreateFolder" && !list_allows_create_folder(ctx, a) {
+            return false;
+        }
+        // a virtual table of a register (`AccumulationRegister.X.Balance`) is read only and flat: the platform
+        // keeps no such commands (ST-35: ibcmd 8.5.4 «Неверное имя команды элемента формы»)
+        if matches!(name, "Copy" | "Create" | "Delete" | "HierarchicalList" | "LevelDown" | "LevelUp" | "List" | "Tree")
+            && main_s.split('.').next().is_some_and(|k| {
+                let cat = list_props(&a.rec).get("MainTableCategory").and_then(|m| list(Some(m))).and_then(|m| m.get(1)).map(js).unwrap_or_default();
+                k.ends_with("Register") && super::listset::virtual_table(k, &cat).is_some()
+            })
+        {
+            return false;
+        }
+    }
+    // CheckAll/UncheckAll belong to a value list only (a value tree has none: ST-35)
+    if VALUE_LIST_COMMANDS.contains(&name) && name != "Pickup" && la == ListAttr::Null && is(at_c(cc, &[11, 0]), "1") {
+        let id = js_opt(at_c(cc, &[11, 1, 0]));
+        if single_type(ctx, &id).is_some_and(|t| t != "v8:ValueListType") {
             return false;
         }
     }

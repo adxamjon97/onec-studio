@@ -294,7 +294,38 @@ pub fn cai(src: &Path, rel: &str) -> Result<Files> {
         a("xmlns:xsi", "http://www.w3.org/2001/XMLSchema-instance"),
         a("xsi:type", "InterfaceLayouter"),
     ];
-    Ok(out(rel, "ClientApplicationInterface", el("ClientApplicationInterface", ns, kids, None)))
+    let mut files = out(rel, "ClientApplicationInterface", el("ClientApplicationInterface", ns, kids, None));
+    // the platform writes an empty group open and closed, on two lines
+    for (_, b) in files.iter_mut() {
+        let t = String::from_utf8_lossy(b);
+        let t = crate::re!(r#"(\r?\n)(\t+)(<group id="[^"]*")/>"#).replace_all(&t, "$1$2$3>$1$2</group>").into_owned();
+        *b = t.into_bytes();
+    }
+    Ok(files)
+}
+
+/// Flowchart.scheme → Ext/Flowchart.xml: the reverse of to_edt flowchart_to_edt (the same XML without the format
+/// version): the version back (in_format sets the project's), CRLF and the BOM of the dump.
+pub fn flowchart(src: &Path, rel: &str) -> Result<Files> {
+    let raw = read_file(src, rel)?;
+    let t = String::from_utf8_lossy(strip_bom(&raw)).replace("\r\n", "\n");
+    let t = crate::re!(r"(<GraphicalSchema\b[^>]*?)(/?>)").replacen(&t, 1, "$1 version=\"2.20\"$2").into_owned();
+    let mut out = BOM.to_vec();
+    out.extend_from_slice(crate::common::fs::crlf(&t).as_bytes());
+    Ok(vec![(ext_path(rel, "Flowchart"), out)])
+}
+
+/// Configuration.distr → Ext/ParentConfigurations.bin: the form without parents only (the reverse of to_edt
+/// distr_to_edt); a configuration on support keeps its parents in ParentConfigurations/*.cf.
+pub fn distr(src: &Path, rel: &str) -> Result<Option<Files>> {
+    let d = read_edt(src, rel)?;
+    let v = d.attr("version").unwrap_or("");
+    if !d.children.is_empty() || d.attr("updateAvailable") != Some("true") || v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+        return Ok(None);
+    }
+    let mut out = BOM.to_vec();
+    out.extend_from_slice(format!("{{{v},0,0,0,1,0}}").as_bytes());
+    Ok(Some(vec![("Ext/ParentConfigurations.bin".to_string(), out)]))
 }
 
 /// Template.htmldoc → Ext/Template.xml: the languages of the HTML document's pages.
@@ -361,5 +392,30 @@ mod tests {
         let (t, l, b) = (x.find("<top>").unwrap(), x.find("<left>").unwrap(), x.find("<bottom>").unwrap());
         assert!(t < l && l < b, "{x}");
         assert!(x.contains(r#"<group id="g1""#), "{x}");
+        // ST-30: an empty group is written open and closed, as the platform does
+        assert!(x.contains("<group id=\"g1\">\r\n\t\t</group>"), "{x}");
+    }
+
+    /// ST-30: the business process's route map and the parents of a configuration come back from EDT
+    /// (they waited as "not converted" before): the dump's bytes, BOM and CRLF.
+    #[test]
+    fn flowchart_and_parent_configurations_come_back() {
+        let dir = std::env::temp_dir().join(format!("onec-st30-misc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let xml = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<GraphicalSchema xmlns=\"http://v8.1c.ru/8.3/xcf/scheme\" version=\"2.20\">\r\n\t<BackColor>style:FieldBackColor</BackColor>\r\n</GraphicalSchema>";
+        crate::common::fs::write_file(&dir.join("x"), "BusinessProcesses/Б/Ext/Flowchart.xml", xml.as_bytes()).unwrap();
+        let edt = crate::to_edt::misc::flowchart_to_edt(&dir.join("x"), "BusinessProcesses/Б/Ext/Flowchart.xml").unwrap();
+        crate::common::fs::write_file(&dir.join("e"), "BusinessProcesses/Б/Flowchart.scheme", &edt).unwrap();
+        let back = super::flowchart(&dir.join("e"), "BusinessProcesses/Б/Flowchart.scheme").unwrap();
+        assert_eq!(back[0].0, "BusinessProcesses/Б/Ext/Flowchart.xml");
+        assert_eq!(String::from_utf8_lossy(&back[0].1), xml);
+
+        let bin = "\u{feff}{6,0,0,0,1,0}";
+        crate::common::fs::write_file(&dir.join("x"), "Ext/ParentConfigurations.bin", bin.as_bytes()).unwrap();
+        let edt = crate::to_edt::misc::distr_to_edt(&dir.join("x"), "Ext/ParentConfigurations.bin").unwrap().unwrap();
+        crate::common::fs::write_file(&dir.join("e"), "Configuration/Configuration.distr", &edt).unwrap();
+        let back = super::distr(&dir.join("e"), "Configuration/Configuration.distr").unwrap().unwrap();
+        assert_eq!((back[0].0.as_str(), String::from_utf8_lossy(&back[0].1).as_ref()), ("Ext/ParentConfigurations.bin", bin));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -890,7 +890,7 @@ fn scale(w: &mut W, c: &Cx, k: &str) {
     let title_props = props.len();
     put(&mut props, "titlePlacement", "", sl.get(3), "\"2\"");
     if has_options {
-        let mut take = |c: &mut usize| {
+        let take = |c: &mut usize| {
             let v = sl.get(*c);
             *c += 1;
             v
@@ -899,7 +899,7 @@ fn scale(w: &mut W, c: &Cx, k: &str) {
         put(&mut props, "gridLinesShowMode", "", x, "\"2\"");
         let x = take(&mut cursor);
         put(&mut props, "scaleLabelLocation", "", x, "\"0\"");
-        let mut line = |props: &mut Vec<(String, String, Option<B>)>, c: &mut usize, name: &str, ok: &mut bool| {
+        let line = |props: &mut Vec<(String, String, Option<B>)>, c: &mut usize, name: &str, ok: &mut bool| {
             let flag = sl.get(*c);
             *c += 1;
             if is(flag, "0") {

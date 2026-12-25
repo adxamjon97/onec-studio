@@ -3,7 +3,6 @@
 //! a server state or a part with items is not written here yet and keeps the list without settings).
 use super::core::*;
 use super::ctx::*;
-use super::datapath::list_tilde;
 use crate::to_bin::brace::B;
 use crate::to_bin::form::data::t;
 
@@ -473,6 +472,14 @@ pub fn list_settings_xml(ctx: &mut Ctx, w: &mut W, rec: &[B], after_always: &mut
     if let Some(q) = p.get("QueryText").and_then(|v| list(Some(v))).and_then(|l| str_of(l.get(1))).filter(|q| !q.is_empty()) {
         w.leaf("QueryText", q);
     }
+    for n in &declared {
+        match n.local.as_str() {
+            "Field" => put_node(w, n, "Field", &attrs_of(n)),
+            "ExpressionField" => put_node(w, n, "CalculatedField", ""),
+            _ => put_node(w, n, "Parameter", ""),
+        }
+    }
+    // the main table and the key come after the fields and parameters the list declares (the export's order)
     if let Some(n) = &name {
         w.leaf("MainTable", n);
     }
@@ -489,53 +496,6 @@ pub fn list_settings_xml(ctx: &mut Ctx, w: &mut W, rec: &[B], after_always: &mut
             if let Some(s) = list(Some(k)).and_then(|k| str_of(k.get(1))) {
                 w.leaf("KeyField", s);
             }
-        }
-    }
-    // the prefixes of the form's root for the namespaces the state declares itself (d3p1 → v8)
-    fn std_name(n: &crate::tree::parse::Element, name: &str) -> String {
-        let Some((p, local)) = name.split_once(':') else { return name.to_string() };
-        let prefix = match n.nsmap.get(p).map(String::as_str) {
-            Some("http://v8.1c.ru/8.1/data/core") => "v8",
-            Some("http://v8.1c.ru/8.1/data-composition-system/schema") => "dcssch",
-            Some("http://v8.1c.ru/8.1/data-composition-system/core") => "dcscor",
-            Some("http://v8.1c.ru/8.1/data-composition-system/settings") => "dcsset",
-            Some("http://www.w3.org/2001/XMLSchema") => "xs",
-            Some("http://www.w3.org/2001/XMLSchema-instance") => "xsi",
-            _ => p,
-        };
-        format!("{prefix}:{local}")
-    }
-    fn attrs_of(n: &crate::tree::parse::Element) -> String {
-        n.attrs
-            .iter()
-            .filter(|a| !a.name.starts_with("xmlns"))
-            .map(|a| {
-                let v = if a.name == "xsi:type" { std_name(n, &a.value) } else { a.value.clone() };
-                format!(" {}=\"{}\"", std_name(n, &a.name), v)
-            })
-            .collect()
-    }
-    fn put_node(w: &mut W, n: &crate::tree::parse::Element, tag: &str, attrs: &str) {
-        if n.children.is_empty() {
-            if n.text.is_empty() {
-                w.empty(tag, attrs);
-            } else {
-                w.leaf_a(tag, &n.text, attrs);
-            }
-            return;
-        }
-        w.open(tag, attrs);
-        for c in &n.children {
-            let name = if c.name.starts_with("v8:") { c.name.clone() } else { std_name(c, &c.name) };
-            put_node(w, c, &name, &attrs_of(c));
-        }
-        w.close(tag);
-    }
-    for n in &declared {
-        match n.local.as_str() {
-            "Field" => put_node(w, n, "Field", &attrs_of(n)),
-            "ExpressionField" => put_node(w, n, "CalculatedField", ""),
-            _ => put_node(w, n, "Parameter", ""),
         }
     }
     let mut order = Vec::new();
@@ -565,6 +525,9 @@ pub fn list_settings_xml(ctx: &mut Ctx, w: &mut W, rec: &[B], after_always: &mut
     let part = |w: &mut W, root: &str, tag: &str, id: &str| {
         if let Some((_, lines)) = plines.iter().find(|(r, _)| r == root) {
             let mut lines = lines.clone();
+            if root == "DataParameterValues" && ctx.opts.v85 {
+                lines = drop_unset_parameters(lines);
+            }
             if root == "Filter" {
                 let normalize = ctx.opts.ext == Some(false) && (ctx.opts.v85 || legacy_settings);
                 let explicit_id = lines.iter().any(|l| crate::re!(r"^\t<dcsset:userSettingID>[^<]+").is_match(l));
@@ -664,4 +627,126 @@ pub fn list_settings_xml(ctx: &mut Ctx, w: &mut W, rec: &[B], after_always: &mut
     w.close("ListSettings");
     w.close("Settings");
     true
+}
+
+// the prefixes of the form's root for the namespaces the state declares itself (d3p1 → v8)
+pub(crate) fn std_name(n: &crate::tree::parse::Element, name: &str) -> String {
+    // an element in a default namespace of its own (<Type xmlns="…/data/core">) takes the prefix of the form's root:
+    // in the form the default namespace is logform, and ibcmd rejects <Type> there (ED-8)
+    let (p, local) = match name.split_once(':') {
+        Some(x) => x,
+        None if name == n.name && !n.ns.is_empty() => ("", name),
+        None => return name.to_string(),
+    };
+    let prefix = match n.nsmap.get(p).map(String::as_str) {
+        Some("http://v8.1c.ru/8.1/data/core") => "v8",
+        Some("http://v8.1c.ru/8.1/data-composition-system/schema") => "dcssch",
+        Some("http://v8.1c.ru/8.1/data-composition-system/core") => "dcscor",
+        Some("http://v8.1c.ru/8.1/data-composition-system/settings") => "dcsset",
+        Some("http://www.w3.org/2001/XMLSchema") => "xs",
+        Some("http://www.w3.org/2001/XMLSchema-instance") => "xsi",
+        _ if p.is_empty() => return local.to_string(),
+        _ => p,
+    };
+    format!("{prefix}:{local}")
+}
+pub(crate) fn attrs_of(n: &crate::tree::parse::Element) -> String {
+    n.attrs
+        .iter()
+        .filter(|a| !a.name.starts_with("xmlns"))
+        .map(|a| {
+            let v = if a.name == "xsi:type" { std_name(n, &a.value) } else { a.value.clone() };
+            format!(" {}=\"{}\"", std_name(n, &a.name), v)
+        })
+        .collect()
+}
+pub(crate) fn put_node(w: &mut W, n: &crate::tree::parse::Element, tag: &str, attrs: &str) {
+    // an empty value of a reference parameter: the export writes it nil, as in a schema of its own
+    if n.children.is_empty() && n.text.is_empty() && attrs == " xsi:type=\"dcscor:DesignTimeValue\"" {
+        w.empty(tag, " xsi:nil=\"true\"");
+        return;
+    }
+    if n.children.is_empty() {
+        if n.text.is_empty() {
+            w.empty(tag, attrs);
+        } else {
+            w.leaf_a(tag, &n.text, attrs);
+        }
+        return;
+    }
+    w.open(tag, attrs);
+    for c in &n.children {
+        let name = if c.name.starts_with("v8:") { c.name.clone() } else { std_name(c, &c.name) };
+        put_node(w, c, &name, &attrs_of(c));
+    }
+    w.close(tag);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ED-8c: 8.5 drops a data parameter that is off and has no value, and keeps the empty element.
+    #[test]
+    fn unset_data_parameter_is_dropped() {
+        let l = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let lines = l(&[
+            "\t<dcsset:dataParameters>",
+            "\t\t<dcscor:item xsi:type=\"dcsset:SettingsParameterValue\">",
+            "\t\t\t<dcscor:use>false</dcscor:use>",
+            "\t\t\t<dcscor:parameter>Склад</dcscor:parameter>",
+            "\t\t\t<dcscor:value xsi:nil=\"true\"/>",
+            "\t\t</dcscor:item>",
+            "\t</dcsset:dataParameters>",
+        ]);
+        assert_eq!(drop_unset_parameters(lines), l(&["\t<dcsset:dataParameters/>"]));
+        // a parameter with a value stays
+        let kept = l(&[
+            "\t<dcsset:dataParameters>",
+            "\t\t<dcscor:item xsi:type=\"dcsset:SettingsParameterValue\">",
+            "\t\t\t<dcscor:use>false</dcscor:use>",
+            "\t\t\t<dcscor:parameter>Склад</dcscor:parameter>",
+            "\t\t\t<dcscor:value xsi:type=\"xs:boolean\">true</dcscor:value>",
+            "\t\t</dcscor:item>",
+            "\t</dcsset:dataParameters>",
+        ]);
+        assert_eq!(drop_unset_parameters(kept.clone()), kept);
+    }
+
+    /// ED-8: a parameter a dynamic list declares in its server state (8.5) keeps its type in the namespace v8.
+    /// Without the prefix ibcmd 8.5.4 rejects the form: «Ошибка преобразования данных XDTO: … TypeDescription».
+    #[test]
+    fn declared_parameter_type_keeps_v8_prefix() {
+        let x = r#"<State xmlns="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core"><Parameter><name>Дата</name><valueType><Type xmlns="http://v8.1c.ru/8.1/data/core">xs:dateTime</Type><DateQualifiers xmlns="http://v8.1c.ru/8.1/data/core"><DateFractions>DateTime</DateFractions></DateQualifiers></valueType><value xsi:type="dcscor:DesignTimeValue"/></Parameter></State>"#;
+        let d = crate::tree::parse::parse(x).unwrap();
+        let mut w = W { lines: vec![], d: 0 };
+        put_node(&mut w, &d.children[0], "Parameter", "");
+        let out = w.lines.join("\n");
+        assert!(out.contains("<dcssch:valueType>\n\t\t<v8:Type>xs:dateTime</v8:Type>"), "{out}");
+        assert!(out.contains("<v8:DateQualifiers>\n\t\t\t<v8:DateFractions>DateTime</v8:DateFractions>"), "{out}");
+        assert!(out.contains("<dcssch:value xsi:nil=\"true\"/>"), "{out}");
+        assert!(!out.contains("<Type>") && !out.contains("<DateQualifiers>"), "{out}");
+    }
+}
+
+/// 8.5 does not export a data parameter that is off and has no value: `<dcsset:dataParameters/>` stays.
+fn drop_unset_parameters(lines: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    let mut i = 0;
+    while i < lines.len() {
+        let t = |k: usize| lines.get(i + k).map(|l| l.trim()).unwrap_or("");
+        if t(0) == r#"<dcscor:item xsi:type="dcsset:SettingsParameterValue">"# && t(1) == "<dcscor:use>false</dcscor:use>"
+            && t(2).starts_with("<dcscor:parameter>") && t(3) == r#"<dcscor:value xsi:nil="true"/>"# && t(4) == "</dcscor:item>"
+        {
+            i += 5;
+            continue;
+        }
+        out.push(lines[i].clone());
+        i += 1;
+    }
+    if out.len() == 2 && out[0].trim() == "<dcsset:dataParameters>" && out[1].trim() == "</dcsset:dataParameters>" {
+        let pad: String = out[0].chars().take_while(|c| *c == '\t').collect();
+        return vec![format!("{pad}<dcsset:dataParameters/>")];
+    }
+    out
 }

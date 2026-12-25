@@ -14,6 +14,8 @@ pub mod format;
 pub mod check;
 pub mod config;
 pub mod db;
+pub mod dt;
+pub mod eventlog;
 pub mod export;
 pub mod forms;
 pub mod modules;

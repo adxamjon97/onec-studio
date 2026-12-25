@@ -47,7 +47,11 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             || names.iter().any(|ns| is_name(name, ns))
             || (t == ModuleType::Form && FORM_TABLE.iter().any(|p| lower.starts_with(&p.to_lowercase())));
         if !ok {
-            out.push(r.at(m, m.span(reg.child(0).unwrap(), n), format!("Нужно удалить нестандартный раздел \"{name}\"")));
+            // from the word `Область` (BSL LS does not count the `#`)
+            let kw = reg.child(0).unwrap();
+            let skip = m.src(kw).len() - m.src(kw).trim_start_matches(['#', ' ', '\t']).len();
+            let start = m.pos_of_byte(kw.start_byte() + skip);
+            out.push(r.at(m, (start, m.range(n).1), format!("Нужно удалить нестандартный раздел \"{name}\"")));
         }
     }
     out

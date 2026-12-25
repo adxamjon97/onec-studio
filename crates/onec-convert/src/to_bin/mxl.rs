@@ -139,6 +139,20 @@ const BITS: [&str; 48] = [
     "indent", "autoIndent", "editFormat", "columnSizeChange", "mask", "picIndex", "picHorizontalAlignment", "picVerticalAlignment", "pictureSizeMode", "textPosition",
     "autoWidthCalculation", "widthWeightFactor", "leftMargin", "topMargin", "rightMargin", "bottomMargin", "highlightMode", "showEditMode",
 ];
+/// A chart record of 8.3 (a stream of version 9): the platform ends its settings with one more, empty, item
+/// (`…,{0,0,0,0},0,}}`); without it 8.5.4 loads the stream but cannot export the template (ST-37).
+fn chart_v9(rec: B) -> B {
+    match rec {
+        B::L(mut v) => {
+            if let Some(B::L(inner)) = v.last_mut() {
+                inner.push(tk(""));
+            }
+            B::L(v)
+        }
+        r => r,
+    }
+}
+
 /// The record of an empty chart (or Gantt chart) drawing, as the platform writes it.
 pub(crate) fn default_chart(gantt: bool) -> B {
     static RECS: std::sync::LazyLock<Vec<B>> = std::sync::LazyLock::new(|| {
@@ -224,10 +238,13 @@ struct C<'a, 'o> {
     extra_ids: Vec<String>,
     /// a format's index in the XML → its index in the binary table
     fmap: Vec<usize>,
+    /// the stream's version: 9 (8.3) or 12 (8.5)
+    ver: u16,
 }
 
 fn sheet(doc: &Element, o: &MxlBuildOpts, ver: u16, top: bool) -> Result<B, String> {
     let mut c = C {
+        ver,
         o,
         lang: String::new(),
         formats: doc.kids_named("format").collect(),
@@ -1068,7 +1085,9 @@ impl<'a, 'o> C<'a, 'o> {
             if tfl {
                 tail.push(tk("1"));
                 tail.push(l(vec![tk("0"), t]));
-            } else {
+            } else if self.ver >= 12 {
+                // 8.3 (version 9) ends a text cell with its text: a trailing 0 there makes 8.5.4 refuse to export
+                // the template («Ошибка формата потока», ST-37)
                 tail.push(tk("0"));
             }
         }
@@ -1122,7 +1141,8 @@ impl<'a, 'o> C<'a, 'o> {
             if tfl {
                 tail.push(tk("1"));
                 tail.push(l(vec![tk("0"), t]));
-            } else {
+            } else if self.ver >= 12 {
+                // as in a cell: 8.3 (version 9) ends the text of a drawing with the text itself (ST-37)
                 tail.push(tk("0"));
             }
         }
@@ -1149,6 +1169,7 @@ impl<'a, 'o> C<'a, 'o> {
                 let gantt = chart == Some(true);
                 v.push(tk(if gantt { "e5fdc112-5c84-4a16-9728-72b85692b6e2" } else { "a8b97779-1a4b-4059-b09c-807f86d2a461" }));
                 match d.kid("object") {
+                    None if !gantt && self.ver < 12 => v.push(chart_v9(default_chart(false))),
                     None => v.push(default_chart(gantt)),
                     Some(obj) => {
                         // the learned Gantt chart's own chart record serves a plain chart too
@@ -1182,6 +1203,20 @@ impl<'a, 'o> C<'a, 'o> {
         Ok(l(vec![b, e, tk(level.to_string()), title, tk(o), tk(gv.to_string())]))
     }
     fn picture(&self, p: &Element) -> Result<B, String> {
+        let r = self.picture_record(p)?;
+        // 8.5 has no cell before the last one ("Ошибка формата потока" with it, ED-8c); 8.3 has it only after the
+        // data of a picture of its own (`{4,3,…,{data},0,""}`): a reference or an empty picture has 9 cells there too,
+        // with 10 the platform 8.5 loads the stream but cannot export it (ST-37)
+        let own_data = matches!(&r, B::L(v) if v.get(1).is_some_and(|t| matches!(t, B::T(x) if x == "3")));
+        Ok(match r {
+            B::L(mut v) if v.len() == 10 && (self.o.format == "85" || !own_data) => {
+                v.remove(8);
+                B::L(v)
+            }
+            r => r,
+        })
+    }
+    fn picture_record(&self, p: &Element) -> Result<B, String> {
         let t = p.attr("t");
         let tx = p.attr("tx");
         let ty = p.attr("ty");
@@ -1300,6 +1335,31 @@ mod tests {
 }
 
 #[cfg(test)]
+mod picture_tests {
+    use super::*;
+    /// ED-8c, ST-37: a picture of a template has 9 cells in 8.5 and in 8.3 (as the platform 8.3 writes it); with 10
+    /// the platform 8.5 loads the configuration but cannot export it: «Ошибка формата потока».
+    #[test]
+    fn empty_picture_by_format() {
+        let p = crate::tree::parse::parse("<picture/>").unwrap();
+        let p = &p;
+        let cells = |format: &str| {
+            let o = MxlBuildOpts { format: format.into(), compatibility: 0, version: String::new(), id_of: None, type_id: None };
+            let c = C { o: &o, lang: String::new(), formats: vec![], lines: vec![], fonts: vec![], colors: vec![], number_formats: vec![], types: vec![], controls: vec![], masks: vec![], extra_ids: vec![], fmap: vec![], ver: 12 };
+            crate::to_bin::brace::write_compact(&c.picture(p).unwrap())
+        };
+        assert_eq!(cells("85"), r#"{4,0,{0},"",-1,-1,1,0,""}"#);
+        assert_eq!(cells("83"), r#"{4,0,{0},"",-1,-1,1,0,""}"#);
+        // a picture of its own keeps the cell after its data in 8.3 (the platform 8.3 writes it so)
+        let own = crate::tree::parse::parse(r#"<picture t="false">iVBORw0KGgo=</picture>"#).unwrap();
+        let o = MxlBuildOpts { format: "83".into(), compatibility: 0, version: String::new(), id_of: None, type_id: None };
+        let c = C { o: &o, lang: String::new(), formats: vec![], lines: vec![], fonts: vec![], colors: vec![], number_formats: vec![], types: vec![], controls: vec![], masks: vec![], extra_ids: vec![], fmap: vec![], ver: 9 };
+        let w = crate::to_bin::brace::write_compact(&c.picture(&own).unwrap());
+        assert!(w.starts_with("{4,3,{0},\"\",-1,-1,0,{") && w.ends_with("},0,\"\"}"), "{w}");
+    }
+}
+
+#[cfg(test)]
 mod chart_tests {
     #[test]
     fn default_charts_parse() {
@@ -1308,5 +1368,48 @@ mod chart_tests {
         let (c, g) = (crate::to_bin::brace::write(&c), crate::to_bin::brace::write(&g));
         assert!(c.contains("{11}") && c.contains("{70,"), "{}", &c[..40]);
         assert!(g.contains("{17,") && g.contains("{73,"), "{}", &g[..40]);
+    }
+}
+
+#[cfg(test)]
+mod text_cell_tests {
+    /// ST-37: 8.3 (version 9) ends a text cell with its text; 8.5 (version 12) adds a 0.
+    #[test]
+    fn empty_chart_of_8_3_ends_with_an_empty_item() {
+        let w = crate::to_bin::brace::write_compact(&super::chart_v9(super::default_chart(false)));
+        assert!(w.starts_with("{{11},{70,") && w.ends_with("{0,0,0,0},0,}}"), "{}", &w[w.len() - 40..]);
+        let w = crate::to_bin::brace::write_compact(&super::default_chart(false));
+        assert!(w.ends_with("{0,0,0,0},0}}"), "{}", &w[w.len() - 40..]);
+    }
+    #[test]
+    fn text_cell_tail_follows_version() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<document xmlns="http://v8.1c.ru/8.2/data/spreadsheet" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<languageSettings><currentLanguage>ru</currentLanguage><defaultLanguage>ru</defaultLanguage>
+		<languageInfo><id>ru</id><code>Русский</code><description>Русский</description></languageInfo></languageSettings>
+	<columns><size>1</size></columns>
+	<rowsItem><index>0</index><row><c><c><f>0</f><tl><v8:item><v8:lang>ru</v8:lang><v8:content>Текст</v8:content></v8:item></tl>
+		<note><drawingType>Comment</drawingType><id>0</id><formatIndex>0</formatIndex>
+			<text><v8:item><v8:lang>ru</v8:lang><v8:content>Примечание</v8:content></v8:item></text>
+			<beginRow>0</beginRow><beginRowOffset>0</beginRowOffset><endRow>0</endRow><endRowOffset>0</endRowOffset>
+			<beginColumn>0</beginColumn><beginColumnOffset>0</beginColumnOffset><endColumn>0</endColumn><endColumnOffset>0</endColumnOffset>
+			<autoSize>false</autoSize><pictureSize>Stretch</pictureSize></note></c></c></row></rowsItem>
+	<templateMode>true</templateMode>
+	<defaultFormatIndex>1</defaultFormatIndex>
+	<height>1</height>
+	<vgRows>1</vgRows>
+	<format><width>72</width></format>
+</document>"#;
+        let build = |format: &str| {
+            let o = super::MxlBuildOpts { format: format.into(), compatibility: 0, version: "2.20".into(), id_of: None, type_id: None };
+            let b = super::spreadsheet_stream(xml, &o).unwrap();
+            String::from_utf8_lossy(&b[13..]).replace(['\r', '\n'], "")
+        };
+        let (v9, v12) = (build("83"), build("85"));
+        assert!(v9.starts_with("\u{feff}{8,1,9,") && v9.contains(r#"{"ru","Текст"}}"#) && !v9.contains(r#"{"ru","Текст"}},0}"#), "{v9}");
+        assert!(v12.starts_with("\u{feff}{8,1,12,") && v12.contains(r#"1,{{16,0,{1,1,{"ru","Примечание"}},0},6,"#), "{v12}");
+        // the text of a drawing (here a comment) follows the same rule
+        assert!(v9.contains(r#"{"ru","Примечание"}}}"#) && !v9.contains(r#"{"ru","Примечание"}},0}"#), "{v9}");
+        assert!(v12.contains(r#"{"ru","Примечание"}},0}"#), "{v12}");
     }
 }

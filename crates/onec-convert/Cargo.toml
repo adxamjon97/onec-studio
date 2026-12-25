@@ -1,6 +1,6 @@
 [package]
 name = "onec-convert"
-version = "0.5.0"
+version = "0.7.13"
 edition = "2021"
 autobins = false
 license = "MIT"
@@ -24,6 +24,7 @@ anyhow = "1"
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+memchr = "2"
 uuid = { version = "1", features = ["v4"] }
 indicatif = "0.18"
 edtconv-xml = { path = "../xml-macro" }
@@ -32,6 +33,9 @@ bsl-check = { path = "../bsl-check" }
 # musl's malloc is ~10x slower on edtconv's many small allocations (check, xml2edt): mimalloc instead.
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = { version = "0.1", features = ["override"] }
+# glibc's malloc keeps what 16 threads freed in its arenas (ST-38: cf2xml of a large configuration): mimalloc there too
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+mimalloc = { version = "0.1" }
 
 [features]
 default = ["p8325", "p8327", "p8501", "p8504"]

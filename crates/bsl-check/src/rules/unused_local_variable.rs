@@ -8,12 +8,47 @@ use tree_sitter::Node;
 
 pub static RULE: Rule = Rule { key: "UnusedLocalVariable", kind: "CODE_SMELL", severity: "MAJOR", default_on: true, check };
 
+/// Properties of a managed form that its module sets by name (`Заголовок = "..."`).
+const FORM_PROPERTIES: &[&str] = &[
+    "Заголовок", "Title", "АвтоЗаголовок", "AutoTitle", "ТолькоПросмотр", "ReadOnly", "ТекущийЭлемент", "CurrentItem",
+    "Модифицированность", "Modified", "КлючУникальности", "UniqueKey", "ВладелецФормы", "FormOwner",
+    "ЗакрыватьПриВыборе", "CloseOnChoice", "ЗакрыватьПриЗакрытииВладельца", "CloseOnOwnerClose",
+    "РежимОткрытияОкна", "WindowOpeningMode", "РежимВыбора", "ChoiceMode", "МножественныйВыбор", "MultipleChoice",
+    "ПоложениеКоманднойПанели", "CommandBarLocation", "Ширина", "Width", "Высота", "Height",
+    "ОтображениеСостояния", "StatusPresentation", "ПоложениеЗаголовка", "TitleLocation", "Подсказка", "ToolTip",
+    "Доступность", "Enabled", "Видимость", "Visible", "ЦветФона", "BackColor", "ЦветТекста", "TextColor", "Шрифт", "Font",
+    "АвтоматическоеСохранениеДанныхВНастройках", "AutoSaveDataInSettings", "СохраняемыеДанныеВНастройках",
+    "ВариантМасштаба", "ScalingMode", "Масштаб", "Scale", "ИспользоватьДляВыбора", "ПутьКДаннымЗаголовка",
+    "ПредупреждениеПриЗакрытии", "ПроверкаЗаполненияВыполнена", "ЦелевойЭлементЗаполнения",
+];
+
 fn in_method(n: Node) -> Option<Node> {
     ancestors(n).find(|a| matches!(a.kind(), "procedure_definition" | "function_definition"))
 }
 
+/// The variable of `Для Имя = 1 По ...` (assigned by the loop).
+fn loop_var(n: Node) -> bool {
+    n.kind() == "identifier" && n.parent().is_some_and(|p| p.kind() == "for_statement" && {
+        let mut c = p.walk();
+        let first = p.named_children(&mut c).find(|k| k.kind() == "identifier");
+        first == Some(n)
+    })
+}
+
 fn used(m: &Module, scope: Node, name: &str) -> bool {
-    var_refs(m, scope, name).iter().any(|r| !is_definition(*r))
+    var_refs(m, scope, name).iter().any(|r| !is_definition(*r) && !loop_var(*r))
+}
+
+/// A method where `name` is its own (a parameter or a local `Перем`), so a module variable is hidden there.
+fn own_name(m: &Module, f: Node, name: &str) -> bool {
+    let low = name.to_lowercase();
+    let mut c = f.walk();
+    let params = f.child_by_field_name("parameters").map(|p| p.named_children(&mut c).filter_map(|x| x.child_by_field_name("name")).any(|n| m.src(n).to_lowercase() == low)).unwrap_or(false);
+    params || m.of_kind(&["var_statement"]).into_iter().filter(|v| v.start_byte() >= f.start_byte() && v.end_byte() <= f.end_byte()).any(|v| {
+        let mut c = v.walk();
+        let found = v.children_by_field_name("var_name", &mut c).any(|n| m.src(n).to_lowercase() == low);
+        found
+    })
 }
 
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
@@ -34,14 +69,25 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             if !module_vars.insert(key) || export {
                 continue;
             }
-            if !used(m, root, m.src(name)) {
+            let n = m.src(name);
+            let seen = var_refs(m, root, n).into_iter().any(|r| {
+                !is_definition(r) && !loop_var(r) && in_method(r).map_or(true, |f| !own_name(m, f, n))
+            });
+            if !seen {
                 out.push(r.node(m, name, msg(m.src(name))));
             }
         }
     }
+    // A form's attributes are assigned in its module like variables (BSL LS knows them from the form).
+    let mut form: HashSet<String> = HashSet::new();
+    if super::module_type(&m.path) == super::ModuleType::Form {
+        form.extend(crate::config::form_attributes(&m.path).iter().cloned());
+        form.extend(FORM_PROPERTIES.iter().map(|p| p.to_lowercase()));
+    }
     // Local variables of methods, declared or created by assignment.
     for f in m.methods() {
         let mut known: HashSet<String> = module_vars.clone();
+        known.extend(form.iter().cloned());
         for p in f.params() {
             if let Some(n) = p.child_by_field_name("name") {
                 known.insert(m.src(n).to_lowercase());
@@ -66,7 +112,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
                     }
                 }
                 continue;
-            } else if x.kind() == "identifier" && is_definition(x) {
+            } else if x.kind() == "identifier" && (is_definition(x) || loop_var(x)) {
                 x
             } else {
                 continue;

@@ -20,7 +20,7 @@ pub struct CommonAttr {
     pub simultaneous: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Ctx {
     /// lower-cased top object names (`kind.name`), built once on demand
     pub tops: std::cell::OnceCell<std::collections::HashSet<String>>,

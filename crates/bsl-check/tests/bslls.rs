@@ -19,7 +19,7 @@ fn expected() -> Value {
 }
 
 /// (expected count, expected ranges, found ranges) for a rule, if BSL LS has a test for it.
-pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>)> {
+pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>, Vec<R>)> {
     let e = expected();
     let e = e.get(key)?;
     let path = format!(
@@ -29,9 +29,12 @@ pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>)> {
     let text = std::fs::read_to_string(&path).ok()?;
     // Tests that set the module type: the module is read as if it were in a configuration.
     let path = match key {
-        "CodeOutOfRegion" => format!("{}/tests/bslls/Catalogs/X/Ext/ObjectModule.bsl", env!("CARGO_MANIFEST_DIR")),
+        "CodeOutOfRegion" | "DataExchangeLoading" => format!("{}/tests/bslls/Catalogs/X/Ext/ObjectModule.bsl", env!("CARGO_MANIFEST_DIR")),
         "ServerSideExportFormMethod" => format!("{}/tests/bslls/Catalogs/X/Forms/Ф/Ext/Form/Module.bsl", env!("CARGO_MANIFEST_DIR")),
-        "UnusedLocalMethod" => format!("{}/tests/bslls/CommonModules/X/Ext/Module.bsl", env!("CARGO_MANIFEST_DIR")),
+        "UnusedLocalMethod" | "CommonModuleVariables" => format!("{}/tests/bslls/CommonModules/X/Ext/Module.bsl", env!("CARGO_MANIFEST_DIR")),
+        "UnsafeFindByCode" => format!("{}/tests/bslls-meta/UnsafeFindByCode/CommonModules/X/Ext/Module.bsl", env!("CARGO_MANIFEST_DIR")),
+        "DeprecatedMethodCall" | "MissingCommonModuleMethod" | "QueryToMissingMetadata" => format!("{}/tests/bslls-meta/designer/CommonModules/X/Ext/Module.bsl", env!("CARGO_MANIFEST_DIR")),
+        "PrivilegedModuleMethodCall" => format!("{}/tests/bslls-meta/privilegedModules/CommonModules/X/Ext/Module.bsl", env!("CARGO_MANIFEST_DIR")),
         _ => path,
     };
     let m = Module::parse(path, &text);
@@ -41,6 +44,8 @@ pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>)> {
         .iter()
         .map(|d| (d.range.0 .0, d.range.0 .1, d.range.1 .0, d.range.1 .1))
         .collect();
+    // BSL LS tests list the related places together with the findings; the count is of the findings
+    let related: Vec<R> = diags.iter().flat_map(|d| d.related.iter().map(|r| (r.0 .0, r.0 .1, r.1 .0, r.1 .1))).collect();
     // Where the test names the message, it must be the same.
     if let Some(msgs) = e.get("messages").and_then(|v| v.as_object()) {
         for d in &diags {
@@ -48,7 +53,7 @@ pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>)> {
             if let Some(w) = msgs.get(&k).and_then(|v| v.as_str()) {
                 if w != d.message {
                     println!("{key}: {k} сообщение {:?}, ожидается {w:?}", d.message);
-                    return Some((Some(usize::MAX), BTreeSet::new(), got));
+                    return Some((Some(usize::MAX), BTreeSet::new(), got, Vec::new()));
                 }
             }
         }
@@ -67,7 +72,7 @@ pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>)> {
             (v[0], v[1], v[2], v[3])
         })
         .collect();
-    Some((e["size"].as_u64().map(|x| x as usize), want, got))
+    Some((e["size"].as_u64().map(|x| x as usize), want, got, related))
 }
 
 #[test]
@@ -80,7 +85,7 @@ fn rules_match_bsl_ls_tests() {
         if SKIP.contains(&r.key) {
             continue;
         }
-        let Some((size, want, got)) = compare(r.key) else {
+        let Some((size, want, got, related)) = compare(r.key) else {
             println!("{:<45} нет теста BSL LS", r.key);
             continue;
         };
@@ -89,11 +94,14 @@ fn rules_match_bsl_ls_tests() {
         const BETTER: &[(&str, R)] = &[
             // "тут _должна быть_ ошибка": an expression split by #Область; BSL LS does not see it.
             ("IdenticalExpressions", (57, 12, 61, 40)),
+            // "ВЫБРАТЬ" without fields: the query is broken, BSL LS's parser recovers silently.
+            ("QueryParseError", (5, 1, 6, 30)),
         ];
         let got: Vec<R> = got.into_iter().filter(|g| !BETTER.contains(&(r.key, *g))).collect();
-        let got_set: BTreeSet<R> = got.iter().copied().collect();
+        let got_set: BTreeSet<R> = got.iter().chain(related.iter()).copied().collect();
         let missing: Vec<_> = want.difference(&got_set).collect();
-        let complete = size == Some(want.len());
+        // with related places the test lists only some of them: the count of findings is checked
+        let complete = size == Some(want.len()) && related.is_empty();
         let extra: Vec<_> = if complete {
             got_set.difference(&want).collect()
         } else {

@@ -1,0 +1,52 @@
+# Разбор находок Security (security-cli scan project:1C_Studio), 21.12.2026.
+# Срок — полгода: затем пересмотреть.
+
+[[ignore]]
+rule = "UsingHardcodeSecretInformation"
+location = "testdata/cfg83/DataProcessors/ПримерыЭлементов/Forms/Форма/Ext/Form/Module.bsl"
+reason = "тестовая форма-пример: Пароль = \"secret\" — образец значения поля, не настоящий пароль"
+until = "2027-06-30"
+
+[[ignore]]
+rule = "bsl-hardcoded-secret"
+location = "testdata/cfg83/DataProcessors/ПримерыЭлементов/Forms/Форма/Ext/Form/Module.bsl"
+reason = "тестовая форма-пример: Пароль = \"secret\" — образец значения поля, не настоящий пароль"
+until = "2027-06-30"
+
+[[ignore]]
+rule = "generic-api-key"
+location = "crates/onec-convert/data/bsl-rules.json"
+reason = "\"key\": \"<ИмяПравила>\" — ключи правил BSL LS (DeprecatedAttributes8312 и т.п.), не секреты"
+until = "2027-06-30"
+
+[[ignore]]
+rule = "DS-0002"
+location = "tools/build-linux/Containerfile"
+reason = "временный контейнер сборки своего кода: root нужен для томов cargo, наружу ничего не слушает"
+until = "2027-06-30"
+
+[[ignore]]
+rule = "DS-0002"
+location = "tools/testenv/win11/Dockerfile"
+reason = "тестовая ВМ Windows (dockur/windows): образ работает от root по устройству (KVM); только локальный стенд"
+until = "2027-06-30"
+
+# Разбор находок копии CI, 24.12.2026 (предложение ветки fix/sec-triage). Срок — три месяца.
+
+[[ignore]]
+rule = "UsingHardcodeSecretInformation"
+location = "crates/bsl-check/tests/bslls/UsingHardcodeSecretInformationDiagnostic.bsl"
+reason = "тестовый модуль этого же правила BSL LS: «12345», «qwerty» с пометками «<-- Уязвимость», правило обязано их находить"
+until = "2027-03-31"
+
+[[ignore]]
+rule = "bsl-hardcoded-secret"
+location = "crates/bsl-check/tests/bslls/UsingHardcodeSecretInformationDiagnostic.bsl"
+reason = "тот же тестовый модуль правила BSL LS: пароли-примеры, не настоящие"
+until = "2027-03-31"
+
+[[ignore]]
+rule = "generic-api-key"
+location = "crates/bsl-check/src/rules/deprecated_attributes8312.rs:7"
+reason = "key: \"DeprecatedAttributes8312\" — имя правила BSL LS (совпадает с именем файла), не ключ"
+until = "2027-03-31"

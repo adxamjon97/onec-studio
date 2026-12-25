@@ -6,6 +6,14 @@
 
 pub mod app;
 pub mod bases;
+pub mod workspace;
+pub mod formedit;
+pub mod formxml;
+pub mod git;
+pub mod querybuild;
+pub mod synhelp;
+pub mod complete;
+pub mod typing;
 pub mod config;
 pub mod proc;
 pub mod report;
@@ -13,7 +21,10 @@ pub mod task;
 pub mod sec_bases;
 pub mod sec_check;
 pub mod sec_convert;
+pub mod sec_editor;
 pub mod sec_guide;
+pub mod sec_load;
+pub mod sec_objects;
 pub mod sec_releases;
 pub mod sec_settings;
 mod widgets;

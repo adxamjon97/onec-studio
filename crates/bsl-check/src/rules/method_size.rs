@@ -4,7 +4,10 @@ use crate::module::kids;
 use crate::{Diagnostic, Module};
 
 pub static RULE: Rule = Rule { key: "MethodSize", kind: "CODE_SMELL", severity: "MAJOR", default_on: true, check };
-const MAX: usize = 200;
+/// BSL LS parameter `maxMethodSize`, default 200.
+fn max() -> usize {
+    crate::settings::int("MethodSize", "maxMethodSize", 200)
+}
 
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     let mut out = Vec::new();
@@ -18,9 +21,9 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             continue;
         }
         let size = body.last().unwrap().end_position().row - body.first().unwrap().start_position().row;
-        if size > MAX {
+        if size > max() {
             let name = f.name();
-            out.push(r.node(m, name, format!("Длина метода \"{}\" равна {size}, что больше установленного лимита в {MAX} строк", m.src(name))));
+            out.push(r.node(m, name, format!("Длина метода \"{}\" равна {size}, что больше установленного лимита в {} строк", m.src(name), max())));
         }
     }
     out

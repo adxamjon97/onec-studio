@@ -190,14 +190,24 @@ impl Xml {
 
 /// Text from bytes, without a BOM.
 pub fn utf8(b: &[u8]) -> String {
-    let s = String::from_utf8_lossy(b);
-    s.strip_prefix('\u{feff}').unwrap_or(&s).to_string()
+    let b = b.strip_prefix("\u{feff}".as_bytes()).unwrap_or(b);
+    // one copy (valid UTF-8 is the usual case), not lossy-then-copy-again
+    // the SIMD check of from_utf8 first; the lossy decoder (much slower) only for broken text
+    match std::str::from_utf8(b) {
+        Ok(s) => s.to_owned(),
+        Err(_) => String::from_utf8_lossy(b).into_owned(),
+    }
 }
 
 pub fn b64(s: &str) -> Vec<u8> {
     use base64::Engine;
+    let e = &base64::engine::general_purpose::STANDARD;
+    // ASCII without spaces (the usual case: `parse` already dropped them): decode as is, no copy
+    if !s.bytes().any(|x| x.is_ascii_whitespace() || x == 0x0b || x >= 0x80) {
+        return e.decode(s).unwrap_or_default();
+    }
     let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    base64::engine::general_purpose::STANDARD.decode(clean).unwrap_or_default()
+    e.decode(clean).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -206,6 +216,17 @@ mod tests {
     use crate::to_bin::brace::parse;
 
     codes!(fn checking: "0" => "DontCheck", "1" => "ShowError");
+
+    #[test]
+    fn utf8_and_b64_keep_their_results() {
+        assert_eq!(utf8("\u{feff}Тест".as_bytes()), "Тест");
+        assert_eq!(utf8(b"ab\xffc"), "ab\u{fffd}c");
+        assert_eq!(utf8("\u{feff}\u{feff}x".as_bytes()), "\u{feff}x");
+        assert_eq!(b64("QUJD"), b"ABC");
+        assert_eq!(b64("QU\r\nJ D\x0b"), b"ABC");
+        assert_eq!(b64("QU\u{a0}JD"), b"ABC");
+        assert!(b64("QU*JD").is_empty());
+    }
 
     #[test]
     fn paths_and_codes() {
@@ -237,7 +258,13 @@ pub fn dyn_re(pat: &str) -> Result<regex::Regex, regex::Error> {
             return Ok(r.clone());
         }
         let r = regex::Regex::new(pat)?;
-        c.borrow_mut().insert(pat.to_string(), r.clone());
+        let mut c = c.borrow_mut();
+        // many patterns are made of a query's own names: kept without a bound, the regexes of a large configuration
+        // took hundreds of MB a thread (ST-38)
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(pat.to_string(), r.clone());
         Ok(r)
     })
 }

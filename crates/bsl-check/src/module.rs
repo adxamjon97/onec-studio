@@ -281,6 +281,7 @@ impl Module {
             severity: sev,
             range,
             message: msg.into(),
+            related: Vec::new(),
         }
     }
 
@@ -493,6 +494,30 @@ pub fn eq_ci(a: &str, b: &str) -> bool {
     if a.is_ascii() && b.is_ascii() {
         return false;
     }
+    // Latin and Cyrillic (all of BSL's keywords and nearly all names) lower to one char each: compare char
+    // by char without the Unicode tables; anything else falls back to the general comparison.
+    fn fold(c: char) -> Option<char> {
+        match c {
+            'A'..='Z' => Some(c.to_ascii_lowercase()),
+            '\u{410}'..='\u{42F}' => char::from_u32(c as u32 + 0x20),
+            '\u{400}'..='\u{40F}' => char::from_u32(c as u32 + 0x50),
+            '\0'..='\u{7F}' | '\u{430}'..='\u{45F}' => Some(c),
+            _ => None,
+        }
+    }
+    let (mut x, mut y) = (a.chars(), b.chars());
+    loop {
+        match (x.next(), y.next()) {
+            (None, None) => return true,
+            (Some(p), Some(q)) => match (fold(p), fold(q)) {
+                (Some(p), Some(q)) if p == q => continue,
+                (Some(_), Some(_)) => return false,
+                _ => break,
+            },
+            // one is longer: only simple chars so far, but the rest may hold chars that lower to two
+            _ => break,
+        }
+    }
     a.chars().flat_map(char::to_lowercase).eq(b.chars().flat_map(char::to_lowercase))
 }
 
@@ -507,6 +532,10 @@ pub fn var_refs<'a>(m: &Module, scope: Node<'a>, name: &str) -> Vec<Node<'a>> {
         // Same tree: the index holds nodes of m.tree, and scope is one of them.
         let l: Node<'a> = unsafe { std::mem::transmute(l) };
         let Some(p) = l.parent() else { continue };
+        // `#Область Имя`: a region's name is not a variable
+        if p.kind() == "preprocessor" || p.parent().is_some_and(|g| g.kind() == "preprocessor" && g.child(0).is_some_and(|c| c.kind() == "PREPROC_REGION_KEYWORD" || c.kind() == "preprocessor")) {
+            continue;
+        }
         let is_field = |f: &str| p.child_by_field_name(f) == Some(l);
         if (p.kind() == "method_call" && is_field("name"))
             || (matches!(p.kind(), "procedure_definition" | "function_definition" | "parameter") && is_field("name"))
@@ -585,4 +614,27 @@ pub fn implicit_definitions<'a>(m: &'a Module) -> Vec<Node<'a>> {
     }
     out.sort_by_key(|n| n.start_byte());
     out
+}
+
+#[cfg(test)]
+mod eq_ci_tests {
+    use super::eq_ci;
+
+    fn slow(a: &str, b: &str) -> bool {
+        a.chars().flat_map(char::to_lowercase).eq(b.chars().flat_map(char::to_lowercase))
+    }
+
+    #[test]
+    fn fast_path_agrees_with_unicode_lowering() {
+        let words = [
+            "Если", "ЕСЛИ", "если", "ЕслИ", "Ёлка", "ёЛКА", "елка", "КонецЕсли", "КонецЕсли_", "Тогда", "ТОГДА1", "If", "IF",
+            "", "А", "a", "Ђ", "ђ", "Ѐ", "ѐ", "İ", "i\u{307}", "ǅ", "ǆ", "Σ", "σ", "ς", "Straße", "STRASSE", "ẞ", "ß",
+            "ПЕРЕМЕННАЯ_X", "переменная_x", "КонецПроцедуры", "КонецПроцедурыИ",
+        ];
+        for a in words {
+            for b in words {
+                assert_eq!(eq_ci(a, b), slow(a, b), "{a:?} vs {b:?}");
+            }
+        }
+    }
 }

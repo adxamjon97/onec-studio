@@ -42,7 +42,9 @@ pub fn project_info(dump: &Path, externals: &[String]) -> Result<Info> {
             name: first.clone(),
             extension: false,
             external: true,
-            runtime: if ver >= "2.21" {
+            runtime: if ver >= "2.22" {
+                "8.5.4".into()
+            } else if ver >= "2.21" {
                 "8.5.1".into()
             } else {
                 RUNTIME_FLOOR.into()
@@ -66,7 +68,10 @@ pub fn project_info(dump: &Path, externals: &[String]) -> Result<Info> {
     let runtime = match mode.strip_prefix("Version") {
         Some(m) if m.starts_with(|c: char| c.is_ascii_digit()) => at_least(
             &m.replace('_', "."),
-            if ver >= "2.21" {
+            // 2.22: the dump of 8.5.4, whose format the project keeps (edt2xml writes 2.22 back)
+            if ver >= "2.22" {
+                "8.5.4"
+            } else if ver >= "2.21" {
                 "8.5.1"
             } else {
                 RUNTIME_FLOOR

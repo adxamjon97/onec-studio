@@ -20,7 +20,7 @@ fn ib(name: &str, folder: &str, file: &str) -> Infobase {
 #[test]
 fn sections_in_menu_order_with_ids() {
     let labels: Vec<_> = Section::ALL.iter().map(|s| s.label()).collect();
-    assert_eq!(labels, ["Базы", "Загрузка", "Конвертация", "Чтение базы", "Проверка кода", "Руководство", "Настройки"]);
+    assert_eq!(labels, ["Базы", "Загрузка", "Конвертация", "Чтение базы", "Редактор", "Проверка кода", "Руководство", "Настройки"]);
     for s in Section::ALL {
         assert_eq!(Section::by_id(s.id()), Some(s));
     }
@@ -34,7 +34,7 @@ fn config_round_trip_and_defaults() {
     let mut c = Config::default();
     c.theme = "neon_cyber:light".into();
     c.section = Section::Check;
-    c.launch = Launch { kiosk: false, user: "Админ".into(), bundled_libs: false };
+    c.launch = Launch { look: "light".into(), kiosk: false, user: "Админ".into(), bundled_libs: false };
     c.base_platform.insert("demo".into(), "8.3.25.1394".into());
     c.save_to(d.path()).unwrap();
     assert_eq!(Config::load_from(d.path()), c);
@@ -465,6 +465,34 @@ fn a_job_end_is_handled_once_after_running_saw_it() {
     assert_eq!(j.end_once(), None);
 }
 
+/// Starting a base from «Базы» preloads libv8dark (dark by default).
+#[test]
+fn base_start_preloads_v8dark() {
+    if !cfg!(target_os = "linux") {
+        assert!(bases::look_env(&Launch::default()).is_empty());
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let lib = tmp.path().join("libv8dark.so");
+    std::fs::write(&lib, b"so").unwrap();
+    // SAFETY: no other test of this binary reads ONEC_V8DARK (LD_PRELOAD is left alone: child processes of
+    // other tests would read it; adding to it is tested in onec-core)
+    unsafe {
+        std::env::set_var("ONEC_V8DARK", &lib);
+    }
+    let env = bases::look_env(&Launch::default());
+    let get = |k: &str| env.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+    assert!(get("LD_PRELOAD").is_some_and(|p| p.ends_with(&lib.display().to_string())));
+    assert_eq!(get("V8DARK_LIGHT"), None);
+    let light = bases::look_env(&Launch { look: "light".into(), ..Launch::default() });
+    assert!(light.iter().any(|(k, _)| k == "V8DARK_LIGHT"));
+    // «Как есть»: rounded corners stay off, nothing preloaded
+    assert!(bases::look_env(&Launch { look: "original".into(), ..Launch::default() }).is_empty());
+    unsafe {
+        std::env::remove_var("ONEC_V8DARK");
+    }
+}
+
 /// Our own window frame by default; a settings file from before the switch keeps it.
 #[test]
 fn own_window_frame_by_default() {
@@ -509,9 +537,8 @@ fn edit_base_form() {
 /// The bundled 1C libraries can be turned off: then the start tells spawn not to add them.
 #[test]
 fn bundled_libs_setting() {
-    let off = bases::start_env(&Launch { bundled_libs: false, ..Launch::default() });
+    let off = bases::look_env(&Launch { bundled_libs: false, look: "original".into(), ..Launch::default() });
     assert_eq!(off, [(onec_core::NO_RUNTIME_LIBS.to_string(), "1".to_string())]);
-    assert!(bases::start_env(&Launch::default()).is_empty());
     assert!(Launch::default().bundled_libs);
     let old: Launch = serde_json::from_str(r#"{"look":"dark","kiosk":true,"user":""}"#).unwrap();
     assert!(old.bundled_libs, "settings saved before the option keep it on");

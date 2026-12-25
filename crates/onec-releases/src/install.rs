@@ -74,7 +74,7 @@ pub fn find_package(dir: &Path) -> Result<Package, String> {
         let Ok(mut z) = fs::File::open(p).map_err(|_| ()).and_then(|f| zip::ZipArchive::new(BufReader::new(f)).map_err(|_| ())) else {
             continue;
         };
-        let entry = (0..z.len()).filter_map(|i| z.by_index(i).ok().map(|f| f.name().to_string())).find(|n| n.to_lowercase().ends_with("1cv8.efd"));
+        let entry = (0..z.len()).filter_map(|i| z.by_index(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string()))).find(|n| n.to_lowercase().ends_with("1cv8.efd"));
         if let Some(name) = entry {
             return Ok(Package::Zip(p.clone(), name));
         }
@@ -161,6 +161,24 @@ pub fn install(store: &Store, s: &Settings, kind: Kind, nick: &str, version: &st
 mod tests {
     use super::*;
     use crate::model::Downloaded;
+
+    #[test]
+    fn finds_efd_inside_zip() {
+        // zip 9 (2.x had RUSTSEC-2026-0367…0548): names come back as Result now
+        use std::io::Write;
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("setup.zip");
+        let mut w = zip::ZipWriter::new(fs::File::create(&p).unwrap());
+        w.start_file("readme.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        w.write_all(b"x").unwrap();
+        w.start_file("Setup/1CV8.efd", zip::write::SimpleFileOptions::default()).unwrap();
+        w.write_all(b"efd").unwrap();
+        w.finish().unwrap();
+        match find_package(tmp.path()).unwrap() {
+            Package::Zip(zp, name) => assert_eq!((zp, name.as_str()), (p, "Setup/1CV8.efd")),
+            other => panic!("{other:?}"),
+        }
+    }
 
     #[test]
     fn templates_location_from_1cestart_cfg() {

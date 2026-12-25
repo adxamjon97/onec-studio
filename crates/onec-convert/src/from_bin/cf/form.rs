@@ -10,6 +10,7 @@ use crate::to_bin::brace::{parse, B};
 use anyhow::{anyhow, Result};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
+use std::sync::Arc;
 
 pub struct FormOut {
     pub files: Vec<(String, File)>,
@@ -28,15 +29,16 @@ pub fn common_attribute_available(a: &CommonAttr, table: &str, allow_automatic: 
 
 /// The configuration's names as the forms ask for them, once per export.
 pub struct Shared {
-    o_members: Rc<HashMap<String, String>>,
-    o_types: Rc<HashMap<String, String>>,
-    o_tabular: Rc<std::collections::HashSet<String>>,
-    o_composers: Rc<std::collections::HashSet<String>>,
+    o_members: Arc<HashMap<String, String>>,
+    o_types: Arc<HashMap<String, String>>,
+    o_tabular: Arc<std::collections::HashSet<String>>,
+    o_composers: Arc<std::collections::HashSet<String>>,
     ext: bool,
     names: Map,
     types: Map,
     ref_kinds: Map,
     record_set_types: Map,
+    metadata_member_types: Map,
     predefined: Map,
     predefined_by: HashMap<String, Map>,
     ref_types: Map,
@@ -78,7 +80,8 @@ pub struct Shared {
     duplicate_member_names: Vec<String>,
     recorder_position: Set,
     /// QUERY_FIELDS: the scopes of the tables a query reads, built once
-    query_scopes: std::cell::RefCell<Option<HashMap<String, Rc<crate::from_bin::form::ctx::TableSchema>>>>,
+    /// (one for all the threads that write the objects: built in each, it took ~100 MB a thread, ST-38)
+    query_scopes: std::sync::OnceLock<HashMap<String, Arc<crate::from_bin::form::ctx::TableSchema>>>,
 }
 impl Shared {
     pub fn new(ctx: &Ctx) -> Shared {
@@ -115,15 +118,16 @@ impl Shared {
             }
         }
         Shared {
-            o_members: Rc::new(ctx.names.iter().map(|(k, n)| (k.clone(), n.rsplit('.').next().unwrap_or("").to_string())).collect()),
-            o_types: Rc::new(ctx.types.iter().map(|(k, t)| (k.clone(), format!("cfg:{t}"))).collect()),
-            o_tabular: Rc::new(ctx.names.iter().filter(|(_, n)| crate::re!(r"\.TabularSection\.[^.]+$").is_match(n)).map(|(k, _)| k.clone()).collect()),
-            o_composers: Rc::new(ctx.composers.iter().cloned().collect()),
+            o_members: Arc::new(ctx.names.iter().map(|(k, n)| (k.clone(), n.rsplit('.').next().unwrap_or("").to_string())).collect()),
+            o_types: Arc::new(ctx.types.iter().map(|(k, t)| (k.clone(), format!("cfg:{t}"))).collect()),
+            o_tabular: Arc::new(ctx.names.iter().filter(|(_, n)| crate::re!(r"\.TabularSection\.[^.]+$").is_match(n)).map(|(k, _)| k.clone()).collect()),
+            o_composers: Arc::new(ctx.composers.iter().cloned().collect()),
             ext: ctx.ext,
             names: ctx.names.clone(),
             types: ctx.types.clone(),
             ref_kinds: ctx.ref_kinds.clone(),
             record_set_types: ctx.record_set_types.clone(),
+            metadata_member_types: ctx.metadata_member_types.clone(),
             predefined: ctx.predefined.clone(),
             predefined_by: ctx.predefined_by.clone(),
             ref_types: ctx.ref_types.clone(),
@@ -163,7 +167,7 @@ impl Shared {
             query_reference_members: ctx.query_reference_members.clone(),
             recorder_position: ctx.recorder_position.clone(),
             duplicate_member_names: ctx.duplicate_member_names.iter().map(|(n, _)| n.clone()).collect(),
-            query_scopes: std::cell::RefCell::new(None),
+            query_scopes: std::sync::OnceLock::new(),
             field_case: ctx.names.values().filter_map(|n| crate::re!(r"^(.+)\.(?:Attribute|Dimension|Resource|Field)\.([^.]+)$").captures(n))
                 .map(|m| (format!("{}.{}", &m[1], &m[2]).to_lowercase(), m[2].to_string())).collect(),
         }
@@ -178,7 +182,7 @@ fn js(b: &B) -> String {
 }
 
 struct CfHooks {
-    s: Rc<Shared>,
+    s: Arc<Shared>,
     owner_kind: String,
     owner_id: Option<String>,
 }
@@ -345,6 +349,9 @@ impl Hooks for CfHooks {
         }
         None
     }
+    fn metadata_member_type(&self, id: &str) -> Option<String> {
+        self.s.metadata_member_types.get(id).cloned()
+    }
     fn member_kind(&self, table: &str, field: &str) -> Option<String> {
         let full = self.s.names.get(table).map(String::as_str).unwrap_or(table);
         self.s.member_kinds.get(full).and_then(|m| m.get(field)).cloned()
@@ -353,12 +360,12 @@ impl Hooks for CfHooks {
         let full = self.s.names.get(table).map(String::as_str).unwrap_or(table);
         !full.is_empty() && self.s.sections.contains(&format!("{full}.TabularSection.{name}"))
     }
-    fn query_table_fields(&self, table: &str, source_class: Option<&str>) -> Option<Rc<crate::from_bin::form::ctx::TableSchema>> {
+    fn query_table_fields(&self, table: &str, source_class: Option<&str>) -> Option<Arc<crate::from_bin::form::ctx::TableSchema>> {
         use crate::from_bin::form::ctx::TableSchema;
         if self.s.ext {
             return None;
         }
-        if self.s.query_scopes.borrow().is_none() {
+        let tables = self.s.query_scopes.get_or_init(|| {
             let mut tables: HashMap<String, TableSchema> = HashMap::new();
             let mut names: Vec<&String> = self.s.names.values().collect();
             names.extend(self.s.duplicate_member_names.iter());
@@ -419,7 +426,7 @@ impl Hooks for CfHooks {
                 let register = kind == "InformationRegister" || kind == "AccumulationRegister";
                 let characteristic = kind == "ChartOfCharacteristicTypes";
                 let lacks = if kind == "Catalog" || register || characteristic { self.s.table_lacks.get(&sc.name) } else { None };
-                let mut add = |name: &str, sc: &mut TableSchema| {
+                let add = |name: &str, sc: &mut TableSchema| {
                     let canonical = std_names.iter().find(|(ru, _)| ru == name).map(|(_, en)| en.clone()).unwrap_or(name.to_string());
                     let version = characteristic && (name == "DataVersion" || name == "ВерсияДанных");
                     if ((register || characteristic) && !version && !standard_names.contains(&canonical)) || lacks.is_some_and(|l| l.contains(&canonical)) {
@@ -454,10 +461,8 @@ impl Hooks for CfHooks {
                     }
                 }
             }
-            *self.s.query_scopes.borrow_mut() = Some(tables.into_iter().map(|(k, v)| (k, Rc::new(v))).collect());
-        }
-        let scopes = self.s.query_scopes.borrow();
-        let tables = scopes.as_ref().unwrap();
+            tables.into_iter().map(|(k, v)| (k, Arc::new(v))).collect()
+        });
         let key = table.to_lowercase();
         if let Some(v) = crate::re!(r"^(accumulationregister\.[^.]+)\.(balance|balanceandturnovers|turnovers|остатки|остаткииобороты|обороты)$").captures(&key) {
             let reg = tables.get(&v[1])?;
@@ -467,7 +472,7 @@ impl Hooks for CfHooks {
             if source_class.is_some_and(|sc| russian != (sc.to_lowercase() == "регистрнакопления"))
                 || (!turnovers && self.s.table_lacks.get(&reg.name).is_some_and(|l| l.contains("RecordType")))
             {
-                return Some(Rc::new(TableSchema { unavailable: true, ..Default::default() }));
+                return Some(Arc::new(TableSchema { unavailable: true, ..Default::default() }));
             }
             if vname != "balance" && vname != "остатки" {
                 return None;
@@ -485,12 +490,12 @@ impl Hooks for CfHooks {
                     sc.fields.insert(format!("{name}Остаток").to_lowercase(), format!("{name}Остаток"));
                 }
             }
-            return Some(Rc::new(sc));
+            return Some(Arc::new(sc));
         }
         let slice = crate::re!(r"^(informationregister\.[^.]+)\.(?:slicefirst|slicelast|срезпервых|срезпоследних)$").captures(&key);
         let sc = tables.get(slice.as_ref().map_or(key.as_str(), |s| s.get(1).unwrap().as_str()))?;
         if slice.is_some() && self.s.table_lacks.get(&sc.name).is_some_and(|l| l.contains("Period")) {
-            return Some(Rc::new(TableSchema { unavailable: true, ..Default::default() }));
+            return Some(Arc::new(TableSchema { unavailable: true, ..Default::default() }));
         }
         if slice.is_none() && (sc.name.starts_with("AccumulationRegister.") || self.s.recorder_position.contains(&sc.name)) {
             // the physical table: its point in time too
@@ -498,7 +503,7 @@ impl Hooks for CfHooks {
             for n in ["PointInTime", "МоментВремени"] {
                 p.fields.entry(n.to_lowercase()).or_insert_with(|| n.to_string());
             }
-            return Some(Rc::new(p));
+            return Some(Arc::new(p));
         }
         Some(sc.clone())
     }
@@ -552,7 +557,7 @@ impl Hooks for CfHooks {
 
 pub fn form_files(run: &mut Run, o: &Obj, _id: &str, rec: &Rec, text: &str) -> Result<FormOut> {
     if run.form_shared.is_none() {
-        run.form_shared = Some(Rc::new(Shared::new(&run.ctx)));
+        run.form_shared = Some(Arc::new(Shared::new(&run.ctx)));
     }
     let ctx = &run.ctx;
     let sh = run.form_shared.clone().unwrap();
@@ -573,10 +578,25 @@ pub fn form_files(run: &mut Run, o: &Obj, _id: &str, rec: &Rec, text: &str) -> R
         no_dcssch: ctx.compat.is_some_and(|c| c > 0 && c < 80319),
         ext: Some(ctx.ext),
         compat: ctx.compat.unwrap_or(0),
+        adopted: ctx.ext && super::rec::tok(rec.nb.get(5)).or(o.belong.as_deref()) == Some("1"),
         hooks: Some(Rc::new(CfHooks { s: run.form_shared.clone().unwrap(), owner_id: (kind != "CommonForm").then(|| o.id.clone()), owner_kind: kind })),
         ..Default::default()
     };
-    let fx = crate::from_bin::form::form_xml(v.items().to_vec(), opts);
+    // a borrowed form keeps the base configuration's form after its own (a second `{4,{…}}` tree, after the flag 1):
+    // exported as <BaseForm> at the end of the form, the way the platform writes it
+    let base_tree = v.items().iter().skip(2).find_map(|b| b.list().filter(|l| l.first().and_then(B::token) == Some("4") && l.get(1).is_some_and(|x| x.list().is_some())));
+    let base_xml = base_tree.map(|t| crate::from_bin::form::form_xml(t.to_vec(), crate::from_bin::form::ctx::Opts { adopted: false, base_form: true, ..opts.clone() }));
+    let mut fx = crate::from_bin::form::form_xml(v.items().to_vec(), opts);
+    if let Some(bx) = base_xml {
+        match base_form_block(&bx.text) {
+            Some(block) => match fx.text.rfind("</Form>") {
+                Some(end) => fx.text.insert_str(end, &block),
+                None => notes.push("заимствованная форма: нет конца формы для исходной формы (BaseForm)".to_string()),
+            },
+            None => notes.push("заимствованная форма: исходная форма конфигурации (BaseForm) не разобрана".to_string()),
+        }
+        notes.extend(bx.notes.into_iter().map(|n| format!("BaseForm: {n}")));
+    }
     let xml = crate::re!(r"<xr:Ref>0:([0-9a-f-]{36})</xr:Ref>").replace_all(&fx.text, |c: &regex::Captures| match ctx.names.get(&c[1]) {
         Some(n) if n.starts_with("CommonPicture.") => format!("<xr:Ref>{n}</xr:Ref>"),
         _ => c[0].to_string(),
@@ -590,4 +610,26 @@ pub fn form_files(run: &mut Run, o: &Obj, _id: &str, rec: &Rec, text: &str) -> R
     }
     notes.extend(fx.notes);
     Ok(FormOut { files, notes })
+}
+
+/// The base form's own export as the lines of <BaseForm version="…">: its body one tab deeper.
+fn base_form_block(text: &str) -> Option<String> {
+    let start = text.find("<Form ")?;
+    let head_end = start + text[start..].find(">\r\n")? + 3;
+    let version = crate::re!(r#"version="([^"]+)""#).captures(&text[start..head_end]).map(|c| c[1].to_string());
+    let end = text.rfind("</Form>")?;
+    let body = &text[head_end..end];
+    let mut out = match version {
+        Some(v) => format!("\t<BaseForm version=\"{v}\">\r\n"),
+        None => "\t<BaseForm>\r\n".to_string(),
+    };
+    // the continuation of a multi-line text stays as it is
+    for line in body.split_inclusive("\r\n") {
+        if line.starts_with('\t') || line.starts_with('<') {
+            out.push('\t');
+        }
+        out.push_str(line);
+    }
+    out.push_str("\t</BaseForm>\r\n");
+    Some(out)
 }

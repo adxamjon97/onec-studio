@@ -94,7 +94,7 @@ fn feature_tag(f: &str) -> String {
 }
 
 /// Виды ChildObjects в порядке Конфигуратора; неизвестный вид - в конце.
-const CHILD_ORDER: &[&str] = &[
+pub(crate) const CHILD_ORDER: &[&str] = &[
     "Language", "Subsystem", "StyleItem", "Style", "CommonPicture", "SessionParameter", "Role", "CommonTemplate",
     "FilterCriterion", "CommonModule", "CommonAttribute", "ExchangePlan", "XDTOPackage", "WebService", "HTTPService",
     "WSReference", "WebSocketClient", "EventSubscription", "ScheduledJob", "SettingsStorage", "FunctionalOption",
@@ -115,6 +115,8 @@ enum K {
     E,
     R,
     Purposes,
+    /// 8.5.4 ActionOnExtendedConfigurationObjectsMissing: EDT repeats the value for the four kinds of objects
+    Missing,
     Mobile,
     Share,
 }
@@ -155,7 +157,13 @@ const PROPS: &[(&str, K, Option<&str>, bool)] = &[
 /// Свойства корня расширения. Особые умолчания: "base" - свойство пишется, если оно есть; "v85" - только формат 2.21.
 const EXT_PROPS: &[(&str, K, Option<&str>)] = &[
     ("ObjectBelonging", K::T, None), ("Name", K::T, None), ("Synonym", K::L, None), ("Comment", K::T, None),
-    ("ConfigurationExtensionPurpose", K::E, Some("Patch")), ("KeepMappingToExtendedConfigurationObjectsByIDs", K::B, None),
+    ("ConfigurationExtensionPurpose", K::E, Some("Patch")),
+    // 8.5.4 (2.22): written when the project has them
+    ("ActionOnConfigurationObjectMissing", K::T, Some("base")),
+    ("KeepMappingToExtendedConfigurationObjectsByIDs", K::B, None),
+    ("DefaultExtensionPropertyCheckAction", K::T, Some("base")),
+    ("TypeReductionByConfigurationExtensionMode", K::T, Some("base")),
+    ("ActionOnExtendedConfigurationObjectsMissing", K::Missing, Some("base")),
     ("NamePrefix", K::T, None), ("ConfigurationExtensionCompatibilityMode", K::C, Some("Version8_5_1")),
     ("DefaultRunMode", K::T, Some("base")), ("UsePurposes", K::Purposes, None), ("ScriptVariant", K::T, None),
     ("DefaultRoles", K::R, Some("base")), ("Vendor", K::T, None), ("Version", K::T, None),
@@ -223,6 +231,16 @@ fn property(name: &str, kind: K, def: Option<&str>, edt: &Element) -> N {
     let e0 = es.first().copied();
     match kind {
         K::L => localized(name, &es),
+        K::Missing => el(
+            name,
+            vec![],
+            ["AdoptedObject", "NotifiedObject", "CheckedObject", "ExtendedObject"]
+                .iter()
+                .zip(es.iter())
+                .map(|(k, e)| text(&format!("xr:{k}"), Some(e.text.as_str())))
+                .collect(),
+            None,
+        ),
         K::Purposes => el(
             name,
             vec![],
@@ -364,6 +382,9 @@ fn language_xml(l: &Element, format: &str) -> Vec<u8> {
         ];
         if let Some(x) = l.attr("extendedConfigurationObject") {
             props.push(text("ExtendedConfigurationObject", Some(x)));
+        }
+        if let Some(x) = kt(l, "actionOnConfigurationObjectMissing") {
+            props.push(text("ActionOnConfigurationObjectMissing", Some(x)));
         }
         if let Some(c) = kt(l, "languageCode") {
             props.push(text("LanguageCode", Some(c)));

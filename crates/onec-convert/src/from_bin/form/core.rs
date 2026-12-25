@@ -137,7 +137,11 @@ pub fn holds(c: &[B], uuid: &str) -> bool {
 
 /// `{version, {id, 02023637-…}, …}`: an element record.
 pub fn is_rec(x: Option<&B>) -> bool {
-    list(x).is_some_and(|l| list(l.get(1)).is_some_and(|id| is(id.get(1), ITEM)))
+    list(x).is_some_and(|l| is_rec_list(l))
+}
+/// [`is_rec`] of the list itself, without wrapping it in a `B::L` (which needs a copy).
+pub fn is_rec_list(l: &[B]) -> bool {
+    list(l.get(1)).is_some_and(|id| is(id.get(1), ITEM))
 }
 
 // ---------------------------------------------------------------- element classes
@@ -296,6 +300,37 @@ enum Skip {
 }
 
 pub fn canon_of(rec: &[B]) -> Canon {
+    canon_with(rec, Want::ALL)
+}
+
+/// Only the canonical entries ([`Canon::c`]): no copies of the children, inline records and extra
+/// properties (whole subtrees of the form, copied again at every level of a walk).
+pub fn canon_c(rec: &[B]) -> Vec<B> {
+    canon_with(rec, Want { children: false, companions: false, ext: false }).c
+}
+
+/// Only the children ([`Canon::children`]).
+pub fn canon_children(rec: &[B]) -> Vec<(String, B)> {
+    canon_with(rec, Want { children: true, companions: false, ext: false }).children
+}
+
+/// Only the inline records ([`Canon::companions`]).
+pub fn canon_companions(rec: &[B]) -> Vec<(usize, B)> {
+    canon_with(rec, Want { children: false, companions: true, ext: false }).companions
+}
+
+/// Which parts of [`Canon`] to fill; the rest stay empty (the indexes and `c` are always the same).
+#[derive(Clone, Copy)]
+struct Want {
+    children: bool,
+    companions: bool,
+    ext: bool,
+}
+impl Want {
+    const ALL: Want = Want { children: true, companions: true, ext: true };
+}
+
+fn canon_with(rec: &[B], want: Want) -> Canon {
     let mut out = Canon::default();
     let fi = flag_at(rec);
     let mut skip = vec![Skip::No; rec.len() + 1];
@@ -319,9 +354,11 @@ pub fn canon_of(rec: &[B]) -> Canon {
             Some(n) if n >= 0.0 => {
                 let n = n as i64;
                 to = from + 2 * n;
-                for k in 0..n {
-                    let ci = (first + 2 * k) as usize;
-                    out.children.push((js_opt(rec.get(ci)), rec.get(ci + 1).cloned().unwrap_or_else(undef)));
+                if want.children {
+                    for k in 0..n {
+                        let ci = (first + 2 * k) as usize;
+                        out.children.push((js_opt(rec.get(ci)), rec.get(ci + 1).cloned().unwrap_or_else(undef)));
+                    }
                 }
             }
             _ => to = i64::MIN, // NaN: no index lies in it
@@ -355,7 +392,9 @@ pub fn canon_of(rec: &[B]) -> Canon {
             continue;
         }
         for q in 0..cnt {
-            out.ext.push((js_opt(rec.get(e + 1 + 2 * q)), rec[e + 2 + 2 * q].clone()));
+            if want.ext {
+                out.ext.push((js_opt(rec.get(e + 1 + 2 * q)), rec[e + 2 + 2 * q].clone()));
+            }
             skip[e + 1 + 2 * q] = Skip::Ext;
             skip[e + 2 + 2 * q] = Skip::Ext;
         }
@@ -370,7 +409,7 @@ pub fn canon_of(rec: &[B]) -> Canon {
         }
         if skip[j] != Skip::No {
             out.map.push(-1);
-            if skip[j] == Skip::Flag && is_rec(Some(x)) {
+            if want.companions && skip[j] == Skip::Flag && is_rec(Some(x)) {
                 out.companions.push((j, x.clone()));
             }
             continue;
@@ -389,7 +428,7 @@ pub fn canon_of(rec: &[B]) -> Canon {
         } else {
             out.c.push(x.clone());
         }
-        if is_rec(Some(x)) {
+        if want.companions && is_rec(Some(x)) {
             out.companions.push((j, x.clone()));
         }
     }

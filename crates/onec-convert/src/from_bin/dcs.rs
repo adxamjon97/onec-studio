@@ -788,6 +788,13 @@ pub fn dcs_normalize(s: &str, opts: &DcsOpts) -> String {
             None => c[0].to_string(),
         })
         .into_owned();
+    // a colour of the style in an element of its own (a chart's or an appearance's colour): by its name too
+    body = crate::re!(r#"(<[A-Za-z0-9]+:color>)0:([0-9a-f-]{36})<"#)
+        .replace_all(&body, |c: &regex::Captures| match gn.get(&c[2]).and_then(|n| n.strip_prefix("StyleItem.")) {
+            Some(n) => format!("{}style:{n}<", &c[1]),
+            None => c[0].to_string(),
+        })
+        .into_owned();
     // a font of the style by its name
     body = crate::re!(r#"<[^<>]*\s+kind="StyleItem"[^<>]*>"#)
         .replace_all(&body, |c: &regex::Captures| {
@@ -973,6 +980,12 @@ pub fn dcs_normalize(s: &str, opts: &DcsOpts) -> String {
                     None
                 };
                 let Some(r) = r else { return line.to_string() };
+                // 8.5.1 keeps a standard picture as a reference: only 8.5.4 writes the readable form
+                if opts.format == "85" {
+                    if let Some(std) = r.strip_prefix("StdPicture.") {
+                        return format!("{tabs}<{tag} xsi:type=\"v8ui:Picture\" ref=\"v8ui:{std}\"/>");
+                    }
+                }
                 [
                     format!("{readable}>"),
                     format!("{tabs}{TAB}<{dp}:Ref>{}</{dp}:Ref>", crate::from_bin::esc(&r)),

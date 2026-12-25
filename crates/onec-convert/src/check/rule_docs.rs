@@ -2,6 +2,16 @@
 /// Markdown docs of the built-in rules, by key.
 pub fn doc(key: &str) -> Option<&'static str> {
     Some(match key {
+        "LineWrapStd444" => include_str!("../../docs/rules/LineWrapStd444.md"),
+        "GetObjectInLoop" => include_str!("../../docs/rules/GetObjectInLoop.md"),
+        "StringForExchange" => include_str!("../../docs/rules/StringForExchange.md"),
+        "ServerMethodWithoutContext" => include_str!("../../docs/rules/ServerMethodWithoutContext.md"),
+        "SelectionLoopBreak" => include_str!("../../docs/rules/SelectionLoopBreak.md"),
+        "SingleRecordWithoutTop" => include_str!("../../docs/rules/SingleRecordWithoutTop.md"),
+        "TempTableWithoutIndex" => include_str!("../../docs/rules/TempTableWithoutIndex.md"),
+        "CompositeFieldDereference" => include_str!("../../docs/rules/CompositeFieldDereference.md"),
+        "LogicalOrInTheWhereSectionOfQuery" => include_str!("../../docs/rules/LogicalOrInTheWhereSectionOfQuery.md"),
+        "JoinWithSubQuery" => include_str!("../../docs/rules/JoinWithSubQuery.md"),
         "AllFunctionPathMustHaveReturn" => include_str!("../../docs/rules/AllFunctionPathMustHaveReturn.md"),
         "BadExceptionCategory" => include_str!("../../docs/rules/BadExceptionCategory.md"),
         "BeginTransactionBeforeTryCatch" => include_str!("../../docs/rules/BeginTransactionBeforeTryCatch.md"),

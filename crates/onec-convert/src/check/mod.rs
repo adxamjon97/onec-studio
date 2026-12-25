@@ -7,6 +7,7 @@ pub mod methods;
 pub mod rule_docs;
 pub mod rules;
 pub mod structure;
+pub mod handlers;
 
 use anyhow::Result;
 use serde_json::{json, Value};
@@ -24,6 +25,8 @@ pub struct Issue {
     pub message: String,
     /// A finding of BSL LS (`--bsl-ls`): its severity.
     pub bsl_ls: Option<&'static str>,
+    /// Other places that make the finding: (line, col, end_line, end_col), as the finding's own.
+    pub related: Vec<(usize, usize, usize, usize)>,
 }
 
 impl Issue {
@@ -86,7 +89,7 @@ pub fn sonar(key: &str) -> (&'static str, &'static str) {
         .find(|r| r.key == key)
         .map(|r| (r.kind, r.severity))
         .or_else(|| bsl_check::rules::find(key).map(|r| (r.kind, r.severity)))
-        .or_else(|| structure::RULES.iter().find(|r| r.0 == key).map(|r| (r.1, r.2)))
+        .or_else(|| structure::RULES.iter().chain(handlers::RULES).find(|r| r.0 == key).map(|r| (r.1, r.2)))
         .or_else(|| catalog().get(key).copied())
         .unwrap_or(("CODE_SMELL", "MAJOR"))
 }
@@ -225,6 +228,10 @@ pub fn all_rules() -> Vec<RuleInfo> {
     for r in bsl_check::rules::ALL {
         v.push(RuleInfo { key: r.key, kind: r.kind, severity: r.severity, default_on: r.default_on, source: "bsl-ls", name: name(r.key) });
     }
+    for (key, kind, sev) in handlers::RULES {
+        let n = name(key);
+        v.push(RuleInfo { key, kind, severity: sev, default_on: !handlers::OFF.contains(key), source: "bsl-ls", name: if n.is_empty() { handlers::name(key).to_string() } else { n } });
+    }
     for (key, kind, sev) in structure::RULES {
         v.push(RuleInfo { key, kind, severity: sev, default_on: true, source: "edtconv", name: structure::name(key).to_string() });
     }
@@ -259,13 +266,13 @@ pub fn check_file_text(path: &str, text: &str, opts: &Options) -> Vec<Issue> {
     let src = rules::Src { lines: text.trim_start_matches('\u{feff}').split('\n').collect(), toks: lexer::lex(text) };
     let mut out = Vec::new();
     for r in rules::RULES {
-        if opts.rules.is_empty() || opts.rules.iter().any(|k| k == r.key) {
+        if if opts.rules.is_empty() { bsl_check::settings::on(r.key, true) } else { opts.rules.iter().any(|k| k == r.key) } {
             (r.run)(&src, &mut out);
         }
     }
     let named = |k: &str| opts.rules.iter().any(|x| x == k);
     let plugins: Vec<&bsl_check::plugin::PluginRule> =
-        plugins().iter().filter(|p| if opts.rules.is_empty() { p.default_on } else { named(p.key) }).collect();
+        plugins().iter().filter(|p| if opts.rules.is_empty() { bsl_check::settings::on(p.key, p.default_on) } else { named(p.key) }).collect();
     let tree = opts.rules.is_empty() || opts.rules.iter().any(|k| bsl_check::rules::find(k).is_some());
     if tree || !plugins.is_empty() {
         let m = bsl_check::Module::parse(path, text);
@@ -275,7 +282,7 @@ pub fn check_file_text(path: &str, text: &str, opts: &Options) -> Vec<Issue> {
         for p in plugins {
             for d in p.check(&m) {
                 let ((line, col), (end_line, end_col)) = d.range;
-                out.push(Issue { key: p.key, line, col, end_line, end_col, message: d.message, bsl_ls: None });
+                out.push(Issue { key: p.key, line, col, end_line, end_col, message: d.message, bsl_ls: None, related: vec![] });
             }
         }
     }
@@ -305,10 +312,12 @@ pub fn check(input: &Path, opts: &Options) -> Result<Vec<FileReport>> {
     ONLY.with(|o| *o.borrow_mut() = opts.rules.clone());
     let mut reports = structure::check(input)?;
     let files = bsl_files(input);
+    // As BSL LS: with a configuration in the folder, modules outside it are of an unknown kind.
+    bsl_check::rules::set_configuration(files.iter().any(|f| bsl_check::config::root_file(&f.to_string_lossy()).is_some()));
     // Modules are independent: checked on all cores, in the order of the files.
     let progress = std::sync::Mutex::new(crate::common::progress::Progress::new("check", files.len()));
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let threads = crate::common::threads(usize::MAX);
     let mut found: Vec<(usize, Result<(Vec<Issue>, Vec<MethodStat>)>)> = std::thread::scope(|s| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
@@ -370,7 +379,12 @@ pub fn bsl_ls_json(input: &Path, reports: &[FileReport], date: &str) -> Value {
                             "end": {"character": i.end_col, "line": i.end_line},
                             "start": {"character": i.col, "line": i.line}
                         },
-                        "relatedInformation": null,
+                        "relatedInformation": if i.related.is_empty() { Value::Null } else {
+                            Value::Array(i.related.iter().map(|r| json!({
+                                "location": {"uri": "", "range": {"end": {"character": r.3, "line": r.2}, "start": {"character": r.1, "line": r.0}}},
+                                "message": "+1"
+                            })).collect())
+                        },
                         "severity": i.severity(),
                         "source": if i.bsl_ls.is_some() { "bsl-language-server" } else { "edtconv" },
                         "tags": null

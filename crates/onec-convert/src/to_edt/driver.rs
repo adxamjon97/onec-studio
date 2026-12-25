@@ -99,70 +99,102 @@ pub fn xml2edt(dump: &Path, project: &Path, base_project: Option<&str>) -> Resul
         }
     }
     let src = project.join("src");
-    let mut progress = crate::common::progress::Progress::new("xml2edt", plan.len());
-    for (rel, p) in &plan {
-        progress.step(rel);
-        if !matches!(p, Plan::Skip | Plan::Merge(_)) {
-            warn_file(rel);
+    // The files are converted on all cores and the results gathered in their order, as one pass would leave
+    // them; two files with one target (never seen) keep the order of their writes on one thread.
+    enum Done {
+        Nothing,
+        Unknown,
+        Pending(String),
+        Written(usize),
+        Failed(String),
+    }
+    let mut targets = std::collections::HashSet::new();
+    let unique = plan.iter().all(|(_, p)| match p {
+        Plan::Text(t) | Plan::Binary(t) | Plan::Object(t) | Plan::Convert(t, _) => targets.insert(t.as_str()),
+        _ => true,
+    });
+    let threads = if unique { crate::common::threads(16) } else { 1 };
+    let progress = std::sync::Mutex::new(crate::common::progress::Progress::new("xml2edt", plan.len()));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let results: Vec<std::sync::Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>> = plan.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some((rel, p)) = plan.get(i) else { break };
+                if !matches!(p, Plan::Skip | Plan::Merge(_)) {
+                    warn_file(rel);
+                }
+                let res: Result<Done> = (|| {
+                    Ok(match p {
+                        Plan::Skip | Plan::Merge(_) => Done::Nothing,
+                        Plan::Unknown => {
+                            warn("drop", "unknown-file", "no converter knows this file; not written");
+                            Done::Unknown
+                        }
+                        Plan::Text(t) => {
+                            write_file(&src, t, &to_edt_text(&read_file(dump, rel)?))?;
+                            Done::Written(1)
+                        }
+                        Plan::Binary(t) => {
+                            write_file(&src, t, &read_file(dump, rel)?)?;
+                            Done::Written(1)
+                        }
+                        Plan::Object(t) | Plan::Convert(t, _) => {
+                            let name = if let Plan::Convert(_, c) = p { *c } else { "object" };
+                            let parts = merges.get(t).cloned().unwrap_or_default();
+                            if name == "form" {
+                                let (data, extra) = crate::to_edt::form::form_to_edt(dump, rel)?;
+                                let dir = t.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default();
+                                let mut n = 0;
+                                for (path, bytes) in extra {
+                                    write_file(&src, &format!("{dir}/{path}"), &bytes)?;
+                                    n += 1;
+                                }
+                                write_file(&src, t, &data)?;
+                                return Ok(Done::Written(n + 1));
+                            }
+                            match convert(name, dump, rel, &parts) {
+                                Some(r) => {
+                                    write_file(&src, t, &r?)?;
+                                    Done::Written(1)
+                                }
+                                None => {
+                                    warn("drop", "no-converter", &format!("{name} is not converted yet; not written"));
+                                    Done::Pending(name.to_string())
+                                }
+                            }
+                        }
+                    })
+                })();
+                let done = res.unwrap_or_else(|e| Done::Failed(format!("{rel}: {e}")));
+                *results[i].lock().unwrap() = Some((done, crate::common::warn::take()));
+                progress.lock().unwrap().step(rel);
+            });
         }
-        let res: Result<Option<(String, Vec<u8>)>> = (|| {
-            Ok(match p {
-                Plan::Skip | Plan::Merge(_) => None,
-                Plan::Unknown => {
-                    st.unknown.push(rel.clone());
-                    warn(
-                        "drop",
-                        "unknown-file",
-                        "no converter knows this file; not written",
-                    );
-                    None
-                }
-                Plan::Text(t) => Some((t.clone(), to_edt_text(&read_file(dump, rel)?))),
-                Plan::Binary(t) => Some((t.clone(), read_file(dump, rel)?)),
-                Plan::Object(t) | Plan::Convert(t, _) => {
-                    let name = if let Plan::Convert(_, c) = p {
-                        *c
-                    } else {
-                        "object"
-                    };
-                    let parts = merges.get(t).cloned().unwrap_or_default();
-                    if name == "form" {
-                        let (data, extra) = crate::to_edt::form::form_to_edt(dump, rel)?;
-                        let dir = t
-                            .rsplit_once('/')
-                            .map(|(d, _)| d.to_string())
-                            .unwrap_or_default();
-                        for (path, bytes) in extra {
-                            write_file(&src, &format!("{dir}/{path}"), &bytes)?;
-                            st.written += 1;
-                        }
-                        return Ok(Some((t.clone(), data)));
-                    }
-                    match convert(name, dump, rel, &parts) {
-                        Some(r) => Some((t.clone(), r?)),
-                        None => {
-                            *st.pending.entry(name.into()).or_default() += 1;
-                            warn(
-                                "drop",
-                                "no-converter",
-                                &format!("{name} is not converted yet; not written"),
-                            );
-                            None
-                        }
-                    }
-                }
-            })
-        })();
-        match res {
-            Ok(Some((t, data))) => {
-                write_file(&src, &t, &data)?;
-                st.written += 1;
-            }
-            Ok(None) => {}
-            Err(e) => st.failed.push(format!("{rel}: {e}")),
+    });
+    let mut ws = Vec::new();
+    // warnings a run gives once (per mode, per value block): once here too, at the first file that gave it
+    let mut once = std::collections::HashSet::new();
+    for r in results {
+        let (done, w) = r.into_inner().unwrap().expect("each file is processed");
+        ws.extend(w.into_iter().filter(|w| match w.code.as_str() {
+            // once per mode (the text adds the compatibility of the first form)
+            "form-mode-not-learned" => once.insert((w.code.clone(), w.detail.split('/').next().unwrap_or("").to_string())),
+            "mdo-ext-own-enum-value" => once.insert((w.code.clone(), w.detail.clone())),
+            _ => true,
+        }));
+        match done {
+            Done::Nothing => {}
+            Done::Unknown => {}
+            Done::Pending(c) => *st.pending.entry(c).or_default() += 1,
+            Done::Written(n) => st.written += n,
+            Done::Failed(e) => st.failed.push(e),
         }
     }
-    progress.finish();
+    st.unknown.extend(plan.iter().filter(|(_, p)| matches!(p, Plan::Unknown)).map(|(r, _)| r.clone()));
+    crate::common::warn::extend(ws);
+    progress.into_inner().unwrap().finish();
     let mut names: Vec<String> = ext.keys().cloned().collect();
     names.sort();
     for (path, data) in crate::to_edt::project::project_files(dump, &names, base_project)? {

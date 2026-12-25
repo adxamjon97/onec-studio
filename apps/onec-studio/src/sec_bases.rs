@@ -23,6 +23,7 @@ pub struct Run {
     child: std::process::Child,
     log: PathBuf,
     started: Instant,
+    dark: bool,
 }
 
 /// How long a start is watched: 1C that runs longer has started.
@@ -157,7 +158,7 @@ impl Studio {
         let mut ended = vec![];
         self.bases.runs.retain_mut(|r| match r.child.try_wait() {
             Ok(Some(st)) => {
-                ended.push((r.name.clone(), st.code(), r.log.clone(), st.success()));
+                ended.push((r.name.clone(), st.code(), r.log.clone(), r.dark, st.success()));
                 false
             }
             Ok(None) => r.started.elapsed() < WATCH,
@@ -166,13 +167,13 @@ impl Studio {
         if !self.bases.runs.is_empty() {
             ctx.request_repaint_after(Duration::from_millis(700));
         }
-        for (name, code, log, ok) in ended {
+        for (name, code, log, dark, ok) in ended {
             let text = std::fs::read(&log).map(|b| String::from_utf8_lossy(&b[b.len().saturating_sub(64 * 1024)..]).into_owned()).unwrap_or_default();
             if ok {
                 self.bases.failures.remove(&name);
                 continue;
             }
-            let findings = onec_core::diagnose::read_start(code, &text);
+            let findings = onec_core::diagnose::read_start(code, &text, dark);
             let first = findings.first().map(|f| tr_finding(&f.title).to_string()).unwrap_or_default();
             self.bases.failures.insert(name.clone(), Failure { findings, log: text, code });
             self.bases.selected = Some(name.clone());
@@ -212,13 +213,14 @@ impl Studio {
             return;
         };
         let log = onec_core::cache_dir().join("starts").join(format!("{}.log", name.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect::<String>()));
+        let dark = self.cfg.launch.look != "original";
         let started = bases::start_command(&p, &ib, start, &self.cfg.launch)
-            .and_then(|cmd| onec_core::spawn_logged(&cmd, &bases::start_env(&self.cfg.launch), &log));
+            .and_then(|cmd| onec_core::spawn_logged(&cmd, &bases::look_env(&self.cfg.launch), &log));
         match started {
             Ok(child) => {
                 self.bases.failures.remove(name);
                 self.bases.runs.retain(|r| r.name != name);
-                self.bases.runs.push(Run { name: name.to_string(), child, log, started: Instant::now() });
+                self.bases.runs.push(Run { name: name.to_string(), child, log, started: Instant::now(), dark });
                 let what = match start {
                     Start::Designer => tr("Конфигуратор"),
                     Start::Thin => tr("Тонкий клиент"),
@@ -507,7 +509,12 @@ impl Studio {
                 }
             });
             let launch = &self.cfg.launch;
-            widgets::note(ui, &trf("{}{} — меняется в «Настройках»", &[&if launch.kiosk { tr("Такси, киоск") } else { tr("обычное окно") }, &if launch.user.is_empty() { String::new() } else { trf(" · пользователь {}", &[&launch.user]) }]));
+            let look = match launch.look.as_str() {
+                "light" => tr("светлый вид"),
+                "original" => tr("вид 1С как есть"),
+                _ => tr("тёмный вид"),
+            };
+            widgets::note(ui, &trf("{} · {}{} — меняется в «Настройках»", &[&if launch.kiosk { tr("Такси, киоск") } else { tr("обычное окно") }, &look, &if launch.user.is_empty() { String::new() } else { trf(" · пользователь {}", &[&launch.user]) }]));
 
             if let Some(dir) = ib.connect.get("File").cloned() {
                 ui.add_space(12.0);
@@ -750,6 +757,10 @@ impl Studio {
                 self.bases.edit = Some(EditBase::of(ib));
                 self.bases.edit_error = None;
             }
+            Fix::LookOriginal => {
+                self.cfg.launch.look = "original".into();
+                self.toast_ok(ctx, tr("Тёмный вид 1С выключен"), tr("Вернуть — в «Настройках»").to_string());
+            }
             Fix::InstallPlatform(mask) => {
                 let want = onec_core::diagnose::platform_product(&mask);
                 let major: String = mask.split('.').take(2).collect::<Vec<_>>().join(".");
@@ -917,6 +928,7 @@ fn fix_label(f: &Fix) -> String {
         Fix::UsePlatform(v) => trf("Запускать платформой {}", &[v]),
         Fix::ClearVersionMask => tr("Убрать маску версии").into(),
         Fix::EditBase => tr("Изменить свойства базы").into(),
+        Fix::LookOriginal => tr("Запускать без тёмного вида").into(),
         Fix::CopyCommand(_) => tr("Копировать команду установки").into(),
         Fix::InstallPlatform(m) if m.is_empty() => tr("Установить платформу").into(),
         Fix::InstallPlatform(m) => trf("Установить платформу {}", &[m]),

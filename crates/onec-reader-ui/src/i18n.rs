@@ -172,7 +172,7 @@ pub fn keys_in(src: &str) -> Vec<String> {
 /// studio: what is left of the old Uzbek spelling in `text`: ó ǵ, the apostrophes of oʻ gʻ, and words with
 /// sh/ch that should be ş/ç. Names that are not Uzbek words (commands, programs) are let through.
 pub fn uz_leftovers(text: &str) -> Vec<String> {
-    const NOT_UZBEK: &[&str] = &["check", "edtconv", "bash", "sh", "chrome", "cache"];
+    const NOT_UZBEK: &[&str] = &["check", "edtconv", "bash", "sh", "chrome", "cache", "shift"];
     let mut out = Vec::new();
     // ʼ (tutuq belgisi: maʼlumot) stays in the new alphabet
     for c in ['ó', 'Ó', 'ǵ', 'Ǵ', 'ʻ', '‘'] {

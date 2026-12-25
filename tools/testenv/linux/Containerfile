@@ -1,0 +1,14 @@
+# Debian 12 + учебная платформа 1С (без лицензии) + 1C_Studio. HOME — свой, внутри контейнера.
+FROM public.ecr.aws/docker/library/debian:12
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      xvfb xdotool imagemagick libgtk-3-0 libwebkit2gtk-4.0-37 libwebkit2gtk-4.1-0 libjavascriptcoregtk-4.0-18 libsoup2.4-1 libcups2 libgl1 libegl1 libglu1-mesa libgsf-1-114 \
+      libfreetype6 libfontconfig1 libsm6 libice6 libxt6 libxkbcommon-x11-0 fonts-dejavu locales ca-certificates \
+    && sed -i 's/# ru_RU.UTF-8/ru_RU.UTF-8/' /etc/locale.gen && locale-gen && rm -rf /var/lib/apt/lists/*
+COPY setup.run /tmp/setup.run
+RUN chmod +x /tmp/setup.run && /tmp/setup.run --mode unattended --enable-components client_full,ru \
+    && rm /tmp/setup.run
+COPY 1C_Studio-linux-x86_64 1C_Studio_cli-linux-x86_64 linux-1c-test.sh /opt/studio/
+RUN useradd -m tester && mkdir -p -m 1777 /tmp/.X11-unix && chmod +x /opt/studio/*
+USER tester
+ENV HOME=/home/tester LANG=ru_RU.UTF-8
+CMD ["/opt/studio/linux-1c-test.sh"]

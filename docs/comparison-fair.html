@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>edtconv и обычные инструменты 1С — честное сравнение</title>
+<style>
+:root{--bg:#141619;--panel:#1b1e23;--card:#21252b;--line:#2c3139;--text:#e6e6e6;--muted:#9aa1ab;--accent:#6ea8fe;--good:#4fb286;--warn:#d9a54e;--bad:#e06c6c}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,"Segoe UI",sans-serif;padding:28px;max-width:1280px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:28px 0 8px}p,li{color:var(--muted)}b{color:var(--text)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 4px}th{color:var(--muted);font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,th.l,td.l{text-align:left}td{padding:6px 8px;border-bottom:1px solid #2c313966;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.us td{color:var(--text)}tr.them td{color:#c9ced6}.win{color:var(--good);font-weight:600}.lose{color:var(--warn);font-weight:600}.fail{color:var(--bad)}
+.grp td{border-top:1px solid var(--line);padding-top:12px;color:var(--text);font-weight:600;text-align:left}.note{font-size:12px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
+</style></head><body>
+<h1>edtconv и обычные инструменты 1С — честное сравнение</h1>
+<p>Машина: <b>AMD Ryzen 7 7840HS w/ Radeon 780M Graphics</b>, 16 потоков, 31 ГБ ОЗУ, Linux. edtconv 0.7.12; ibcmd 8.3.25.1394 и 8.5.4.2072; 1C:EDT 2026.2.2 (1cedtcli).
+Каждый случай — 3 прогона (большая конфигурация с 1cedtcli — 1), в таблице медиана. Перед каждым прогоном замер ждёт, пока остальная машина загружена меньше чем на 8 %.</p>
+<div class="box"><b>Что значат столбцы</b><ul>
+<li><b>Все ядра</b> — как инструмент работает обычно. <b>1 ядро</b> — весь процесс прижат к одному ядру (<code>taskset</code>), у инструментов число потоков = 1 (<code>EDTCONV_THREADS=1</code>, <code>ibcmd --threads=1</code>): так видно, сколько даёт сам код, а сколько — параллельность.</li>
+<li><b>Время</b> — по часам; <b>ЦП</b> — сумма времени всех ядер (user+sys всего дерева процессов): сколько работы сделано; <b>пик</b> — наибольшая сумма памяти всех процессов; <b>ГБ·с</b> — память, умноженная на время (сколько памяти занято и как долго).</li>
+<li><b>×N</b> — во сколько раз у обычного инструмента больше (время, ЦП, память). Больше 1 — edtconv лучше.</li>
+<li>ibcmd 8.5.4 при каждом запуске ~— ищет лицензию (ключ и сервер лицензий в сети); это измерено отдельно («запуск ibcmd») и показано столбцом «без поиска лицензии». ibcmd 8.3.25 так не делает, но ему для выгрузки файла нужна пустая база (создаётся заранее за 2 с, в замер не входит).</li>
+</ul></div>
+
+<h2 style='margin-top:30px'>1. Один шаг: двоичный файл ↔ XML, XML ↔ EDT</h2>
+<h2>Малая конфигурация 8.3 (тестовая, 1 МБ XML)</h2><table><tr><th class=l>Шаг</th><th class=l>Инструмент</th><th>Все ядра: время</th><th>ЦП</th><th>пик</th><th>ГБ·с</th><th>1 ядро: время</th><th>ЦП</th><th>пик</th></tr>
+<tr class=grp><td colspan=9>cf → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>450 мс</td><td>370 мс</td><td>83 МБ</td><td>0,02</td><td>240 мс</td><td>210 мс</td><td>85 МБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td class=fail colspan=4 title="[ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML обнаружены ошибки: Ошибка формата потока">ошибка: [ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML обнаружен</td><td>870 мс</td><td>710 мс</td><td>405 МБ</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=win>×3,6</td><td class=win>×3,4</td><td class=win>×4,8</td></tr>
+<tr class=grp><td colspan=9>XML → cf</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>550 мс</td><td>520 мс</td><td>74 МБ</td><td>0,02</td><td>330 мс</td><td>260 мс</td><td>80 МБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>1,1 с</td><td>1,1 с</td><td>429 МБ</td><td>0,30</td><td class=fail colspan=4 title="Ошибка разбора параметра: --threads=1">ошибка: Ошибка разбора параметра: --threads=1</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×2,0</td><td class=win>×2,2</td><td class=win>×5,8</td><td class=win>×15</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>XML → EDT</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>560 мс</td><td>1,3 с</td><td>130 МБ</td><td>0,04</td><td>650 мс</td><td>510 мс</td><td>124 МБ</td></tr>
+<tr class=them><td></td><td class=l>1cedtcli</td><td>11,4 с</td><td>48,1 с</td><td>789 МБ</td><td>6,9</td><td class=fail colspan=4 title="не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)">ошибка: не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)</td></tr>
+<tr><td></td><td class='l note'>1cedtcli / edtconv</td><td class=win>×20</td><td class=win>×36</td><td class=win>×6,1</td><td class=win>×173</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>EDT → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>440 мс</td><td>1,2 с</td><td>119 МБ</td><td>0,04</td><td>540 мс</td><td>480 мс</td><td>122 МБ</td></tr>
+<tr class=them><td></td><td class=l>1cedtcli</td><td>17,8 с</td><td>67,5 с</td><td>1,06 ГБ</td><td>14,5</td><td class=fail colspan=4 title="не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)">ошибка: не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)</td></tr>
+<tr><td></td><td class='l note'>1cedtcli / edtconv</td><td class=win>×40</td><td class=win>×57</td><td class=win>×9,1</td><td class=win>×362</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>проверка BSL</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>110 мс</td><td>150 мс</td><td>95 МБ</td><td>0,00</td><td>110 мс</td><td>100 мс</td><td>51 МБ</td></tr>
+<tr class=them><td></td><td class=l>BSL LS</td><td>6,9 с</td><td>54,0 с</td><td>1,97 ГБ</td><td>6,4</td><td>23,5 с</td><td>23,2 с</td><td>1,28 ГБ</td></tr>
+<tr><td></td><td class='l note'>BSL LS / edtconv</td><td class=win>×62</td><td class=win>×360</td><td class=win>×21</td><td class=note>—</td><td class=win>×213</td><td class=win>×232</td><td class=win>×26</td></tr>
+</table>
+<h2>Демонстрационная конфигурация 1С 8.5 (demo.cf, 19 МБ)</h2><table><tr><th class=l>Шаг</th><th class=l>Инструмент</th><th>Все ядра: время</th><th>ЦП</th><th>пик</th><th>ГБ·с</th><th>1 ядро: время</th><th>ЦП</th><th>пик</th><th>без поиска лицензии (все / 1)</th></tr>
+<tr class=grp><td colspan=10>cf → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>820 мс</td><td>2,2 с</td><td>316 МБ</td><td>0,08</td><td>2,3 с</td><td>2,1 с</td><td>157 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td class=fail colspan=4 title="[ERROR] Операция невозможна, при выполнении экспорта конфигурации в XML обнаружены ошибки: Ошибка формата потока">ошибка: [ERROR] Операция невозможна, при выполнении экспорта конфигурации в XML обнаруже</td><td>44,5 с</td><td>2,4 с</td><td>492 МБ</td><td>— / —</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=win>×20</td><td class=win>×1,1</td><td class=win>×3,1</td><td></td></tr>
+<tr class=grp><td colspan=10>XML → cf</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>1,4 с</td><td>4,1 с</td><td>519 МБ</td><td>0,44</td><td>2,9 с</td><td>2,8 с</td><td>304 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>45,6 с</td><td>4,7 с</td><td>588 МБ</td><td>21,1</td><td>44,6 с</td><td>3,9 с</td><td>517 МБ</td><td>— / —</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×33</td><td class=win>×1,1</td><td class=win>×1,1</td><td class=win>×48</td><td class=win>×15</td><td class=win>×1,4</td><td class=win>×1,7</td><td></td></tr>
+<tr class=grp><td colspan=10>XML → EDT</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>700 мс</td><td>1,9 с</td><td>226 МБ</td><td>0,05</td><td>690 мс</td><td>680 мс</td><td>141 МБ</td><td></td></tr>
+<tr class=grp><td colspan=10>EDT → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>570 мс</td><td>1,8 с</td><td>185 МБ</td><td>0,05</td><td>580 мс</td><td>490 мс</td><td>118 МБ</td><td></td></tr>
+<tr class=grp><td colspan=10>проверка BSL</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>240 мс</td><td>1,7 с</td><td>211 МБ</td><td>0,03</td><td>990 мс</td><td>890 мс</td><td>58 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>BSL LS</td><td>7,9 с</td><td>68,6 с</td><td>1,82 ГБ</td><td>7,5</td><td>29,6 с</td><td>29,2 с</td><td>1,31 ГБ</td><td></td></tr>
+<tr><td></td><td class='l note'>BSL LS / edtconv</td><td class=win>×33</td><td class=win>×40</td><td class=win>×8,8</td><td class=win>×251</td><td class=win>×30</td><td class=win>×33</td><td class=win>×23</td><td></td></tr>
+</table>
+<h2>Большая конфигурация 8.3 (.cf 568 МБ, 9 625 объектов)</h2><table><tr><th class=l>Шаг</th><th class=l>Инструмент</th><th>Все ядра: время</th><th>ЦП</th><th>пик</th><th>ГБ·с</th><th>1 ядро: время</th><th>ЦП</th><th>пик</th></tr>
+<tr class=grp><td colspan=9>cf → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>17,7 с</td><td>93,8 с</td><td>1,78 ГБ</td><td>15,9</td><td>67,0 с</td><td>64,7 с</td><td>917 МБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td class=fail colspan=4 title="[ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML обнаружены ошибки: Ошибка при выполнении файловой операции  &#x27;./tmp/cfsamples/wb.cf&#x27;. 22(0x00000016): Invalid argument">ошибка: [ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML обнаружен</td><td>63,1 с</td><td>59,0 с</td><td>730 МБ</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=win>×0,94</td><td class=win>×0,91</td><td class=win>×0,80</td></tr>
+<tr class=grp><td colspan=9>XML → cf</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>39,1 с</td><td>174 с</td><td>6,74 ГБ</td><td>92,0</td><td>83,0 с</td><td>80,2 с</td><td>4,96 ГБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td class=fail colspan=4 title="[ERROR] Импорт конфигурации из XML завершен с ошибкой">ошибка: [ERROR] Импорт конфигурации из XML завершен с ошибкой</td><td class=fail colspan=4 title="Ошибка разбора параметра: --threads=1">ошибка: Ошибка разбора параметра: --threads=1</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>XML → EDT</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>15,1 с</td><td>105 с</td><td>991 МБ</td><td>7,7</td><td>47,1 с</td><td>45,3 с</td><td>427 МБ</td></tr>
+<tr class=them><td></td><td class=l>1cedtcli</td><td>22,9 с</td><td>160 с</td><td>1,96 ГБ</td><td>28,3</td><td class=fail colspan=4 title="не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)">ошибка: не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)</td></tr>
+<tr><td></td><td class='l note'>1cedtcli / edtconv</td><td class=win>×1,5</td><td class=win>×1,5</td><td class=win>×2,0</td><td class=win>×3,7</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>EDT → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>6,1 с</td><td>60,2 с</td><td>869 МБ</td><td>2,2</td><td>30,1 с</td><td>25,7 с</td><td>361 МБ</td></tr>
+<tr class=them><td></td><td class=l>1cedtcli</td><td>196 с</td><td>1900 с</td><td>5,18 ГБ</td><td>670,5</td><td class=fail colspan=4 title="не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)">ошибка: не запускается на одном ядре: службы EDT ждут 60 с и сдаются (код 204)</td></tr>
+<tr><td></td><td class='l note'>1cedtcli / edtconv</td><td class=win>×32</td><td class=win>×32</td><td class=win>×6,1</td><td class=win>×302</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+<tr class=grp><td colspan=9>проверка BSL</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>40,6 с</td><td>479 с</td><td>1,23 ГБ</td><td>31,4</td><td>296 с</td><td>288 с</td><td>380 МБ</td></tr>
+<tr class=them><td></td><td class=l>BSL LS</td><td>81,1 с</td><td>926 с</td><td>4,77 ГБ</td><td>326,1</td><td>542 с</td><td>491 с</td><td>4,15 ГБ</td></tr>
+<tr><td></td><td class='l note'>BSL LS / edtconv</td><td class=win>×2,0</td><td class=win>×1,9</td><td class=win>×3,9</td><td class=win>×10</td><td class=win>×1,8</td><td class=win>×1,7</td><td class=win>×11</td></tr>
+</table>
+<h2>Расширение (ExtApi, 274 файла XML)</h2><table><tr><th class=l>Шаг</th><th class=l>Инструмент</th><th>Все ядра: время</th><th>ЦП</th><th>пик</th><th>ГБ·с</th><th>1 ядро: время</th><th>ЦП</th><th>пик</th><th>без поиска лицензии (все / 1)</th></tr>
+<tr class=grp><td colspan=10>cfe → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>450 мс</td><td>1,2 с</td><td>137 МБ</td><td>0,03</td><td>440 мс</td><td>390 мс</td><td>105 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>43,1 с</td><td>2,3 с</td><td>505 МБ</td><td>18,7</td><td>42,6 с</td><td>1,9 с</td><td>575 МБ</td><td>— / —</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×96</td><td class=win>×1,9</td><td class=win>×3,7</td><td class=win>×623</td><td class=win>×97</td><td class=win>×4,9</td><td class=win>×5,5</td><td></td></tr>
+<tr class=grp><td colspan=10>XML → cfe</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>670 мс</td><td>1,1 с</td><td>105 МБ</td><td>0,05</td><td>660 мс</td><td>550 мс</td><td>105 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>42,7 с</td><td>2,6 с</td><td>524 МБ</td><td>18,6</td><td>42,6 с</td><td>2,0 с</td><td>572 МБ</td><td>— / —</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×64</td><td class=win>×2,3</td><td class=win>×5,0</td><td class=win>×372</td><td class=win>×65</td><td class=win>×3,6</td><td class=win>×5,4</td><td></td></tr>
+<tr class=grp><td colspan=10>XML → EDT</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>670 мс</td><td>1,9 с</td><td>194 МБ</td><td>0,08</td><td>1,1 с</td><td>1,0 с</td><td>120 МБ</td><td></td></tr>
+<tr class=grp><td colspan=10>EDT → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>660 мс</td><td>1,3 с</td><td>174 МБ</td><td>0,06</td><td>870 мс</td><td>610 мс</td><td>125 МБ</td><td></td></tr>
+<tr class=grp><td colspan=10>проверка BSL</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>490 мс</td><td>4,2 с</td><td>234 МБ</td><td>0,08</td><td>2,1 с</td><td>2,0 с</td><td>84 МБ</td><td></td></tr>
+<tr class=them><td></td><td class=l>BSL LS</td><td>9,9 с</td><td>88,4 с</td><td>1,83 ГБ</td><td>9,3</td><td>33,8 с</td><td>33,0 с</td><td>1,33 ГБ</td><td></td></tr>
+<tr><td></td><td class='l note'>BSL LS / edtconv</td><td class=win>×20</td><td class=win>×21</td><td class=win>×8,0</td><td class=win>×116</td><td class=win>×16</td><td class=win>×17</td><td class=win>×16</td><td></td></tr>
+</table>
+<h2>Внешняя обработка (tests, 8.3)</h2><table><tr><th class=l>Шаг</th><th class=l>Инструмент</th><th>Все ядра: время</th><th>ЦП</th><th>пик</th><th>ГБ·с</th><th>1 ядро: время</th><th>ЦП</th><th>пик</th></tr>
+<tr class=grp><td colspan=9>epf → XML</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>110 мс</td><td>10 мс</td><td>37 МБ</td><td>0,00</td><td>110 мс</td><td>10 мс</td><td>36 МБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>990 мс</td><td>770 мс</td><td>406 МБ</td><td>0,22</td><td>760 мс</td><td>650 мс</td><td>395 МБ</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×9,0</td><td class=win>×77</td><td class=win>×11</td><td class=note>—</td><td class=win>×6,9</td><td class=win>×65</td><td class=win>×11</td></tr>
+<tr class=grp><td colspan=9>XML → epf</td></tr>
+<tr class=us><td></td><td class=l>edtconv</td><td>110 мс</td><td>40 мс</td><td>33 МБ</td><td>0,00</td><td>220 мс</td><td>140 мс</td><td>29 МБ</td></tr>
+<tr class=them><td></td><td class=l>ibcmd</td><td>1,0 с</td><td>870 мс</td><td>418 МБ</td><td>0,27</td><td class=fail colspan=4 title="Ошибка разбора параметра: --threads=1">ошибка: Ошибка разбора параметра: --threads=1</td></tr>
+<tr><td></td><td class='l note'>ibcmd / edtconv</td><td class=win>×9,1</td><td class=win>×22</td><td class=win>×13</td><td class=note>—</td><td class=note>—</td><td class=note>—</td><td class=note>—</td></tr>
+</table>
+<h2 style='margin-top:30px'>2. Прямые пути EDT ↔ cf / cfe / epf без XML</h2>
+<p>edtconv переводит проект EDT в двоичный файл и обратно за один шаг. Обычный путь — два инструмента через выгрузку XML:
+<b>файл → EDT</b>: ibcmd выгружает файл в XML, затем 1cedtcli импортирует XML в проект; <b>EDT → файл</b>: 1cedtcli выгружает проект в XML, затем ibcmd собирает файл.
+Время и ЦП цепочки — сумма шагов, пик — наибольший из шагов. «Выигрыш» — сколько секунд и процентов времени экономит edtconv.</p>
+<table><tr><th class=l>Данные</th><th class=l>Путь</th><th>edtconv: время</th><th>ЦП</th><th>пик</th><th>цепочка: время</th><th>ЦП</th><th>пик</th><th>выигрыш</th><th>1 ядро: edtconv</th><th>цепочка</th><th>выигрыш</th></tr>
+<tr><td class=l>Малая конфигурация 8.3 (тестовая, 1 МБ XML)</td><td class=l>cf → EDT</td><td>1,0 с</td><td>1,8 с</td><td>197 МБ</td><td class=fail colspan=3>[ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML</td><td>—</td><td>780 мс</td><td>—</td><td>—</td></tr>
+<tr><td class=l>Малая конфигурация 8.3 (тестовая, 1 МБ XML)</td><td class=l>EDT → cf</td><td>670 мс</td><td>1,5 с</td><td>153 МБ</td><td>19,6 с</td><td>74,1 с</td><td>1,17 ГБ</td><td><span class=win>18,9 с · −97 %</span></td><td>550 мс</td><td>—</td><td>—</td></tr>
+<tr><td class=l>Демонстрационная конфигурация 1С 8.5 (demo.cf, 19 МБ)</td><td class=l>cf → EDT</td><td>810 мс</td><td>2,6 с</td><td>405 МБ</td><td class=fail colspan=4>невозможно: 1C:EDT 2026.2 не принимает XML 8.5 (2.22), а ibcmd 8.3.25 не читает этот файл</td><td>1,6 с</td><td colspan=2 class=note>—</td></tr>
+<tr><td class=l>Демонстрационная конфигурация 1С 8.5 (demo.cf, 19 МБ)</td><td class=l>EDT → cf</td><td>1,7 с</td><td>5,8 с</td><td>626 МБ</td><td class=fail colspan=4>невозможно: 1C:EDT 2026.2 не принимает XML 8.5 (2.22), а ibcmd 8.3.25 не читает этот файл</td><td>2,8 с</td><td colspan=2 class=note>—</td></tr>
+<tr><td class=l>Большая конфигурация 8.3 (.cf 568 МБ, 9 625 объектов)</td><td class=l>cf → EDT</td><td>34,1 с</td><td>217 с</td><td>1,76 ГБ</td><td class=fail colspan=3>[ERROR] Операция невозможна, при выполнени экспорта конфигурации в XML</td><td>—</td><td>113 с</td><td>—</td><td>—</td></tr>
+<tr><td class=l>Большая конфигурация 8.3 (.cf 568 МБ, 9 625 объектов)</td><td class=l>EDT → cf</td><td>30,1 с</td><td>224 с</td><td>6,53 ГБ</td><td class=fail colspan=3>[ERROR] Импорт конфигурации из XML завершен с ошибкой</td><td>—</td><td>101 с</td><td>—</td><td>—</td></tr>
+<tr><td class=l>Расширение (ExtApi, 274 файла XML)</td><td class=l>cfe → EDT</td><td>1,2 с</td><td>2,7 с</td><td>234 МБ</td><td class=fail colspan=4>невозможно: 1C:EDT 2026.2 не принимает XML 8.5 (2.22), а ibcmd 8.3.25 не читает этот файл</td><td>1,1 с</td><td colspan=2 class=note>—</td></tr>
+<tr><td class=l>Расширение (ExtApi, 274 файла XML)</td><td class=l>EDT → cfe</td><td>1,4 с</td><td>2,1 с</td><td>190 МБ</td><td class=fail colspan=4>невозможно: 1C:EDT 2026.2 не принимает XML 8.5 (2.22), а ibcmd 8.3.25 не читает этот файл</td><td>1,1 с</td><td colspan=2 class=note>—</td></tr>
+<tr><td class=l>Внешняя обработка (tests, 8.3)</td><td class=l>epf → EDT</td><td>560 мс</td><td>1,2 с</td><td>125 МБ</td><td>12,2 с</td><td>44,6 с</td><td>830 МБ</td><td><span class=win>11,6 с · −95 %</span></td><td>1,3 с</td><td>—</td><td>—</td></tr>
+<tr><td class=l>Внешняя обработка (tests, 8.3)</td><td class=l>EDT → epf</td><td>450 мс</td><td>490 мс</td><td>128 МБ</td><td class=fail colspan=3>[ERROR] Импорт конфигурации из XML завершен с ошибкой Операция невозмо</td><td>—</td><td>440 мс</td><td>—</td><td>—</td></tr>
+</table><p class=note>cf ↔ cfe — не преобразование: конфигурация и расширение — разные вещи (расширение дополняет конфигурацию), поэтому такой строки нет.</p>
+<h2>Как замерено</h2><p>Скрипт <code>reports/1C_Studio/compare/bench_fair.py</code>, все прогоны — <code>fair.jsonl</code> (команда, код возврата, время, ЦП, пик, ГБ·с, загрузка машины перед прогоном). Входные файлы для обычных инструментов сделаны ими самими: XML — ibcmd (в один поток: на всех ядрах ibcmd выгружал эти файлы с ошибкой «Ошибка формата потока»), проект EDT — 1cedtcli (где он принимает XML). Документ строит <code>make_fair.py</code>.</p></body></html>

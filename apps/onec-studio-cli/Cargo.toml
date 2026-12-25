@@ -1,6 +1,6 @@
 [package]
 name = "onec-studio-cli"
-version = "0.5.6"
+version = "0.16.16"
 edition = "2024"
 license = "MIT"
 description = "1C_Studio_cli: bases (launcher), releases (loader), convert and check (converter), read .1CD (reader), MCP"

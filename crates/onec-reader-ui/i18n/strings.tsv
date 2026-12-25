@@ -271,6 +271,10 @@ cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платф�
 стиль из каталога UI, тёмный или светлый, Minimal	style from the UI catalog, dark or light, Minimal	UI katalogidan uslub, qoronği yoki yoruğ, Minimal
 Медленное движение фона у стилей, где оно есть	Slow background motion for styles that have it	Uslublarda (bor bölsa) fonning sekin harakati
 ЗАПУСК 1С	LAUNCHING 1C	1C NI IŞGA TUŞIRIŞ
+Вид 1С (libv8dark, Linux)	1C look (libv8dark, Linux)	1C körinişi (libv8dark, Linux)
+Тёмный	Dark	Qoronği
+Светлый	Light	Yoruğ
+Как есть	As is	Boriça
 Такси в режиме киоска	Taxi in kiosk mode	Kiosk rejimida Taksi
 /iTaxi /MainWindowMode Kiosk для 1С:Предприятия	/iTaxi /MainWindowMode Kiosk for 1C:Enterprise	1C:Enterprise uçun /iTaxi /MainWindowMode Kiosk
 Пользователь 1С (/N), необязательно; пароль не хранится	1C user (/N), optional; the password is not stored	1C foydalanuvçisi (/N), ixtiyoriy; parol saqlanmaydi
@@ -427,6 +431,9 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 ПЛАТФОРМА	PLATFORM	PLATFORMA
 любая	any	istalgan
  (без клиента)	 (no client)	 (klientsiz)
+светлый вид	light look	yoruğ köriniş
+вид 1С как есть	1C look as is	1C körinişi boriça
+тёмный вид	dark look	qoronği köriniş
 Такси, киоск	Taxi, kiosk	Taksi, kiosk
 обычное окно	normal window	oddiy oyna
 ФАЙЛ БАЗЫ	INFOBASE FILE	BAZA FAYLI
@@ -465,7 +472,7 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 версия {}	version {}	versiya {}
 Авто: {}	Auto: {}	Avto: {}
 Авто по маске «{}»	Auto by mask «{}»	«{}» niqobi böyiça avto
-{}{} — меняется в «Настройках»	{}{} — change it in «Settings»	{}{} — «Sozlamalar» da özgartiriladi
+{} · {}{} — меняется в «Настройках»	{} · {}{} — change it in «Settings»	{} · {}{} — «Sozlamalar» da özgartiriladi
  · пользователь {}	 · user {}	 · foydalanuvçi {}
 --record: нужно число	--record: a number is required	--record: son kerak
 --size: ШИРИНАxВЫСОТА	--size: WIDTHxHEIGHT	--size: ENIxBALANDLIK
@@ -612,8 +619,10 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 Авто	Auto	Avto
 Баз пока нет	No bases yet	Hozirça baza yöq
 Веб-клиент	Web client	Veb-klient
+Вернуть — в «Настройках»	Turn it back on in Settings	Qaytariş — «Sozlamalar»da
 Журнал запуска	Start log	Işga tuşiriş jurnali
 Журнал скопирован	Log copied	Jurnal nusxalandi
+Запускать без тёмного вида	Start without the dark look	Qora körinişsiz işga tuşiriş
 Запускать платформой {}	Start with platform {}	{} platformasi bilan işga tuşiriş
 Изменить свойства базы	Edit the base's properties	Baza xossalarini özgartiriş
 Имя, группа, расположение, версия платформы, клиент, параметры	Name, group, location, platform version, client, parameters	Nom, guruh, joylaşuv, platforma versiyasi, klient, parametrlar
@@ -634,6 +643,7 @@ cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С	cf/cfe/epf
 Сохранить	Save	Saqlaş
 Список 1С ({}) ещё не создан: добавьте базу кнопкой «Новая база»	The 1C list ({}) does not exist yet: add a base with «New base»	1C röyxati ({}) hali yaratilmagan: «Yangi baza» tugmasi bilan baza qöşing
 Толстый клиент	Thick client	Qalin klient
+Тёмный вид 1С выключен	1C dark look turned off	1C qora körinişi öçirildi
 Убрать маску версии	Remove the version mask	Versiya niqobini olib taşlaş
 Что 1С вывела при запуске: для поддержки или поиска	What 1C printed at start: for support or a search	1C işga tuşganda nima çiqardi: yordam yoki qidiruv uçun
 код завершения	exit code	çiqiş kodi
@@ -666,3 +676,422 @@ libwoff2dec.so.1.0.2 и др., если их нет в системе (лице�
 Встроенные библиотеки включены	Bundled libraries turned on	Içki kutubxonalar yoqildi
 Запустите базу ещё раз	Start the base again	Bazani qayta işga tuşiring
 Использовать встроенные библиотеки	Use the bundled libraries	Içki kutubxonalardan foydalaniş
+# studio: «Редактор» (workspace, projects, build)
+Редактор	Editor	Muharrir
+Рабочая область как в EDT: проекты, правка модулей, сборка .cf/.cfe/.epf/.erf без 1С	A workspace as in EDT: projects, module editing, .cf/.cfe/.epf/.erf builds without 1C	EDT kabi işçi maydon: loyihalar, modullarni tahrirlaş, 1C'siz .cf/.cfe/.epf/.erf yiğiş
+Создать проект	Create project	Loyiha yaratiş
+Распаковать файл в рабочую область «Редактора» и править его там	Unpack the file into the Editor's workspace and edit it there	Faylni «Muharrir» işçi maydoniga oçib, u yerda tahrirlaş
+Нужен файл .cf, .cfe, .epf или .erf	A .cf, .cfe, .epf or .erf file is needed	.cf, .cfe, .epf yoki .erf fayl kerak
+Общие модули	Common modules	Umumiy modullar
+Справочники	Catalogs	Maʼlumotnomalar
+Документы	Documents	Hujjatlar
+Обработки	Data processors	Işlovlar
+Отчёты	Reports	Hisobotlar
+Регистры сведений	Information registers	Maʼlumot registrlari
+Регистры накопления	Accumulation registers	Jamlaş registrlari
+Регистры бухгалтерии	Accounting registers	Buxgalteriya registrlari
+Регистры расчёта	Calculation registers	Hisob-kitob registrlari
+Перечисления	Enumerations	Sanoqlar
+Общие формы	Common forms	Umumiy formalar
+Общие команды	Common commands	Umumiy buyruqlar
+Планы обмена	Exchange plans	Almaşuv rejalari
+Планы видов характеристик	Charts of characteristic types	Xususiyat turlari rejalari
+Планы счетов	Charts of accounts	Hisoblar rejalari
+Планы видов расчёта	Charts of calculation types	Hisob-kitob turlari rejalari
+Бизнес-процессы	Business processes	Biznes-jarayonlar
+Задачи	Tasks	Vazifalar
+Константы	Constants	Konstantalar
+Журналы документов	Document journals	Hujjat jurnallari
+HTTP-сервисы	HTTP services	HTTP-servislar
+Веб-сервисы	Web services	Veb-servislar
+Хранилища настроек	Settings storages	Sozlamalar omborlari
+Критерии отбора	Filter criteria	Saralaş mezonlari
+Форма {}	Form {}	Forma {}
+Команда {}	Command {}	Buyruq {}
+Модуль объекта	Object module	Obyekt moduli
+Модуль менеджера	Manager module	Menejer moduli
+Модуль набора записей	Record set module	Yozuvlar töplami moduli
+Модуль менеджера значения	Value manager module	Qiymat menejeri moduli
+Модуль команды	Command module	Buyruq moduli
+Модуль управляемого приложения	Managed application module	Boşqariladigan ilova moduli
+Модуль обычного приложения	Ordinary application module	Oddiy ilova moduli
+Модуль сеанса	Session module	Seans moduli
+Модуль внешнего соединения	External connection module	Taşqi ulaniş moduli
+расширение	extension	kengaytma
+обработка	data processor	işlov
+отчёт	report	hisobot
+{} · {} КБ · {}	{} · {} KB · {}	{} · {} KB · {}
+Проект «{}» собран	Project «{}» built	«{}» loyihasi yiğildi
+Проект «{}» не собрался	Project «{}» did not build	«{}» loyihasi yiğilmadi
+Проект создан	Project created	Loyiha yaratildi
+Проект не создан	Project not created	Loyiha yaratilmadi
+Создаю проект	Creating the project	Loyiha yaratilmoqda
+{} → {}	{} → {}	{} → {}
+Сохранено	Saved	Saqlandi
+Выберите проект	Choose a project	Loyihani tanlang
+Щёлкните проект в дереве слева или откройте его модуль	Click a project in the tree on the left or open one of its modules	Çapdagi daraxtda loyihani bosing yoki uning modulini oçing
+Сборка	Build	Yiğiş
+Сохранено модулей перед сборкой: {}	Modules saved before the build: {}	Yiğişdan oldin saqlangan modullar: {}
+Сборка не началась	The build did not start	Yiğiş boşlanmadi
+{} › {} · {} · {}	{} › {} · {} · {}	{} › {} · {} · {}
+Рабочая область: {}	Workspace: {}	Işçi maydon: {}
+Собрать проект	Build project	Loyihani yiğiş
+Собрать .cf/.cfe/.epf/.erf из исходников проекта без 1С (Ctrl+B)	Build the .cf/.cfe/.epf/.erf from the project's sources without 1C (Ctrl+B)	Loyiha manbalaridan 1C'siz .cf/.cfe/.epf/.erf yiğiş (Ctrl+B)
+Загрузить в базу…	Load into a base…	Bazaga yuklaş…
+Перейти в «Базы»: собранный файл загружается в базу там, с подтверждением	Go to «Bases»: the built file is loaded into a base there, with a confirmation	«Bazalar»ga öting: yiğilgan fayl u yerda tasdiqlaş bilan bazaga yuklanadi
+Сначала соберите проект	Build the project first	Avval loyihani yiğing
+Загрузка в базу	Loading into a base	Bazaga yuklaş
+Выберите базу и загрузите {} через Конфигуратор	Choose a base and load {} with the Designer	Bazani tanlang va {} ni Konfigurator orqali yuklang
+Записать модуль в исходники (Ctrl+S)	Write the module to the sources (Ctrl+S)	Modulni manbalarga yoziş (Ctrl+S)
+Проекты	Projects	Loyihalar
+Прочитать рабочую область заново	Read the workspace again	Işçi maydonni qayta öqiş
+Создать проект из файла .cf/.cfe/.epf/.erf	Create a project from a .cf/.cfe/.epf/.erf file	.cf/.cfe/.epf/.erf fayldan loyiha yaratiş
+Выбрать папку рабочей области	Choose the workspace folder	Işçi maydon papkasini tanlaş
+Объект или модуль (Ctrl+P)	Object or module (Ctrl+P)	Obyekt yoki modul (Ctrl+P)
+Создаю проект {} · {}	Creating project {} · {}	{} loyihasi yaratilmoqda · {}
+В рабочей области нет проектов	The workspace has no projects	Işçi maydonda loyihalar yöq
+Положите в её папку выгрузку XML или проект EDT, или создайте проект из файла .cf/.epf	Put an XML dump or an EDT project into its folder, or create a project from a .cf/.epf file	Uning papkasiga XML yoki EDT loyihasini qöying yoki .cf/.epf fayldan loyiha yarating
+{} → {} · {}	{} → {} · {}	{} → {} · {}
+Модуль не открылся	The module did not open	Modul oçilmadi
+Откройте модуль	Open a module	Modulni oçing
+Щёлкните модуль в дереве проекта слева; Ctrl+S — сохранить, Ctrl+B — собрать	Click a module in the project tree on the left; Ctrl+S saves, Ctrl+B builds	Çapdagi loyiha daraxtida modulni bosing; Ctrl+S — saqlaş, Ctrl+B — yiğiş
+Закрыть (Ctrl+W)	Close (Ctrl+W)	Yopiş (Ctrl+W)
+Найти (Ctrl+F)	Find (Ctrl+F)	Topiş (Ctrl+F)
+Заменить на	Replace with	Almaştiriş
+Регистр	Match case	Registr
+Следующее (Enter)	Next (Enter)	Keyingisi (Enter)
+Заменить все	Replace all	Hammasini almaştiriş
+Закрыть поиск (Esc)	Close the search (Esc)	Qidiruvni yopiş (Esc)
+Проблемы	Problems	Muammolar
+Замечания проверки появятся здесь, пока вы печатаете	The remarks of the check appear here as you type	Tekşiruv izohlari siz yozayotganda şu yerda çiqadi
+проверяю…	checking…	tekşirilmoqda…
+bsl-check, при каждом изменении	bsl-check, on every change	bsl-check, har bir özgarişda
+Проект	Project	Loyiha
+Выберите проект слева: здесь — его сборка и процедуры модуля	Choose a project on the left: its build and the procedures of the module are here	Çapda loyihani tanlang: bu yerda uning yiğişi va modul protseduralari
+проект EDT	EDT project	EDT loyihasi
+выгрузка XML	XML dump	XML yuklama
+Платформа	Platform	Platforma
+Для	For	Uçun
+СБОРКА — БЕЗ 1С (Ctrl+B)	BUILD — WITHOUT 1C (Ctrl+B)	YIĞIŞ — 1C'SIZ (Ctrl+B)
+Сборка · {}	Build · {}	Yiğiş · {}
+Показать файл	Show the file	Faylni körsatiş
+Наш конвертер: платформа 1С, ibcmd и Java не нужны.	Our converter: no 1C platform, ibcmd or Java needed.	Bizning konverter: 1C platformasi, ibcmd va Java kerak emas.
+СТРУКТУРА МОДУЛЯ	MODULE OUTLINE	MODUL TUZILIŞI
+В модуле нет процедур и функций	The module has no procedures or functions	Modulda protsedura va funksiyalar yöq
+Экспорт	Export	Eksport
+Сохранить «{}»?	Save «{}»?	«{}» saqlansinmi?
+В модуле есть несохранённые изменения.	The module has unsaved changes.	Modulda saqlanmagan özgarişlar bor.
+Не сохранять	Don't save	Saqlamaslik
+Ctrl+Z — вернуть как было, Ctrl+S — сохранить	Ctrl+Z — undo it, Ctrl+S — save	Ctrl+Z — avvalgi holiga qaytariş, Ctrl+S — saqlaş
+Видимость	Visible	Körinadi
+Выберите элемент в дереве слева: здесь — его заголовок и видимость; кнопки над деревом добавляют, удаляют и двигают элементы	Select an element in the tree on the left: its title and visibility are here; the buttons above the tree add, delete and move elements	Çapdagi daraxtdan elementni tanlang: bu yerda uning sarlavhasi va körinişi; daraxt ustidagi tugmalar elementlarni qöşadi, öçiradi va suradi
+Выше среди соседей	Up among its siblings	Qöşnilari orasida yuqoriga
+Группа кнопок	Button group	Tugmalar guruhi
+Группа колонок	Column group	Ustunlar guruhi
+Добавить группу (после выбранного элемента)	Add a group (after the selected element)	Guruh qöşiş (tanlangan elementdan keyin)
+Добавить надпись (после выбранного элемента)	Add a label (after the selected element)	Yozuv qöşiş (tanlangan elementdan keyin)
+Заголовок	Title	Sarlavha
+Картинка	Picture	Rasm
+Кнопка	Button	Tugma
+Командная панель	Command bar	Buyruqlar paneli
+Команды здесь не выполняются	Commands do not run here	Bu yerda buyruqlar bajarilmaydi
+Надпись	Label	Yozuv
+Настройки редактора: шрифт, табуляция, цвета, радуга скобок и отступов, пробелы точками	Editor settings: font, tab, colours, rainbow brackets and indents, spaces as dots	Muharrir sozlamalari: şrift, tabulyatsiya, ranglar, qavslar va çekinişlar kamalagi, böşliqlar nuqta bilan
+Нельзя	Not possible	Mumkin emas
+Ниже среди соседей	Down among its siblings	Qöşnilari orasida pastga
+Новая группа	New group	Yangi guruh
+Новая надпись	New label	Yangi yozuv
+Отменить (Ctrl+Z)	Undo (Ctrl+Z)	Bekor qiliş (Ctrl+Z)
+Переключатель	Radio button	Almaştirgiç
+Подменю	Submenu	Içki menyu
+Поле ввода	Input field	Kiritiş maydoni
+Поле картинки	Picture field	Rasm maydoni
+Поле надписи	Label field	Yozuv maydoni
+Развернуть блок	Expand the block	Blokni oçiş
+Свёрнуто блоков: {}	Folded blocks: {}	Yiğilgan bloklar: {}
+Страница	Page	Sahifa
+Страницы	Pages	Sahifalar
+Таблица	Table	Jadval
+Текст модуля формы	Text of the form module	Forma modulining matni
+Удалить элемент со всем, что в нём	Delete the element with everything in it	Elementni içidagi hamma narsa bilan öçiriş
+Флажок	Check box	Bayroqça
+Элемент уже первый или последний среди соседей	The element is already first or last among its siblings	Element qöşnilari orasida allaqaçon birinçi yoki oxirgi
+Элементы формы: вид, дерево и свойства (Form.xml, Form.form)	Form elements: view, tree and properties (Form.xml, Form.form)	Forma elementlari: körinişi, daraxti va xossalari (Form.xml, Form.form)
+Это эскиз формы	This is a sketch of the form	Bu forma eskizi
+из данных	from data	maʼlumotlardan
+Enter или Tab — вставить, ↑↓ — выбрать, Esc — закрыть, F1 — справка	Enter or Tab — insert, ↑↓ — choose, Esc — close, F1 — help	Enter yoki Tab — qöyiş, ↑↓ — tanlaş, Esc — yopiş, F1 — yordam
+«{}» не найдено	«{}» not found	«{}» topilmadi
+ВОЗВРАЩАЕМОЕ ЗНАЧЕНИЕ	RETURN VALUE	QAYTARILADIGAN QIYMAT
+Из справки установленной платформы 1С. Esc — закрыть.	From the help of the installed 1C platform. Esc — close.	Örnatilgan 1C platformasi yordamidan. Esc — yopiş.
+Нет ни в модуле, ни в проекте, ни в справке платформы	Not in the module, the project or the platform help	Modulda ham, loyihada ham, platforma yordamida ham yöq
+ОПИСАНИЕ	DESCRIPTION	TAVSIF
+ПАРАМЕТРЫ	PARAMETERS	PARAMETRLAR
+СИНТАКСИС	SYNTAX	SINTAKSIS
+Справка платформы не найдена: установите платформу 1С или откройте процедуру этого проекта	The platform help is not found: install the 1C platform or open a procedure of this project	Platforma yordami topilmadi: 1C platformasini örnating yoki şu loyiha protsedurasini oçing
+необязательный	optional	ixtiyoriy
+обязательный	required	majburiy
+Справка {}	Help {}	Yordam {}
+Подсказки, параметры и F1 — из справки платформы {}: {} страниц	Completion, parameters and F1 come from the help of platform {}: {} pages	Taklif, parametrlar va F1 — {} platformasi yordamidan: {} sahifa
+Справка загружается…	Loading the help…	Yordam yuklanmoqda…
+Без справки платформы	No platform help	Platforma yordamisiz
+Платформа 1С не найдена: подсказки — только из модуля и проекта	The 1C platform is not found: completion comes only from the module and the project	1C platformasi topilmadi: takliflar faqat modul va loyihadan
+Вернуть значение по умолчанию	Reset to default	Asl qiymatga qaytarmoq
+Имя новой команды	New command name	Yangi buyruq nomi
+КОМАНДЫ ФОРМЫ	FORM COMMANDS	FORMA BUYRUQLARI
+Кнопка для команды формы (после выбранного элемента)	Button for a form command (after the selected item)	Forma buyruği uçun tugma (tanlangan elementdan keyin)
+Команда	Command	Buyruq
+Команда формы и процедура в модуле	Form command and its procedure in the module	Forma buyruği va moduldagi protsedura
+Команды	Commands	Buyruqlar
+Обработчик в форме и процедура в модуле	Handler in the form and procedure in the module	Formadagi işlovçi va moduldagi protsedura
+Поле для реквизита формы или объекта (после выбранного элемента)	Field for a form or object attribute (after the selected item)	Forma yoki obyekt rekviziti uçun maydon (tanlangan elementdan keyin)
+Процедуры нет в модуле	The procedure is not in the module	Modulda bunday protsedura yöq
+РЕКВИЗИТЫ ОБЪЕКТА	OBJECT ATTRIBUTES	OBYEKT REKVIZITLARI
+РЕКВИЗИТЫ ФОРМЫ	FORM ATTRIBUTES	FORMA REKVIZITLARI
+Свойства	Properties	Xossalar
+События	Events	Hodisalar
+У формы пока нет своих команд	The form has no commands of its own yet	Formada hali öz buyruqlari yöq
+У элемента этого вида нет событий в редакторе	This kind of item has no events in the editor	Bu turdagi elementning muharrirda hodisalari yöq
+Убрать обработчик из формы (процедура в модуле остаётся)	Remove the handler from the form (the procedure stays in the module)	Işlovçini formadan olib taşlamoq (protsedura modulda qoladi)
+все уже на форме	all are on the form already	hammasi allaqaçon formada
+к коду →	to code →	kodga →
+команда	command	buyruq
+создать	create	yaratmoq
+элементов {}	{} items	{} ta element
+＋ Новая команда…	＋ New command…	＋ Yangi buyruq…
+Только просмотр	Read only	Faqat köriş
+Положение заголовка	Title location	Sarlavha joyi
+Ширина	Width	Kenglik
+Высота	Height	Balandlik
+Растягивать по ширине	Stretch horizontally	Kenglik böyiça çözmoq
+Многострочный	Multiline	Köp qatorli
+Режим пароля	Password mode	Parol rejimi
+Кнопка выбора	Choice button	Tanlaş tugmasi
+Кнопка очистки	Clear button	Tozalaş tugmasi
+Автоотметка незаполненного	Mark incomplete	Töldirilmaganini belgilamoq
+Вид флажка	Check box kind	Bayroqça turi
+Гиперссылка	Hyperlink	Giperhavola
+Группировка	Grouping	Guruhlaş
+Отображение	Representation	Körinişi
+Показывать заголовок	Show title	Sarlavhani körsatmoq
+Поведение	Behavior	Xatti-harakat
+Отображение страниц	Pages representation	Sahifalar körinişi
+Кнопка по умолчанию	Default button	Asosiy tugma
+Высота в строках	Height in rows	Qatorlardagi balandlik
+Изменять состав строк	Change row set	Qatorlar tarkibini özgartirmoq
+Изменять порядок строк	Change row order	Qatorlar tartibini özgartirmoq
+При создании на сервере	On create at server	Serverda yaratilganda
+При открытии	On open	Oçilganda
+Перед закрытием	Before close	Yopilişdan oldin
+При закрытии	On close	Yopilganda
+Обработка оповещения	Notification processing	Xabarnomani işlaş
+Обработка выбора	Choice processing	Tanlovni işlaş
+Перед записью на сервере	Before write at server	Serverda yozişdan oldin
+При чтении на сервере	On read at server	Serverda öqilganda
+При изменении	On change	Özgarganda
+Начало выбора	Start choice	Tanlov boşlanişi
+Очистка	Clearing	Tozalaş
+Автоподбор	Auto complete	Avtotanlov
+Нажатие	Click	Bosiş
+Выбор	Selection	Tanlov
+При активизации строки	On activate row	Qator faollaşganda
+Перед началом добавления	Before add row	Qöşişdan oldin
+Перед удалением	Before delete	Öçirişdan oldin
+При смене страницы	On current page change	Sahifa almaşganda
+git add и git commit отмеченных файлов; отправку (push) программа не делает	git add and git commit of the checked files; the program does not push	Belgilangan fayllarga git add va git commit; serverga yuborişni dastur qilmaydi
+{} · файлов {}	{} · {} files	{} · {} ta fayl
+Вернуть	Revert	Qaytarmoq
+Вернуть «{}»?	Revert «{}»?	«{}» qaytarilsinmi?
+Вернуть файл	Revert file	Faylni qaytarmoq
+Выберите файл слева, чтобы увидеть, что в нём изменилось	Choose a file on the left to see what changed in it	Nima özgarganini köriş uçun çapdan faylni tanlang
+Зафиксировано	Committed	Qayd etildi
+Зафиксировать ({})	Commit ({})	Qayd etmoq ({})
+Изменений нет: проект как в последней фиксации	No changes: the project is as in the last commit	Özgariş yöq: loyiha oxirgi qayddagidek
+Изменения	Changes	Özgarişlar
+Изменения {}	Changes {}	Özgarişlar {}
+Модуль не найден в проекте	The module is not in the project	Modul loyihada topilmadi
+Напишите, что изменено	Write what was changed	Nima özgarganini yozing
+Не вернулось	Not reverted	Qaytarilmadi
+Описание изменений (обязательно)	What changed (required)	Özgarişlar tavsifi (majburiy)
+Открыть модуль на первой изменённой строке	Open the module at the first changed line	Modulni birinçi özgargan qatorda oçmoq
+Отметьте файлы флажками	Check the files	Fayllarni belgilang
+ПОСЛЕДНИЕ ФИКСАЦИИ	LAST COMMITS	OXIRGI QAYDLAR
+Прочитать заново	Read again	Qayta öqimoq
+Файл возвращён	File reverted	Fayl qaytarildi
+Файл станет как в последней фиксации (с подтверждением)	The file becomes as in the last commit (asks first)	Fayl oxirgi qayddagidek böladi (tasdiq bilan)
+Файл станет как в последней фиксации; изменения в нём пропадут.	The file becomes as in the last commit; its changes are lost.	Fayl oxirgi qayddagidek böladi; undagi özgarişlar yöqoladi.
+Файла нет в git: он будет удалён.	The file is not in git: it will be deleted.	Fayl gitda yöq: u öçiriladi.
+Фиксаций пока нет	No commits yet	Hali qaydlar yöq
+Фиксация не прошла	The commit failed	Qayd etilmadi
+Что изменилось в проекте с последней фиксации git; сравнение и фиксация	What changed in the project since the last git commit; diff and commit	Oxirgi git qaydidan beri loyihada nima özgardi; soliştiriş va qayd
+к модулю →	to module →	modulga →
+{} · строка {}	{} · line {}	{} · {}-qator
+БАЗА ДАННЫХ	DATABASE	MAʼLUMOTLAR BAZASI
+Внутреннее	Inner	Içki
+Вставить в модуль	Insert into module	Modulga qöymoq
+Выше	Up	Yuqoriga
+ГДЕ	ГДЕ	ГДЕ
+Двойной щелчок по таблице слева добавит её сюда	Double-click a table on the left to add it here	Çapdagi jadvalni ikki marta bosing — u bu yerga qöşiladi
+Двойной щелчок — в запрос	Double-click — into the query	Ikki marta bosiş — sörovga
+Двойной щелчок — поле в запрос	Double-click — field into the query	Ikki marta bosiş — maydon sörovga
+Запрос вставлен в модуль	Query inserted into the module	Sörov modulga qöyildi
+И	И	И
+Количество	Count	Soni
+Количество различных	Count distinct	Turli qiymatlar soni
+Конструктор запроса	Query builder	Sörov konstruktori
+Конструктор запроса (Ctrl+Shift+Q): курсор в тексте запроса — правка его, в пустом месте — новый запрос	Query builder (Ctrl+Shift+Q): cursor in a query text edits it, elsewhere makes a new query	Sörov konstruktori (Ctrl+Shift+Q): kursor sörov matnida — uni tahrirlaş, böş joyda — yangi sörov
+Левое	Left	Çap
+Максимум	Maximum	Eng katta
+Минимум	Minimum	Eng kiçik
+Номенклатура.Артикул = &Артикул	Номенклатура.Артикул = &Артикул	Номенклатура.Артикул = &Артикул
+ПОЛЯ	FIELDS	MAYDONLAR
+Пакет, ПОМЕСТИТЬ, ОБЪЕДИНИТЬ, ИТОГИ, ИМЕЮЩИЕ или вложенный запрос — правьте его в тексте	A batch, ПОМЕСТИТЬ, ОБЪЕДИНИТЬ, ИТОГИ, ИМЕЮЩИЕ or a nested query — edit it in the text	Paket, ПОМЕСТИТЬ, ОБЪЕДИНИТЬ, ИТОГИ, ИМЕЮЩИЕ yoki içki sörov — uni matnda tahrirlang
+Параметров нет: &Имя в условиях и параметрах таблиц	No parameters: &Name in conditions and table parameters	Parametrlar yöq: &Nom şartlarda va jadval parametrlarida
+Первые	First	Birinçi
+Полное	Full	Töliq
+Поля — двойным щелчком по полю таблицы слева	Fields — double-click a table field on the left	Maydonlar — çapdagi jadval maydonini ikki marta bosing
+Порядок	Order	Tartib
+Правое	Right	Öng
+Прочее	Other	Boşqa
+Различные	Distinct	Turli
+Связей нет: вторая и следующие таблицы соединяются с первой	No joins: the second and next tables are joined to the first	Boğlanişlar yöq: ikkinçi va keyingi jadvallar birinçisiga ulanadi
+Сначала выберите поля на вкладке «Таблицы и поля»	First choose fields on «Tables and fields»	Avval «Jadvallar va maydonlar» da maydonlarni tanlang
+Среднее	Average	Örtaça
+Сумма	Sum	Yiğindi
+ТАБЛИЦЫ ЗАПРОСА	QUERY TABLES	SÖROV JADVALLARI
+ТЕКСТ ЗАПРОСА (меняется вместе с выбором)	QUERY TEXT (follows the choice)	SÖROV MATNI (tanlov bilan özgaradi)
+Таблиц нет: в рабочей области нет выгрузки конфигурации (XML)	No tables: the workspace has no configuration dump (XML)	Jadvallar yöq: iş maydonida konfiguratsiya yuklamasi (XML) yöq
+Таблица или поле	Table or field	Jadval yoki maydon
+Таблицы и поля	Tables and fields	Jadvallar va maydonlar
+Текст	Text	Matn
+Текст запроса — на место старого (или под курсор), строки с «|»	The query text replaces the old one (or goes at the cursor), lines with «|»	Sörov matni eskisining örniga (yoki kursorga), qatorlar «|» bilan
+Убрать поле	Remove field	Maydonni olib taşlamoq
+Убрать таблицу и её поля	Remove the table and its fields	Jadval va uning maydonlarini olib taşlamoq
+Убрать условие	Remove condition	Şartni olib taşlamoq
+Условия	Conditions	Şartlar
+Условия соединяются через И; параметры — &Имя	Conditions are joined by И; parameters — &Name	Şartlar И orqali ulanadi; parametrlar — &Nom
+Этот запрос конструктор не показывает	The builder does not show this query	Bu sörovni konstruktor körsatmaydi
+вирт.	virt.	virt.
+имя	name	nom
+по	по	по
+по убыванию	descending	kamayiş böyiça
+условие	condition	şart
+Загрузить собранный .cf/.cfe в файловую базу (ibcmd), с подтверждением и копией базы	Load the built .cf/.cfe into a file base (ibcmd), with a confirmation and a copy of the base	Yiğilgan .cf/.cfe ni fayl bazasiga yuklaş (ibcmd), tasdiq va baza nusxasi bilan
+База	Base	Baza
+База должна быть закрыта во всех сеансах 1С: ibcmd работает с её файлом монопольно.	The base must be closed in every 1C session: ibcmd needs its file to itself.	Baza 1C ning barça seanslarida yopiq bölişi kerak: ibcmd uning fayli bilan yolğiz işlaydi.
+В базу не загружается	Not loaded into a base	Bazaga yuklanmaydi
+В проекте есть несохранённые правки: в собранный файл они не попали — сохраните и соберите заново.	The project has unsaved edits: they are not in the built file — save and build again.	Loyihada saqlanmagan özgarişlar bor: ular yiğilgan faylga tuşmagan — saqlang va qayta yiğing.
+Внешняя обработка или отчёт открывается в 1С: «Файл → Открыть»	An external processor or report is opened in 1C: «File → Open»	Taşqi işlov yoki hisobot 1C da oçiladi: «Fayl → Oçiş»
+Загружено в «{}»	Loaded into «{}»	«{}» ga yuklandi
+Загрузить в «{}»	Load into «{}»	«{}» ga yuklaş
+Загрузить в базу	Load into a base	Bazaga yuklaş
+Загрузка в «{}»	Loading into «{}»	«{}» ga yuklanmoqda
+Конфигурация базы будет заменена конфигурацией «{}», затем база данных обновится.	The configuration of the base is replaced with «{}», then the database is updated.	Bazaning konfiguratsiyasi «{}» bilan almaştiriladi, keyin maʼlumotlar bazasi yangilanadi.
+Копия базы до загрузки: {}	Copy of the base before the load: {}	Yuklaşdan oldingi baza nusxasi: {}
+Копия базы не делалась	No copy of the base was made	Baza nusxasi olinmadi
+Расширение «{}» в базе будет заменено (если его нет — добавлено), затем база данных обновится.	The extension «{}» in the base is replaced (added if missing), then the database is updated.	Bazadagi «{}» kengaytmasi almaştiriladi (yöq bölsa — qöşiladi), keyin maʼlumotlar bazasi yangilanadi.
+Серверные базы здесь не показаны: их обновляют в Конфигураторе.	Server bases are not listed here: update them in Designer.	Server bazalari bu yerda körsatilmaydi: ularni Konfiguratorda yangilang.
+Сначала копия базы: 1Cv8.1CD рядом с ней ({})	A copy of the base first: 1Cv8.1CD beside it ({})	Avval baza nusxasi: 1Cv8.1CD yonida ({})
+Собран	Built	Yiğilgan
+Файл	File	Fayl
+Что изменится	What changes	Nima özgaradi
+загрузка в базу	loading into a base	bazaga yuklaş
+нет платформы с ibcmd	no platform with ibcmd	ibcmd li platforma yöq
+нет файловых баз	no file bases	fayl bazalari yöq
+у базы версия не задана — выбрана новейшая	the base has no version set — the newest is chosen	bazaning versiyasi berilmagan — eng yangisi tanlandi
+{} КБ	{} KB	{} KB
+РЕКВИЗИТЫ	ATTRIBUTES	REKVIZITLAR
+все реквизиты уже на форме	all attributes are already on the form	barça rekvizitlar allaqaçon formada
+колонка	column	ustun
+колонка-флажок	check box column	belgi katakçasi ustuni
+перетащите на эскиз или в дерево	drag onto the sketch or the tree	eskizga yoki daraxtga sudrang
+форма не в папке src проекта EDT	the form is not in the src folder of an EDT project	forma EDT loyihasining src papkasida emas
+{} «{}» — {}, с пустым модулем	{} «{}» — {}, with an empty module	{} «{}» — {}, böş modul bilan
+Введите имя	Enter a name	Nomini kiriting
+ВИД	KIND	TURI
+в конфигурацию	into the configuration	konfiguratsiyaga
+Во внешнюю обработку объекты не добавляются	Objects are not added to an external processor	Taşqi işlovga obyektlar qöşilmaydi
+В рабочей области нет конфигурации: положите рядом её выгрузку XML или проект EDT	No configuration in the workspace: put its XML dump or EDT project next to it	Işçi sohada konfiguratsiya yöq: uning XML yuklamasi yoki EDT loyihasini yoniga qöying
+в расширение	into the extension	kengaytmaga
+В расширение попадут: объект с его UUID в конфигурации, контролируемые свойства и пустой модуль	The extension gets the object with its UUID in the configuration, the controlled properties and an empty module	Kengaytmaga tuşadi: konfiguratsiyadagi UUID bilan obyekt, nazorat qilinadigan xossalar va böş modul
+Документ	Document	Hujjat
+Заимствован	Borrowed	Özlaştirildi
+Заимствовать	Borrow	Özlaştiriş
+Заимствовать из конфигурации	Borrow from the configuration	Konfiguratsiyadan özlaştiriş
+Заимствовать из конфигурации…	Borrow from the configuration…	Konfiguratsiyadan özlaştiriş…
+Заимствуют только в расширение	Objects are borrowed only into an extension	Faqat kengaytmaga özlaştiriladi
+Имена объектов расширения обычно начинаются с «{}»	Extension object names usually start with «{}»	Kengaytma obyektlari nomi odatda «{}» bilan boşlanadi
+ИМЯ	NAME	NOMI
+Имя — буквы, цифры и «_», не с цифры	A name is letters, digits and «_», not starting with a digit	Nom — harflar, raqamlar va «_», raqam bilan boşlanmaydi
+Имя объекта или вид	Object name or kind	Obyekt nomi yoki turi
+Как объект называется в интерфейсе	How the object is called in the interface	Obyekt interfeysda qanday ataladi
+Константа	Constant	Konstanta
+Например, Склады	For example, Склады	Masalan, Склады
+Новые объекты — в конфигурации или расширении	New objects go into a configuration or an extension	Yangi obyektlar — konfiguratsiya yoki kengaytmada
+Новый объект	New object	Yangi obyekt
+Новый объект…	New object…	Yangi obyekt…
+Новый объект проекта (Ctrl+Shift+N)	New object of the project (Ctrl+Shift+N)	Loyihaning yangi obyekti (Ctrl+Shift+N)
+Общий модуль	Common module	Umumiy modul
+Объект добавляется в проект, выбранный в дереве	The object goes into the project chosen in the tree	Obyekt daraxtda tanlangan loyihaga qöşiladi
+Объект с таким именем уже есть	An object with this name already exists	Bu nomli obyekt allaqaçon bor
+Перечисление	Enumeration	Sanab ötiş
+Регистр накопления	Accumulation register	Jamğariş registri
+Регистр сведений	Information register	Ma'lumotlar registri
+СИНОНИМ	SYNONYM	SINONIM
+Создан	Created	Yaratildi
+Создать	Create	Yaratiş
+Состав проекта не прочитан	The project's contents were not read	Loyiha tarkibi öqilmadi
+Справочник	Catalog	Ma'lumotnoma
+уже заимствован	already borrowed	allaqaçon özlaştirilgan
+Выберите таблицу слева	Pick a table on the left	Çapdan jadvalni tanlang
+Конфигурация не сохранена	The configuration was not saved	Konfiguratsiya saqlanmadi
+Конфигурация сохранена	Configuration saved	Konfiguratsiya saqlandi
+Нет таблиц с данными	No tables with data	Maʼlumotli jadvallar yöq
+Открыть конфигурацию	Open the configuration	Konfiguratsiyani oçiş
+Пустые таблицы	Empty tables	Böş jadvallar
+Сохранить .cf	Save .cf	.cf saqlaş
+Строки не прочитаны	Rows were not read	Qatorlar öqilmadi
+Таблица пуста	The table is empty	Jadval böş
+имена 1С из выгрузки	1C names from the dump	nusxadagi 1C nomlari
+конфигурация из выгрузки	configuration from the dump	nusxadagi konfiguratsiya
+показаны первые	showing the first	birinçilari körsatilgan
+пользователей	users	foydalanuvçilar
+совместимость	compatibility	moslik
+строк	rows	qator
+строк не по описанию полей (показаны как есть):	rows not matching the fields (shown as read):	maydonlarga mos kelmagan qatorlar (öqilganiday):
+строки таблицы	table rows	jadval qatorlari
+таблиц	tables	jadval
+Выгрузка .dt не прочитана	The .dt dump was not read	.dt nusxasi öqilmadi
+Журнал не прочитан	The log was not read	Jurnal öqilmadi
+чтение выгрузки .dt	reading the .dt dump	.dt nusxasini öqiş
+чтение журнала регистрации	reading the event log	qayd jurnalini öqiş
+Активность по пользователям	Activity by user	Foydalanuvçilar faolligi
+Выгружено	Exported	Eksport qilindi
+Выгрузить CSV	Export CSV	CSV ga eksport
+Журнал регистрации	Event log	Qayd jurnali
+Не записалось	Not written	Yozilmadi
+Показать эти события	Show these events	Şu hodisalarni körsatiş
+Частые ошибки и предупреждения	Frequent errors and warnings	Tez-tez xatolar va ogohlantirişlar
+ошибок	errors	xato
+период	period	davr
+по дату	to date	sanagaça
+пользователь	user	foydalanuvçi
+предупреждений	warnings	ogohlantiriş
+с даты: 21.12.2026 9:00	from: 21.12.2026 9:00	sanadan: 21.12.2026 9:00
+событие	event	hodisa
+событий	events	hodisa
+текст комментария	comment text	izoh matni
+Табличный документ	Spreadsheet document	Jadval hujjati
+колонок	columns	ustun
+областей	areas	soha
+Области	Areas	Sohalar
+чтение табличного документа	reading the spreadsheet document	jadval hujjatini öqiş
+Табличный документ не прочитан	The spreadsheet document was not read	Jadval hujjati öqilmadi
+ссылки выгрузки	references of the dump	nusxadagi havolalar
+Расставить УНИЧТОЖИТЬ в запросе под курсором: каждая временная таблица уничтожается сразу после последнего пакета, где она нужна	Place DROP in the query at the cursor: each temporary table is dropped right after the last batch that needs it	Kursor ostidagi sörovga УНИЧТОЖИТЬ qöyiş: har bir vaqtinçalik jadval u kerak bölgan oxirgi paketdan keyin öçiriladi
+Курсор не в тексте запроса	The cursor is not in a query text	Kursor sörov matnida emas
+Поставьте курсор внутрь строки с пакетным запросом	Put the cursor inside the string with the query package	Kursorni paketli sörov satri içiga qöying
+УНИЧТОЖИТЬ уже на своих местах	DROP is already in place	УНИЧТОЖИТЬ allaqaçon öz joyida
+Временные таблицы уничтожаются после последнего использования, или их нет	Temporary tables are dropped after their last use, or there are none	Vaqtinçalik jadvallar oxirgi işlatilgandan keyin öçiriladi yoki ular yöq
+Таблицы: {}. Ctrl+Z — вернуть как было	Tables: {}. Ctrl+Z to undo	Jadvallar: {}. Ctrl+Z — avvalgi holatga qaytariş
+Номера пакетов сдвинулись: проверьте ВыполнитьПакет()	The batch numbers moved: check ВыполнитьПакет()	Paket raqamlari siljidi: ВыполнитьПакет() ni tekşiring
+УНИЧТОЖИТЬ расставлены	DROP placed	УНИЧТОЖИТЬ qöyildi

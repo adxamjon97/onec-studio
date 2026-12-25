@@ -21,7 +21,6 @@ version = "0.1.0"
 license = "MIT"
 
 [workspace.dependencies]
-# styles of the window: ui-kit 0.2.0, vendored in third_party/ui-kit (MIT)
 ui-kit = { path = "third_party/ui-kit" }
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "system_fonts", "clipboard", "wayland", "x11"] }
 
@@ -30,4 +29,4 @@ opt-level = 3
 lto = "thin"
 codegen-units = 16
 strip = true
-panic = "abort"
+panic = "abort" # never unwind across the C ABI into 1C (libv8dark)

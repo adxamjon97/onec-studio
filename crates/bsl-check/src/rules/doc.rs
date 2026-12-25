@@ -38,6 +38,12 @@ fn is_link(t: &str) -> bool {
     l.starts_with("см.") || l.starts_with("see ")
 }
 
+/// `... см. Метод ...` anywhere in the text of the description (BSL LS takes the method as described there).
+fn has_link(t: &str) -> bool {
+    let l = t.to_lowercase();
+    l.split_whitespace().collect::<Vec<_>>().windows(2).any(|w| (w[0] == "см." || w[0] == "see") && w[1].chars().next().is_some_and(|c| c.is_alphabetic()))
+}
+
 /// `Имя - Тип - описание`: the name and whether a type follows.
 fn param_line(t: &str) -> Option<(String, bool)> {
     let (name, rest) = t.split_once('-')?;
@@ -57,25 +63,38 @@ pub fn method_doc(m: &Module, f: &Method) -> Option<Doc> {
     }
     let mut doc = Doc::default();
     let mut sec = Section::Text;
+    let mut seen_returns = false;
+    // the indent of the parameter lines: a deeper line goes on with the description above it
+    let mut indent: Option<usize> = None;
     for c in lines {
-        let t = m.src(c).trim_start_matches('/').trim();
+        let raw = m.src(c).trim_start_matches('/');
+        let t = raw.trim();
         if let Some(s) = header(t) {
-            sec = s;
-            continue;
+            // the sections go in their order: «Параметры:» after the returned value is its text
+            if !(s == Section::Params && seen_returns) {
+                seen_returns |= s == Section::Returns;
+                sec = s;
+                continue;
+            }
         }
         if t.is_empty() {
             continue;
         }
         match sec {
             Section::Params => {
+                let depth = raw.len() - raw.trim_start().len();
+                if indent.is_some_and(|i| depth > i) {
+                    continue;
+                }
                 if let Some(p) = param_line(t) {
+                    indent.get_or_insert(depth);
                     doc.params.push(p);
                 } else if is_link(t) && doc.params.is_empty() {
                     doc.links = true;
                 }
             }
             Section::Returns => doc.returns.push(t.to_string()),
-            Section::Text => doc.links |= is_link(t),
+            Section::Text => doc.links |= is_link(t) || has_link(t),
             Section::Other => {}
         }
     }

@@ -30,6 +30,16 @@ pub struct Pages {
     group: String,
     /// The last command pressed, to say it does not run here.
     pub pressed: Option<String>,
+    /// Where each element was drawn on the last frame (screen rects, by name): a drop on the sketch finds its
+    /// element here.
+    pub rects: Vec<(String, Rect)>,
+}
+
+impl Pages {
+    /// The innermost element drawn at `pos`.
+    pub fn element_at(&self, pos: egui::Pos2) -> Option<(&str, Rect)> {
+        self.rects.iter().filter(|(_, r)| r.contains(pos)).min_by(|a, b| a.1.area().total_cmp(&b.1.area())).map(|(n, r)| (n.as_str(), *r))
+    }
 }
 
 impl Pages {
@@ -42,6 +52,7 @@ impl Pages {
 pub fn show(ui: &mut egui::Ui, els: &[Element], l: &Look, pages: &mut Pages) {
     ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
     pages.group.clear();
+    pages.rects.clear();
     for e in els.iter().filter(|e| e.kind == Kind::CommandBar) {
         command_bar(ui, e, l, pages);
         ui.add_space(4.0);
@@ -52,6 +63,11 @@ pub fn show(ui: &mut egui::Ui, els: &[Element], l: &Look, pages: &mut Pages) {
 }
 
 fn element(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
+    let r = ui.scope(|ui| element_body(ui, e, l, pages)).response.rect;
+    pages.rects.push((e.name.clone(), r));
+}
+
+fn element_body(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
     match &e.kind {
         Kind::Group { horizontal } => group(ui, e, *horizontal, l, pages),
         Kind::Page => column(ui, &e.children, l, pages),

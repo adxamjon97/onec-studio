@@ -49,6 +49,13 @@ impl Studio {
             ui.add_space(14.0);
 
             kit::section(ui, tr("ЗАПУСК 1С"));
+            ui.label(egui::RichText::new(tr("Вид 1С (libv8dark, Linux)")).font(kit::sans(T_META)).color(l.text3));
+            let mut look = self.cfg.launch.look.clone();
+            let mut v = match look.as_str() { "light" => 1, "original" => 2, _ => 0 };
+            if kit::segmented(ui, id("look"), &mut v, &[(0, tr("Тёмный")), (1, tr("Светлый")), (2, tr("Как есть"))]) {
+                look = ["dark", "light", "original"][v as usize].to_string();
+                self.cfg.launch.look = look;
+            }
             kit::toggle_row(ui, tr("Такси в режиме киоска"), Some(tr("/iTaxi /MainWindowMode Kiosk для 1С:Предприятия")), &mut self.cfg.launch.kiosk);
             if cfg!(target_os = "linux") {
                 kit::toggle_row(ui, tr("Встроенные библиотеки для 1С"), Some(tr("libwoff2dec.so.1.0.2 и др., если их нет в системе (лицензия MIT)")), &mut self.cfg.launch.bundled_libs);

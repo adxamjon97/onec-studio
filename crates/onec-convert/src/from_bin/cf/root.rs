@@ -25,7 +25,7 @@ fn bool_of(b: Option<&B>) -> &'static str {
 pub fn home_page_xml(ctx: &Ctx, t: &B, notes: &mut Vec<String>) -> Option<String> {
     let t = t.list()?;
     let mut i = 2;
-    let mut column = |i: &mut usize| -> Vec<B> {
+    let column = |i: &mut usize| -> Vec<B> {
         let n: usize = tok(t.get(*i)).and_then(|x| x.parse().ok()).unwrap_or(0);
         *i += 1;
         let l: Vec<B> = t.iter().skip(*i).take(n).cloned().collect();
@@ -203,7 +203,7 @@ pub fn standalone_xml(ctx: &Ctx, t: &B, notes: &mut Vec<String>) -> Option<Strin
     let t = t.list()?;
     let mut i = 1;
     let mut bad = 0;
-    let mut name = |id: &str, bad: &mut usize| match ctx.names.get(id) {
+    let name = |id: &str, bad: &mut usize| match ctx.names.get(id) {
         Some(n) => esc(n),
         None => {
             *bad += 1;

@@ -37,7 +37,7 @@ pub const RULES: &[Rule] = &[
 ];
 
 fn issue(key: &'static str, line: usize, col: usize, end_line: usize, end_col: usize, msg: String) -> Issue {
-    Issue { key, line, col, end_line, end_col, message: msg, bsl_ls: None }
+    Issue { key, line, col, end_line, end_col, message: msg, bsl_ls: None, related: vec![] }
 }
 
 fn tok_issue(key: &'static str, t: &Tok, msg: impl Into<String>) -> Issue {
@@ -53,13 +53,18 @@ pub fn tree_rules(m: &bsl_check::Module, only: &[String], out: &mut Vec<Issue>) 
     let only: Vec<String> = only.iter().filter(|k| bsl_check::rules::find(k).is_some()).cloned().collect();
     for d in bsl_check::check(m, &only) {
         let ((line, col), (end_line, end_col)) = d.range;
-        out.push(issue(d.code, line, col, end_line, end_col, d.message));
+        let mut i = issue(d.code, line, col, end_line, end_col, d.message);
+        i.related = d.related.iter().map(|r| (r.0 .0, r.0 .1, r.1 .0, r.1 .1)).collect();
+        out.push(i);
     }
 }
 
 // --- LineLength: maxLineLength=120 ---------------------------------------------------------
 
-const MAX_LINE_LENGTH: usize = 120;
+/// BSL LS parameter `maxLineLength`, default 120.
+fn max_line_length() -> usize {
+    bsl_check::settings::int("LineLength", "maxLineLength", 120)
+}
 
 fn line_length(src: &Src, out: &mut Vec<Issue>) {
     // A line is as long as the end of its last token: trailing blanks do not count, a tab is one
@@ -82,14 +87,14 @@ fn line_length(src: &Src, out: &mut Vec<Issue>) {
         len[t.line] = len[t.line].max(first_end);
     }
     for (n, &l) in len.iter().enumerate() {
-        if l > MAX_LINE_LENGTH {
+        if l > max_line_length() {
             out.push(issue(
                 "LineLength",
                 n,
                 0,
                 n,
                 l,
-                format!("Длина строки {l} превышает максимально допустимую {MAX_LINE_LENGTH}"),
+                format!("Длина строки {l} превышает максимально допустимую {}", max_line_length()),
             ));
         }
     }
@@ -426,8 +431,6 @@ fn incorrect_line_break(src: &Src, out: &mut Vec<Issue>) {
 
 // --- Complexity of methods, a query in a loop (src/check/methods.rs) --------------------------
 
-const COGNITIVE_THRESHOLD: u32 = 15;
-const CYCLOMATIC_THRESHOLD: u32 = 20;
 
 fn complexity(src: &Src, out: &mut Vec<Issue>, key: &'static str, what: &str, limit: u32, f: fn(&[&Tok], &Method) -> u32) {
     let code = methods::code(&src.toks);
@@ -441,11 +444,11 @@ fn complexity(src: &Src, out: &mut Vec<Issue>, key: &'static str, what: &str, li
 }
 
 fn cognitive_complexity(src: &Src, out: &mut Vec<Issue>) {
-    complexity(src, out, "CognitiveComplexity", "когнитивную", COGNITIVE_THRESHOLD, methods::cognitive);
+    complexity(src, out, "CognitiveComplexity", "когнитивную", bsl_check::settings::int("CognitiveComplexity", "complexityThreshold", 15) as u32, methods::cognitive);
 }
 
 fn cyclomatic_complexity(src: &Src, out: &mut Vec<Issue>) {
-    complexity(src, out, "CyclomaticComplexity", "цикломатическую", CYCLOMATIC_THRESHOLD, methods::cyclomatic);
+    complexity(src, out, "CyclomaticComplexity", "цикломатическую", bsl_check::settings::int("CyclomaticComplexity", "complexityThreshold", 20) as u32, methods::cyclomatic);
 }
 
 fn create_query_in_cycle(src: &Src, out: &mut Vec<Issue>) {

@@ -92,9 +92,10 @@ pub fn edt_command(edt: &std::path::Path, workspace: &str) -> Result<Vec<String>
     Ok(vec![edt.display().to_string(), "-data".into(), onec_core::norm_path(ws)])
 }
 
-/// The environment a base starts with: no bundled libraries when they are turned off.
-pub fn start_env(launch: &Launch) -> Vec<(String, String)> {
-    let mut env = Vec::new();
+/// The environment for the look of 1C (libv8dark on Linux; nothing elsewhere or for `original`).
+pub fn look_env(launch: &Launch) -> Vec<(String, String)> {
+    let look = launch.look.parse().unwrap_or(onec_core::Look::Dark);
+    let mut env = onec_core::look_env(look, look != onec_core::Look::Original, 100, false, None);
     if !launch.bundled_libs {
         env.push((onec_core::NO_RUNTIME_LIBS.to_string(), "1".into()));
     }
@@ -181,7 +182,13 @@ impl NewBase {
 /// Size in megabytes or gigabytes, for the facts of a file base.
 pub fn size_text(bytes: u64) -> String {
     let mb = bytes as f64 / 1024.0 / 1024.0;
-    if mb >= 1024.0 { trf("{} ГБ", &[&format!("{:.1}", mb / 1024.0)]) } else { trf("{} МБ", &[&format!("{mb:.0}")]) }
+    if mb >= 1024.0 {
+        trf("{} ГБ", &[&format!("{:.1}", mb / 1024.0)])
+    } else if mb >= 1.0 || bytes == 0 {
+        trf("{} МБ", &[&format!("{mb:.0}")])
+    } else {
+        trf("{} КБ", &[&format!("{}", bytes.div_ceil(1024))])
+    }
 }
 
 /// `seconds since 1970` as `ДД.ММ.ГГГГ ЧЧ:ММ` (UTC).

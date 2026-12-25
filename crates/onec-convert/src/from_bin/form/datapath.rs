@@ -208,6 +208,10 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
     if owner.calculated.contains(field) {
         return false;
     }
+    // a query that only fills temporary tables (`… ПОМЕСТИТЬ X` and no final ВЫБРАТЬ) gives the list none of the main table's standard fields (ST-35)
+    if !owner.avail_fields && eng && !qtext.is_empty() && crate::re!(r"(?i)(?:^|\s)(?:ПОМЕСТИТЬ|INTO)\s").is_match(&projection()) {
+        return true;
+    }
     if !owner.avail_fields {
         if let Some(q) = &owner.query_text {
             if prop1("AutoFillAvailableFields") == "0" && !crate::re!(r"(?i)\{\s*(?:ВЫБРАТЬ|SELECT)\b").is_match(q) && !lp.contains_key("ServerState") {
@@ -267,7 +271,15 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
                 return true;
             }
         }
-        if field == "Recorder" && main_name.starts_with("AccumulationRegister.") && !qtext.is_empty() {
+        // a journal's Posted that the query does not select (ST-34: `ДокументыЕГАИС.Ссылка, …` without Проведен)
+        if field == "Posted" && main_name.starts_with("DocumentJournal.") && !qtext.is_empty() {
+            let pr = projection();
+            let pf = query_fields(&pr);
+            if !star(&pr) && !pf.contains(field) && !std_ru(field).is_some_and(|r| pf.contains(&r)) {
+                return true;
+            }
+        }
+        if field == "Recorder" && (main_name.starts_with("AccumulationRegister.") || main_name.starts_with("InformationRegister.")) && !qtext.is_empty() {
             let pr = projection();
             if crate::re!(r"(?i)\.(?:Регистратор|Recorder)\s+(?:КАК|AS)\s+").is_match(&pr) {
                 let names: Vec<String> = match &owner.avail {
@@ -333,6 +345,8 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
         if crate::re!(r"^(?:Catalog|Document|InformationRegister)\.[^.]+$").is_match(&main_name)
             && (member == "Attribute" || member == "Resource" && main_name.starts_with("InformationRegister."))
             && main_table_select_all(&mq, &main_name) == Some(false)
+            // 8.5 reads the field the query names even when the saved list of available fields lacks it
+            && !(ctx.opts.v85 && query_fields(&mq).contains(field))
         {
             return true;
         }
@@ -345,7 +359,16 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
         return true;
     }
     if !owner.avail_fields && has_main && !crate::re!(r"^(?:Catalog|Document)\.").is_match(&main_name) && table_has(&main_id, field.split('.').next().unwrap_or("")) {
-        return false;
+        // a manual query that neither selects the field nor all of the main table: the list has no such field
+        // (`Таблица.Документ` only in ГДЕ) — the platform writes it with «~» (ST-34)
+        let pr = projection();
+        let head = field.split('.').next().unwrap_or("");
+        // (a member under its own, Russian name; an English one is a standard field the query reads by another name)
+        let unselected = owner.manual && !qtext.is_empty() && !crate::re!(r"^[A-Za-z]").is_match(head) && !star(&pr) && main_table_select_all(&pr, &main_name) == Some(false)
+            && !query_fields(&pr).iter().any(|f| f.eq_ignore_ascii_case(head));
+        if !unselected {
+            return false;
+        }
     }
     if owner.avail_fields && avail_has(field) {
         let sel = query_fields(&qtext);
@@ -591,6 +614,13 @@ pub fn data_path(ctx: &Ctx, v: Option<&B>) -> Option<String> {
             if let Some(c) = o.columns.get(&id) {
                 parts.push(c.clone());
                 continue;
+            }
+            // a column of an object's value list attribute: {0, member uuid}, {1} → Объект.Список.Presentation
+            if let (Some(c), Some(pm)) = (tv("VALUE_LIST_COLUMNS", &id), prev.filter(|p| p.len() == 2 && is(p.first(), "0"))) {
+                if ctx.opts.metadata_member_type(&js(&pm[1])).as_deref() == Some("v8:ValueListType") {
+                    parts.push(c.into());
+                    continue;
+                }
             }
             if o.is_settings_composer() {
                 if let Some(c) = composer_step(&parts, 1, &id) {

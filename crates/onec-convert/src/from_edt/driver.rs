@@ -245,11 +245,19 @@ fn in_format(data: Vec<u8>, fmt: &str) -> Vec<u8> {
     static R: OnceLock<Regex> = OnceLock::new();
     let head_len = data.len().min(2048);
     let head = String::from_utf8_lossy(&data[..head_len]);
-    let r = re(&R, r#"^(\x{feff}?(?:<\?xml[^>]*\?>\s*)?<[^>]*?\sversion=")2\.20""#);
+    let r = re(&R, r#"^(\x{feff}?(?:<\?xml[^>]*\?>\s*)?<[^>]*?\sversion=")(2\.2[0-2])""#);
     match r.captures(&head) {
-        Some(c) if c.get(0).unwrap().end() <= head_len && head.is_char_boundary(c.get(0).unwrap().end()) => {
+        Some(c) if (fmt == "2.22" || &c[2] == "2.20") && c.get(0).unwrap().end() <= head_len && head.is_char_boundary(c.get(0).unwrap().end()) => {
             let m0 = c.get(0).unwrap().as_str().len();
-            let mut out = format!("{}{fmt}\"", &c[1]).into_bytes();
+            let mut head = c[1].to_string();
+            // 8.5.4 (2.22) names the palette namespace in every MetaDataObject, as forms do since 2.21
+            const LF: &str = " xmlns:lf=\"http://v8.1c.ru/8.2/managed-application/logform\"";
+            if fmt == "2.22" && head.contains("<MetaDataObject ") && !head.contains("xmlns:pal=") {
+                if let Some(i) = head.find(LF) {
+                    head.insert_str(i + LF.len(), " xmlns:pal=\"http://v8.1c.ru/8.1/data/ui/colors/palette\"");
+                }
+            }
+            let mut out = format!("{head}{fmt}\"").into_bytes();
             out.extend_from_slice(&data[m0..]);
             out
         }
@@ -322,6 +330,11 @@ fn convert(src: &Path, converter: &str, rel: &str) -> Result<Option<Vec<(String,
         "schedule" => misc::schedule(src, rel)?,
         "template-htmldoc" => misc::htmldoc(src, rel)?,
         "hpwa" => misc::hpwa(src, rel)?,
+        "flowchart" => misc::flowchart(src, rel)?,
+        "parent-configurations" => match misc::distr(src, rel)? {
+            Some(f) => f,
+            None => return Ok(None),
+        },
         "cai" => misc::cai(src, rel)?,
         "form" => super::form::form_to_xml(src, rel)?,
         _ => return Ok(None),
@@ -346,7 +359,7 @@ pub fn edt2xml(project: &Path, out: &Path) -> Result<Stats> {
     let next = AtomicUsize::new(0);
     let results: Vec<Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>> =
         items.iter().map(|_| Mutex::new(None)).collect();
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
+    let threads = crate::common::threads(16);
     std::thread::scope(|sc| {
         for _ in 0..threads {
             sc.spawn(|| {

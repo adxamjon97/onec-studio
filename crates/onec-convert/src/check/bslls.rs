@@ -123,6 +123,7 @@ pub fn merge(reports: &mut Vec<FileReport>, bsl: Value, rules: &[String]) {
                     Some("Information") => "Information",
                     _ => "Hint",
                 }),
+                related: vec![],
             });
         }
     }
@@ -156,7 +157,7 @@ mod tests {
         let mut reports = vec![FileReport {
             methods: vec![],
             path: "/нет/m.bsl".into(),
-            issues: vec![Issue { key: "LineLength", line: 1, col: 0, end_line: 1, end_col: 130, message: "x".into(), bsl_ls: None }],
+            issues: vec![Issue { key: "LineLength", line: 1, col: 0, end_line: 1, end_col: 130, message: "x".into(), bsl_ls: None, related: vec![] }],
         }];
         let bsl = serde_json::json!({"fileinfos": [{"path": "file:///%D0%BD%D0%B5%D1%82/m.bsl", "diagnostics": [
             {"code": "MagicNumber", "message": "m", "severity": "Information",

@@ -60,6 +60,12 @@ fn std_of(kind: &str) -> Option<String> {
     let s = STD.iter().find(|x| x.0 == kind)?.1;
     Some(if VERSIONED.contains(&kind) { format!("{s} DataVersion ВерсияДанных") } else { s.to_string() })
 }
+/// The standard attributes of a kind of object: (Russian name, English name); the platform keeps the English one.
+pub fn std_names(kind: &str) -> Vec<(String, String)> {
+    let Some(s) = std_of(kind) else { return vec![] };
+    let w: Vec<&str> = s.split_whitespace().collect();
+    w.chunks(2).filter(|c| c.len() == 2).map(|c| (c[1].to_string(), c[0].to_string())).collect()
+}
 fn folder(kind: &str) -> Option<&'static str> {
     FOLDER.iter().find(|x| x.0 == kind).map(|x| x.1)
 }

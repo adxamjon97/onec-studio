@@ -20,7 +20,7 @@ sha2 = "0.10"
 base64 = "0.22"
 fs2 = "0.4"
 flate2 = "1"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 keyring = { version = "3", features = ["sync-secret-service", "vendored", "windows-native", "apple-native", "crypto-rust"] }
 
 [dev-dependencies]

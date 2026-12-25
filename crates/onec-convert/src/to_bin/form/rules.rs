@@ -880,6 +880,16 @@ pub fn post85(out: &mut B, tag: &str, el: &Element, ctx: &mut Ctx) {
         put_cell(out, 53, v);
         let st = text(Some(el), "ShowTitle");
         put_cell(out, 57, if st == "false" { "0" } else if st == "true" { "1" } else { "2" });
+        // ChildItemsTitleLocation: the cell after Group, 4th from the end
+        let loc = match text(Some(el), "ChildItemsTitleLocation").as_str() {
+            "Left" => "1",
+            "LeftIfPossible" => "2",
+            "Top" => "3",
+            _ => "0",
+        };
+        if let Some(i) = out.list().map_or(0, |l| l.len()).checked_sub(4) {
+            put_cell(out, i, loc);
+        }
     }
     let unset = t("V85_UNSET");
     let df = t("V85_DEFAULTS").get(tag).cloned().unwrap_or(Value::Null);

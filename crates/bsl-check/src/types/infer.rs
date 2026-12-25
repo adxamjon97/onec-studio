@@ -78,8 +78,27 @@ struct Pass<'a> {
     sigs: HashMap<String, Sig>,
     out: Vec<Finding>,
     vars: HashMap<String, Var>,
+    /// `X = Истина` / `X <> Ложь` where X is surely Булево: byte ranges (CompareWithBoolean).
+    bools: Vec<(usize, usize)>,
+    /// `Строка(Х)` where Х is surely a Дата or a Число: (bytes of the call, the type).
+    strings: Vec<(usize, usize, String)>,
+    /// Uses of platform members: (byte range of the name, owner types; empty for a global method, "Новый" for a
+    /// constructor, name) - UnavailableMemberCall.
+    uses: Vec<Use>,
     /// The function being gone through: its description of the return value.
     returns: Option<(TySet, bool)>,
+}
+
+/// A use of a platform member: (start byte, end byte, owner types, name).
+pub type Use = (usize, usize, Vec<String>, String);
+
+/// What one pass over a module gives.
+#[derive(Default)]
+pub struct Out {
+    pub findings: Vec<Finding>,
+    pub bools: Vec<(usize, usize)>,
+    pub strings: Vec<(usize, usize, String)>,
+    pub uses: Vec<Use>,
 }
 
 /// The last module analysed on a thread: (address, hash of the text and path, findings).
@@ -109,9 +128,54 @@ pub fn analyze(m: &Module) -> Rc<Vec<Finding>> {
 
 /// The findings of a module with this configuration (tests give their own).
 pub fn run(m: &Module, cfg: Option<Arc<Meta>>) -> Vec<Finding> {
+    pass(m, cfg).findings
+}
+
+/// One pass over a module with the configuration it belongs to, shared by the rules of any module.
+fn shared(m: &Module) -> Rc<Out> {
+    thread_local! {
+        static LAST: RefCell<Option<(usize, usize, Rc<Out>)>> = const { RefCell::new(None) };
+    }
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        m.text.hash(&mut h);
+        m.path.hash(&mut h);
+        (m as *const Module as usize, h.finish() as usize)
+    };
+    if let Some(r) = LAST.with(|l| l.borrow().as_ref().filter(|x| (x.0, x.1) == key).map(|x| x.2.clone())) {
+        return r;
+    }
+    let r = Rc::new(pass(m, meta::for_path(&m.path)));
+    LAST.with(|l| *l.borrow_mut() = Some((key.0, key.1, r.clone())));
+    r
+}
+
+/// Uses of platform members, global methods and constructors, with the types known for their owners.
+pub fn member_uses(m: &Module) -> Vec<Use> {
+    shared(m).uses.clone()
+}
+
+/// Comparisons of a surely Boolean value with `Истина`/`Ложь` (byte ranges), by the types of descriptions,
+/// metadata and assignments - in any module, marked `//@strict-types` or not.
+pub fn boolean_comparisons(m: &Module) -> Vec<(usize, usize)> {
+    shared(m).bools.clone()
+}
+
+/// Members not found on a known type (methods and properties), in any module — marked `//@strict-types` or not.
+pub fn unknown_members(m: &Module) -> Vec<Finding> {
+    shared(m).findings.iter().filter(|f| f.rule == METHOD_NOT_FOUND || f.rule == PROPERTY_NOT_FOUND).cloned().collect()
+}
+
+/// `Строка(Х)` of a value that is surely a Дата or a Число: (bytes of the call, the type).
+pub fn strings_of_dates_and_numbers(m: &Module) -> Vec<(usize, usize, String)> {
+    shared(m).strings.clone()
+}
+
+fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
     meta::set_current(cfg.clone());
     let this = cfg.as_ref().and_then(|c| this_type(&m.path, c));
-    let mut p = Pass { m, meta: cfg, this, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), returns: None };
+    let mut p = Pass { m, meta: cfg, this, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), bools: vec![], strings: vec![], uses: vec![], returns: None };
     let methods = m.methods();
     let docs: Vec<Option<TypedDoc>> = methods.iter().map(|f| docs::typed_doc(m, f)).collect();
     for (f, d) in methods.iter().zip(&docs) {
@@ -144,10 +208,36 @@ pub fn run(m: &Module, cfg: Option<Arc<Meta>>) -> Vec<Finding> {
         d.returns = p.see(&d.returns, None, 0);
         p.method(*f, d);
     }
+    // the module's own statements (after the methods): only for the uses of platform members
+    p.vars.clear();
+    p.returns = None;
+    let kept = p.out.len();
+    for st in named(m.tree.root_node()) {
+        if crate::module::is_statement(st.kind()) {
+            p.stmt(st);
+        }
+    }
+    p.out.truncate(kept);
     meta::set_current(None);
     p.out.sort_by_key(|f| f.at);
     p.out.dedup_by(|a, b| a.at == b.at && a.rule == b.rule);
-    p.out
+    p.bools.sort();
+    p.bools.dedup();
+    p.uses.sort_by_key(|u| (u.0, u.1));
+    p.uses.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
+    Out { findings: p.out, bools: p.bools, strings: p.strings, uses: p.uses }
+}
+
+/// `Истина` / `Ложь` (in brackets too).
+fn bool_literal(n: Node) -> bool {
+    let mut n = n;
+    while matches!(n.kind(), "expression" | "parenthesized_expression") {
+        match n.named_children(&mut n.walk()).find(|k| k.kind() != "line_comment") {
+            Some(k) => n = k,
+            None => return false,
+        }
+    }
+    n.kind() == "const_expression" && n.named_child(0).is_some_and(|c| c.kind() == "boolean")
 }
 
 fn lc(s: &str) -> String {
@@ -535,6 +625,9 @@ impl<'a> Pass<'a> {
                 let sel = ks[ks.len() - 1];
                 if sel.kind() == "property" {
                     let name = self.m.src(sel).to_string();
+                    if !owners(&base).is_empty() {
+                        self.uses.push((sel.start_byte(), sel.end_byte(), owners(&base), name.clone()));
+                    }
                     // assigning a key a structure does not have fails at run time: as reading it
                     let want = self.member(&base, &name, false, None, sel, ks[0]);
                     // `Запрос.Текст = "ВЫБРАТЬ ..."`: the columns of the result
@@ -667,6 +760,9 @@ impl<'a> Pass<'a> {
         let args: Vec<Node<'a>> = n.child_by_field_name("arguments").map(arg_slots).unwrap_or_default();
         let arg_types: Vec<Option<TySet>> = args.iter().map(|a| (!is_empty_slot(*a)).then(|| self.expr(*a))).collect();
         let ty = canon(&tname);
+        if let Some(tn) = n.child_by_field_name("type") {
+            self.uses.push((tn.start_byte(), tn.end_byte(), vec!["Новый".into()], ty.clone()));
+        }
         let mut t = Ty::named(&ty);
         match lc(&ty).as_str() {
             "структура" | "фиксированнаяструктура" => {
@@ -717,6 +813,14 @@ impl<'a> Pass<'a> {
             }
         }
         let b = n.child_by_field_name("right").map(|c| self.expr(c)).unwrap_or_else(TySet::any);
+        if matches!(op.as_str(), "=" | "<>") {
+            let only_bool = |t: &TySet| !t.unknown() && t.tys.len() == 1 && t.has("Булево");
+            let (l, r) = (n.child_by_field_name("left"), n.child_by_field_name("right"));
+            let lit = |x: Option<Node>| x.is_some_and(bool_literal);
+            if (lit(l) && only_bool(&b)) || (lit(r) && only_bool(&a)) {
+                self.bools.push((n.start_byte(), n.end_byte()));
+            }
+        }
         match op.as_str() {
             "=" | "<>" | "<" | ">" | "<=" | ">=" | "и" | "или" | "and" | "or" => TySet::of("Булево"),
             "+" => {
@@ -781,6 +885,15 @@ impl<'a> Pass<'a> {
     fn global_call(&mut self, n: Node<'a>) -> TySet {
         let name = n.child_by_field_name("name").map(|x| self.m.src(x).to_string()).unwrap_or_default();
         let args = self.args(n);
+        if matches!(lc(&name).as_str(), "строка" | "string") && args.len() == 1 && !self.sigs.contains_key(&lc(&name)) {
+            let t = args[0].1.defined();
+            if !t.any && t.tys.len() == 1 && matches!(t.tys[0].key().as_str(), "дата" | "число") {
+                self.strings.push((n.start_byte(), n.end_byte(), t.tys[0].name.clone()));
+            }
+        }
+        if let (Some(nn), false) = (n.child_by_field_name("name"), self.sigs.contains_key(&lc(&name))) {
+            self.uses.push((nn.start_byte(), nn.end_byte(), vec![], name.clone()));
+        }
         if let Some(sig) = self.sigs.get(&lc(&name)).cloned() {
             self.check_args(&name, &sig.params, &args, n);
             return if sig.function { sig.returns } else { TySet::any() };
@@ -850,10 +963,16 @@ impl<'a> Pass<'a> {
                         }
                     }
                 }
+                if !owners(&base).is_empty() {
+                    self.uses.push((sel.start_byte(), sel.end_byte(), owners(&base), name.clone()));
+                }
                 self.member(&base, &name, false, None, sel, base_node)
             }
             "method_call" => {
                 let name = sel.child_by_field_name("name").map(|x| self.m.src(x).to_string()).unwrap_or_default();
+                if let (Some(nn), false) = (sel.child_by_field_name("name"), owners(&base).is_empty()) {
+                    self.uses.push((nn.start_byte(), nn.end_byte(), owners(&base), name.clone()));
+                }
                 let args = self.args(sel);
                 self.side_effects(&base, &name, &args, base_node, sel);
                 self.member(&base, &name, true, Some(&args), sel, base_node)
@@ -1219,6 +1338,14 @@ fn this_type(path: &str, cfg: &Meta) -> Option<String> {
 }
 
 /// Joins the variables of another branch into these.
+/// The known types of a value (none when it is not known).
+fn owners(t: &TySet) -> Vec<String> {
+    if t.unknown() {
+        return vec![];
+    }
+    t.defined().tys.iter().map(|x| x.name.clone()).collect()
+}
+
 fn merge_into(out: &mut HashMap<String, Var>, other: &HashMap<String, Var>) {
     for (k, v) in other {
         match out.get_mut(k) {

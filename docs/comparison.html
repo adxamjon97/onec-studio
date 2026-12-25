@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>1C Studio против обычных инструментов 1С</title>
+<style>
+:root{--bg:#121212;--surface:#191919;--line:#2a2a2a;--text:#e6e6e6;--muted:#9a9a9a;--s1:#338ced;--s2:#e76624}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 24px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:0 0 4px}
+.sub,.lead{color:var(--muted)}.lead{margin:0 0 14px}
+.legend{display:flex;gap:20px;margin:16px 0 8px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
+.pair{min-width:0}.ptitle{font-weight:600;font-size:13px;margin-bottom:6px}
+.row{display:grid;grid-template-columns:140px 1fr 86px;align-items:center;gap:10px;height:26px}
+.lab{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:14px}.bar{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}
+.s1{background:var(--s1)}.s2{background:var(--s2)}
+.val{font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
+.gain{font-size:12.5px;color:var(--muted);margin-top:4px}.gain b{color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}td:last-child{white-space:nowrap}
+.foot{color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:96px 1fr 70px}}
+.fair td:nth-child(3),.fair td:nth-child(4){white-space:nowrap}a{color:var(--s1)}</style></head><body><main>
+<h1>1C Studio против обычных инструментов 1С</h1>
+<p class="sub">Новый честный замер — 24.12.2026 (раздел ниже). Замер 19.12.2026 (большая конфигурация — 21.12.2026, edtconv 0.7.11) на одной машине: AMD Ryzen 7 7840HS, 16 потоков, 30 ГБ памяти, Linux 7.3.7-arch1-1. Каждая операция — 3 прогона, на графиках медиана. Шкала у каждой пары своя и линейная: короткая полоса — меньше времени или памяти.</p>
+<div class="legend"><span><i style="background:var(--s1)"></i>1C Studio (наш конвертер, bsl-check)</span><span><i style="background:var(--s2)"></i>обычный инструмент (ibcmd, 1C:EDT, BSL LS)</span></div>
+<section><h2>Место на диске</h2><p class="lead">Что нужно поставить, чтобы работать с исходниками 1С.</p><div class="grid"><div class="pair"><div class="ptitle">1C Studio против 1C:EDT + JDK</div>
+<div class="row" title="1C Studio: 36 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:0.47%"></span></span><span class="val">36 МБ</span></div>
+<div class="row" title="1C:EDT + JDK: 7,4 ГБ"><span class="lab">1C:EDT + JDK</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">7,4 ГБ</span></div>
+<div class="gain"><b>в 213 раз меньше</b> · −99,5 %</div></div><div class="pair"><div class="ptitle">1C Studio против платформы 1С 8.3.25</div>
+<div class="row" title="1C Studio: 36 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:1.69%"></span></span><span class="val">36 МБ</span></div>
+<div class="row" title="Платформа 8.3.25: 2,1 ГБ"><span class="lab">Платформа 8.3.25</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">2,1 ГБ</span></div>
+<div class="gain"><b>в 59 раз меньше</b> · −98,3 %</div></div><div class="pair"><div class="ptitle">1C Studio против BSL Language Server</div>
+<div class="row" title="1C Studio: 36 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:13.72%"></span></span><span class="val">36 МБ</span></div>
+<div class="row" title="BSL LS + Java: 261 МБ"><span class="lab">BSL LS + Java</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">261 МБ</span></div>
+<div class="gain"><b>в 7,3 раза меньше</b> · −86,3 %</div></div><div class="pair"><div class="ptitle">1C Studio против Nexo BSL (Electron)</div>
+<div class="row" title="1C Studio: 36 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:37.65%"></span></span><span class="val">36 МБ</span></div>
+<div class="row" title="Nexo BSL 0.6.2: 95 МБ"><span class="lab">Nexo BSL 0.6.2</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">95 МБ</span></div>
+<div class="gain"><b>в 2,7 раза меньше</b> · −62,4 % · размер установщика</div></div></div></section>
+<section><h2>Разобрать .cf в XML</h2><p class="lead">Демонстрационная конфигурация 1С (19,9 МБ). ibcmd: временная база → загрузка .cf → выгрузка XML.</p><div class="grid"><div class="pair"><div class="ptitle">Время</div>
+<div class="row" title="1C Studio: 1,8 с"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:1.41%"></span></span><span class="val">1,8 с</span></div>
+<div class="row" title="ibcmd 8.5.4: 129 с"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">129 с</span></div>
+<div class="gain"><b>в 71 раз быстрее</b> · −98,6 %</div></div><div class="pair"><div class="ptitle">Пиковая память</div>
+<div class="row" title="1C Studio: 289 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:46.17%"></span></span><span class="val">289 МБ</span></div>
+<div class="row" title="ibcmd 8.5.4: 626 МБ"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">626 МБ</span></div>
+<div class="gain"><b>в 2,2 раза меньше</b> · −53,8 %</div></div></div></section>
+<section><h2>Собрать .cf из XML</h2><p class="lead">Одна и та же выгрузка (сделанная самим ibcmd). ibcmd: временная база → загрузка XML → сохранение .cf.</p><div class="grid"><div class="pair"><div class="ptitle">Демо-конфигурация: время</div>
+<div class="row" title="1C Studio: 3,2 с"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:2.00%"></span></span><span class="val">3,2 с</span></div>
+<div class="row" title="ibcmd 8.5.4: 159 с"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">159 с</span></div>
+<div class="gain"><b>в 50 раз быстрее</b> · −98,0 %</div></div><div class="pair"><div class="ptitle">Демо-конфигурация: память</div>
+<div class="row" title="1C Studio: 240 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:42.40%"></span></span><span class="val">240 МБ</span></div>
+<div class="row" title="ibcmd 8.5.4: 566 МБ"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">566 МБ</span></div>
+<div class="gain"><b>в 2,4 раза меньше</b> · −57,6 %</div></div><div class="pair"><div class="ptitle">Маленькая конфигурация: время</div>
+<div class="row" title="1C Studio: 147 мс"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:3.76%"></span></span><span class="val">147 мс</span></div>
+<div class="row" title="ibcmd 8.3.25: 3,9 с"><span class="lab">ibcmd 8.3.25</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">3,9 с</span></div>
+<div class="gain"><b>в 27 раз быстрее</b> · −96,2 %</div></div></div></section>
+<section><h2>Собрать внешнюю обработку .epf</h2><p class="lead">Обработка из 11 файлов XML. ibcmd 8.5.4: config import --out (база уже создана).</p><div class="grid"><div class="pair"><div class="ptitle">Время</div>
+<div class="row" title="1C Studio: 50 мс"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:0.40%"></span></span><span class="val">50 мс</span></div>
+<div class="row" title="ibcmd 8.5.4: 63,5 с"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">63,5 с</span></div>
+<div class="gain"><b>в 1 270 раз быстрее</b> · −99,9 %</div></div><div class="pair"><div class="ptitle">Пиковая память</div>
+<div class="row" title="1C Studio: 25 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:5.16%"></span></span><span class="val">25 МБ</span></div>
+<div class="row" title="ibcmd 8.5.4: 488 МБ"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">488 МБ</span></div>
+<div class="gain"><b>в 19 раз меньше</b> · −94,8 %</div></div></div></section>
+<section><h2>Выгрузку XML — в проект EDT</h2><p class="lead">Маленькая конфигурация. Демо-конфигурацию 8.5 1C:EDT 2026.2 не принимает («XML 2.22 не поддерживается»), 1C Studio переводит её за 325 мс.</p><div class="grid"><div class="pair"><div class="ptitle">Время</div>
+<div class="row" title="1C Studio: 62 мс"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:0.40%"></span></span><span class="val">62 мс</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 16,4 с"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">16,4 с</span></div>
+<div class="gain"><b>в 264 раз быстрее</b> · −99,6 %</div></div><div class="pair"><div class="ptitle">Пиковая память</div>
+<div class="row" title="1C Studio: 20 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:2.67%"></span></span><span class="val">20 МБ</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 739 МБ"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">739 МБ</span></div>
+<div class="gain"><b>в 38 раз меньше</b> · −97,3 %</div></div></div></section>
+<section><h2>Проверка кода BSL</h2><p class="lead">131 модуль демо-конфигурации. Замечаний: bsl-check 1679, BSL LS 1963 (правила перенесены из BSL LS, часть ещё нет).</p><div class="grid"><div class="pair"><div class="ptitle">Время</div>
+<div class="row" title="1C Studio: 181 мс"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:1.26%"></span></span><span class="val">181 мс</span></div>
+<div class="row" title="BSL LS 1.0.7 (Java): 14,4 с"><span class="lab">BSL LS 1.0.7 (Java)</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">14,4 с</span></div>
+<div class="gain"><b>в 79 раз быстрее</b> · −98,7 %</div></div><div class="pair"><div class="ptitle">Пиковая память</div>
+<div class="row" title="1C Studio: 33 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:1.87%"></span></span><span class="val">33 МБ</span></div>
+<div class="row" title="BSL LS 1.0.7 (Java): 1,7 ГБ"><span class="lab">BSL LS 1.0.7 (Java)</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">1,7 ГБ</span></div>
+<div class="gain"><b>в 53 раз меньше</b> · −98,1 %</div></div></div></section>
+<section><h2>Большая конфигурация</h2><p class="lead">Рабочая конфигурация на базе типовой: .cf 568 МБ, 9 625 объектов метаданных, выгрузка 35 624 файла, 1,7 ГБ (сама конфигурация не публикуется). XML → cf — одна и та же выгрузка, сделанная самим ibcmd; ibcmd — временная база + загрузка + сохранение (или выгрузка). 1C Studio — 3 прогона (медиана), ibcmd и 1C:EDT — по одному.</p><div class="grid"><div class="pair"><div class="ptitle">cf → XML: время</div>
+<div class="row" title="1C Studio: 21,3 с"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:10.20%"></span></span><span class="val">21,3 с</span></div>
+<div class="row" title="ibcmd 8.5.4: 209 с"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">209 с</span></div>
+<div class="gain"><b>в 9,8 раза быстрее</b> · −89,8 %</div></div><div class="pair"><div class="ptitle">cf → XML: память</div>
+<div class="row" title="1C Studio: 8,2 ГБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:100.00%"></span></span><span class="val">8,2 ГБ</span></div>
+<div class="row" title="ibcmd 8.5.4: 2,1 ГБ"><span class="lab">ibcmd 8.5.4</span><span class="track"><span class="bar s2" style="width:25.67%"></span></span><span class="val">2,1 ГБ</span></div>
+<div class="gain"><b>в 3,9 раза больше</b> · +290 %</div></div><div class="pair"><div class="ptitle">XML → EDT: время</div>
+<div class="row" title="1C Studio: 8,8 с"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:36.77%"></span></span><span class="val">8,8 с</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 23,9 с"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">23,9 с</span></div>
+<div class="gain"><b>в 2,7 раза быстрее</b> · −63,2 %</div></div><div class="pair"><div class="ptitle">XML → EDT: память</div>
+<div class="row" title="1C Studio: 914 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:32.95%"></span></span><span class="val">914 МБ</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 2,7 ГБ"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">2,7 ГБ</span></div>
+<div class="gain"><b>в 3,0 раза меньше</b> · −67,1 %</div></div><div class="pair"><div class="ptitle">EDT → XML: время</div>
+<div class="row" title="1C Studio: 4,6 с"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:1.95%"></span></span><span class="val">4,6 с</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 235 с"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">235 с</span></div>
+<div class="gain"><b>в 51 раз быстрее</b> · −98,1 %</div></div><div class="pair"><div class="ptitle">EDT → XML: память</div>
+<div class="row" title="1C Studio: 691 МБ"><span class="lab">1C Studio</span><span class="track"><span class="bar s1" style="width:12.09%"></span></span><span class="val">691 МБ</span></div>
+<div class="row" title="1C:EDT 1cedtcli: 5,6 ГБ"><span class="lab">1C:EDT 1cedtcli</span><span class="track"><span class="bar s2" style="width:100.00%"></span></span><span class="val">5,6 ГБ</span></div>
+<div class="gain"><b>в 8,3 раза меньше</b> · −87,9 %</div></div></div></section>
+<section><h2>Честный замер 24.12.2026</h2><p class="lead">Новый замер по одинаковым правилам для всех: медиана 3 прогонов; два режима — все 16 потоков и одно ядро (taskset); время, процессорное время, пиковая память и ГБ·с. Базы для ibcmd созданы заранее, поэтому его время здесь меньше, чем в разделах выше. Прогон, во время которого другие программы занимали больше 8 % машины, повторялся. Полная таблица — <a href="comparison-fair.html">comparison-fair.html</a>.</p>
+<table class="fair"><tr><th>Операция</th><th>Данные</th><th>1C Studio: все ядра / 1 ядро</th><th>Обычный инструмент: все ядра / 1 ядро</th><th>Инструмент</th><th>Итог</th></tr><tr><td>Проверка кода BSL</td><td>Расширение (274 файла)</td><td>0,5 с / 2,1 с</td><td>9,9 с / 33,8 с</td><td>BSL LS 1.0.7</td><td>в 20 / 16 раз быстрее; память 234 МБ против 1,9 ГБ</td></tr><tr><td>Проверка кода BSL</td><td>Демо 8.5 (19 МБ)</td><td>0,2 с / 1,0 с</td><td>7,9 с / 29,6 с</td><td>BSL LS 1.0.7</td><td>в 40 / 30 раз быстрее</td></tr><tr><td>Проверка кода BSL</td><td>Большая (8 474 модуля)</td><td>41 с / 296 с</td><td>81 с / 542 с</td><td>BSL LS 1.0.7</td><td>в 2,0 / 1,8 раза быстрее; память 1,3 ГБ против 4,9 ГБ</td></tr><tr><td>cf → XML</td><td>Демо 8.5</td><td>0,8 с / 2,3 с</td><td>ошибка / 44,5 с</td><td>ibcmd 8.5.4</td><td>в 19 раз быстрее в один поток</td></tr><tr><td>cf → XML</td><td>Большая</td><td>17,7 с / 67 с</td><td>ошибка / 63 с</td><td>ibcmd 8.3.25</td><td>на всех ядрах ibcmd падает; в один поток — наравне (ibcmd на 6 % быстрее)</td></tr><tr><td>XML → cf</td><td>Демо 8.5</td><td>1,4 с / 2,9 с</td><td>45,6 с / —</td><td>ibcmd 8.5.4</td><td>в 33 раза быстрее</td></tr><tr><td>XML → cfe</td><td>Расширение</td><td>0,7 с / 0,7 с</td><td>42,7 с / 42,6 с</td><td>ibcmd 8.5.4</td><td>в 60 раз быстрее</td></tr><tr><td>EDT → XML</td><td>Большая</td><td>6,1 с / 30 с</td><td>196 с / ошибка</td><td>1C:EDT 1cedtcli</td><td>в 32 раза быстрее; память 0,9 ГБ против 5,3 ГБ</td></tr><tr><td>XML → EDT</td><td>Большая</td><td>15,1 с / 47 с</td><td>22,9 с / ошибка</td><td>1C:EDT 1cedtcli</td><td>в 1,5 раза быстрее; память 1,0 ГБ против 2,0 ГБ</td></tr><tr><td>EDT → cf напрямую</td><td>Малая 8.3</td><td>0,7 с / 0,6 с</td><td>19,6 с / ошибка</td><td>1cedtcli + ibcmd через XML</td><td>в 28 раз быстрее, один шаг вместо двух</td></tr><tr><td>epf → EDT напрямую</td><td>Внешняя обработка</td><td>0,6 с / 1,3 с</td><td>≈12 с / ошибка</td><td>ibcmd + 1cedtcli через XML</td><td>в 20 раз быстрее</td></tr></table>
+<p class="lead">Где 1C Studio не выигрывает или есть оговорки: большая конфигурация cf → XML в один поток — ibcmd 63 с против 67 с; edtconv собирает большую конфигурацию в .cf с пиком памяти 5–7 ГБ (ibcmd на этих данных .cf не собрал: ошибка формы в выгрузке). Ошибки обычных инструментов: ibcmd на всех ядрах выгружает cf в XML с «Ошибка формата потока» (в один поток — работает); у ibcmd config import нет параметра числа потоков; 1C:EDT на одном ядре не укладывается в отведённое время (код 204).</p></section>
+<section><h2>Все возможности в одной таблице</h2><p class="lead">Те же числа, что на графиках, и то, что не измеряется секундами.</p><table><tr><th>Возможность</th><th>1C Studio</th><th>Обычный путь</th><th>Разница</th></tr>
+<tr><td>Размер программы</td><td>36 МБ (один файл)</td><td>EDT + JDK 7,4 ГБ; платформа 2,1 ГБ</td><td>в 213 раз меньше EDT</td></tr>
+<tr><td>cf → XML</td><td>1,8 с, 289 МБ</td><td>129 с, 626 МБ (ibcmd)</td><td>в 71 раз быстрее</td></tr>
+<tr><td>XML → cf (демо)</td><td>3,2 с, 240 МБ</td><td>159 с, 566 МБ (ibcmd)</td><td>в 50 раз быстрее</td></tr>
+<tr><td>XML → cf (малая)</td><td>147 мс, 72 МБ</td><td>3,9 с, 416 МБ (ibcmd)</td><td>в 27 раз быстрее</td></tr>
+<tr><td>XML → epf</td><td>50 мс, 25 МБ</td><td>63,5 с, 488 МБ (ibcmd)</td><td>в 1 270 раз быстрее</td></tr>
+<tr><td>XML → EDT</td><td>62 мс, 20 МБ</td><td>16,4 с, 739 МБ (1cedtcli)</td><td>в 264 раз быстрее</td></tr>
+<tr><td>XML 8.5 → EDT</td><td>325 мс</td><td>не поддерживается (EDT 2026.2)</td><td>—</td></tr>
+<tr><td>Проверка BSL</td><td>181 мс, 33 МБ</td><td>14,4 с, 1,7 ГБ (BSL LS)</td><td>в 79 раз быстрее</td></tr>
+<tr><td>cf → XML (большая)</td><td>21,3 с, 8,2 ГБ</td><td>209 с, 2,1 ГБ (ibcmd)</td><td>в 9,8 раза быстрее</td></tr>
+<tr><td>XML → cf (большая, выгрузка ibcmd)</td><td>15,4 с, 5,7 ГБ</td><td>ibcmd 8.5.4 не загрузил собственную выгрузку: 3 ошибки самой конфигурации (форма с неверной командой, путь к данным)</td><td>—</td></tr>
+<tr><td>XML → cf (большая, наша выгрузка)</td><td>20,6 с, 5,8 ГБ</td><td>этот .cf ibcmd 8.5.4 загружает и выгружает обратно целиком (с 0.16.11)</td><td>—</td></tr>
+<tr><td>XML → EDT (большая)</td><td>8,8 с, 914 МБ</td><td>23,9 с, 2,7 ГБ (1cedtcli)</td><td>в 2,7 раза быстрее</td></tr>
+<tr><td>EDT → XML (большая)</td><td>4,6 с, 691 МБ</td><td>235 с, 5,6 ГБ (1cedtcli)</td><td>в 51 раз быстрее</td></tr>
+<tr><td>EDT → cf (большая)</td><td>19,4 с</td><td>EDT: только через ibcmd/Конфигуратор</td><td>—</td></tr>
+<tr><td>Запуск окна</td><td>первый кадр 90 мс, 129 МБ</td><td>EDT, Конфигуратор — не замерялись</td><td>—</td></tr>
+<tr><td>Чтение .1CD</td><td>без платформы и лицензии</td><td>нужна платформа 1С (2,1 ГБ) и лицензия</td><td>—</td></tr>
+<tr><td>Редактор: сборка .epf</td><td>Ctrl+B, 0,5 с в окне</td><td>EDT: сборка + ibcmd/Конфигуратор</td><td>—</td></tr>
+</table></section><p class="foot">Сырые данные: results.json, raw.log (каждый прогон), bench.py — сам замер. ibcmd запускался с чистым окружением и временным HOME; время ibcmd в разделах «.cf» — сумма шагов (временная база + загрузка + сохранение), память — наибольшая из шагов. Конфигуратор и окно 1C:EDT не запускались. Замечено при замере: выгрузку нашего cf2xml демо-конфигурации 8.5 ibcmd 8.5.4 не принимал (ошибка XDTO в форме с СКД: тип параметра динамического списка без префикса v8) — исправлено в 0.8.1 (ED-8): выгрузка загружается в ibcmd 8.5.4 за 47 с.</p></main></body></html>

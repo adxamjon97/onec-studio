@@ -1,0 +1,22 @@
+# Windows 11 LTSC (evaluation, from Microsoft) for 1C_Studio smoke tests. Web viewer/VNC: http://127.0.0.1:8006
+# Storage and the shared folder live in tmp/testenv/win11; the owner's home is never mounted.
+services:
+  win11:
+    image: dockurr/windows
+    container_name: studio-win11
+    environment:
+      VERSION: "11l"
+      RAM_SIZE: "6G"
+      CPU_CORES: "4"
+      DISK_SIZE: "48G"
+      LANGUAGE: "Russian"
+    devices: [/dev/kvm, /dev/net/tun]
+    cap_add: [NET_ADMIN]
+    ports:
+      - "127.0.0.1:8006:8006"
+      - "127.0.0.1:3389:3389/tcp"
+    volumes:
+      - ${PWD}/tmp/testenv/win11/storage:/storage
+      - ${PWD}/tmp/testenv/win11/data:/data
+      - ${PWD}/tmp/testenv/win11/oem:/oem
+    stop_grace_period: 2m

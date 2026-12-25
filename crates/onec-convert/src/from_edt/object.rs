@@ -22,11 +22,56 @@ fn load_rev() -> Map<String, Value> {
     flate2::read::GzDecoder::new(gz)
         .read_to_string(&mut s)
         .expect("mdo-rev schema");
-    serde_json::from_str::<Value>(&s)
+    let mut m = serde_json::from_str::<Value>(&s)
         .expect("mdo-rev json")
         .as_object()
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    patch_rev(&mut m);
+    m
+}
+
+/// What the learned schema got wrong for dumps it had few samples of: 8.5 external forms write
+/// `UseInInterfaceCompatibilityMode` always (learned as rarely written, from the configurations' forms), 8.5.4
+/// reports have `MainAnalyticsSystemSchema`.
+fn patch_rev(m: &mut Map<String, Value>) {
+    // 8.5.4 (2.22): the report's analytics schema, right after its data composition schema
+    if let Some(r) = m.get_mut("Report").and_then(|r| r.as_object_mut()) {
+        if let Some(Value::Array(order)) = r.get_mut("xmlOrder") {
+            if !order.iter().any(|x| x == "MainAnalyticsSystemSchema") {
+                let at = order.iter().position(|x| x == "MainDataCompositionSchema").map_or(order.len(), |i| i + 1);
+                order.insert(at, Value::from("MainAnalyticsSystemSchema"));
+            }
+        }
+        if let Some(props) = r.get_mut("props").and_then(|p| p.as_object_mut()) {
+            props.entry("MainAnalyticsSystemSchema").or_insert_with(|| {
+                serde_json::json!({"names": "MainAnalyticsSystemSchema", "shape": "text", "shapes": ["text", "empty"],
+                    "absentIn": ["2.20", "2.21"], "def": {"n": "MainAnalyticsSystemSchema"}})
+            });
+        }
+    }
+    // the platform writes the synonym of every object, an empty one too (49 of 41 000 in УТ 11): learned samples
+    // without an empty one left no default, and EDT keeps nothing for it
+    for v in m.values_mut() {
+        if let Some(o) = v.get_mut("props").and_then(|p| p.get_mut("Synonym")).and_then(|s| s.as_object_mut()) {
+            if o.get("def").map_or(true, |d| d.is_null()) {
+                o.insert("def".into(), serde_json::json!({"n": "Synonym"}));
+            }
+        }
+    }
+    let fallback = m.get("DataProcessor.Form").and_then(|f| f.get("props")).and_then(|p| p.get("UseInInterfaceCompatibilityMode")).cloned();
+    for k in ["ExternalDataProcessor.Form", "ExternalReport.Form"] {
+        if let Some(props) = m.get_mut(k).and_then(|f| f.get_mut("props")).and_then(|p| p.as_object_mut()) {
+            if !props.contains_key("UseInInterfaceCompatibilityMode") {
+                if let Some(p) = fallback.clone() {
+                    props.insert("UseInInterfaceCompatibilityMode".into(), p);
+                }
+            }
+            if let Some(o) = props.get_mut("UseInInterfaceCompatibilityMode").and_then(|p| p.as_object_mut()) {
+                o.remove("defRare");
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -115,7 +160,9 @@ static RUNTIME: LazyLock<Regex> =
 pub fn format_of_project(src: &Path, compat: i64) -> String {
     if let Ok(t) = std::fs::read_to_string(src.join("..").join("DT-INF").join("PROJECT.PMF")) {
         if let Some(c) = RUNTIME.captures(&t) {
-            return format_for(compat_num(&c[1])).into();
+            // 8.5.4 dumps are 2.22: the version stays (an 8.5.4 dump written as 2.21 loses its properties)
+            let n = compat_num(&c[1]);
+            return if n >= 8_005_004 { "2.22".into() } else { format_for(n).into() };
         }
     }
     format_for(compat).into()
@@ -323,7 +370,7 @@ fn xml_type(name: &str) -> XType {
             return ns(
                 "http://v8.1c.ru/8.1/data-composition-system/settings",
                 "SettingsComposer",
-                None,
+                Some("dcsset"),
             )
         }
         "Chart" => return ns("http://v8.1c.ru/8.2/data/chart", name, None),
@@ -794,6 +841,12 @@ fn record_nodes(ctx_key: &str, edt: &Element) -> (Vec<(String, String)>, Vec<N>)
                     vec![],
                     edt.attr("extendedConfigurationObject").map(String::from),
                 ));
+                // 8.5.4: what to do when the base object is missing, right after it (no learned sample had it)
+                if let Some(t) = edt.kid_text("actionOnConfigurationObjectMissing") {
+                    if !order.iter().any(|o| o == "ActionOnConfigurationObjectMissing") {
+                        nodes.push(el("ActionOnConfigurationObjectMissing", vec![], vec![], Some(t.to_string())));
+                    }
+                }
                 continue;
             }
             if let Some(te) = blk.and_then(|b| b.kid(&format!("{f}Extension"))) {
@@ -846,6 +899,19 @@ fn record_nodes(ctx_key: &str, edt: &Element) -> (Vec<(String, String)>, Vec<N>)
         nodes.extend(prop_nodes(ctx_key, p, &info, &es));
     }
     let mut taken: HashSet<String> = order.iter().map(|p| feature_for(ctx_key, p)).collect();
+    if ad {
+        taken.insert("actionOnConfigurationObjectMissing".into());
+        // child objects are written by the own object's rules (child_objects): its kinds are not dropped
+        if let Some(own) = rev_get(ctx_key.trim_end_matches(ADOPTED)) {
+            if let Some(co) = own.get("co").and_then(|v| v.as_object()) {
+                for (k, f) in co {
+                    if let (true, Some(f)) = (k.starts_with("kind:"), f.as_str()) {
+                        taken.insert(f.into());
+                    }
+                }
+            }
+        }
+    }
     if let Some(co) = c.get("co").and_then(|v| v.as_object()) {
         for (k, f) in co {
             if k.starts_with("kind:") {
@@ -1739,7 +1805,11 @@ fn push_children(inner: &mut Vec<N>, co: Vec<N>, c: &Value) {
     if !co.is_empty() {
         inner.push(el("ChildObjects", vec![], co, None));
     } else if let Some(cc) = c.get("co") {
-        if truthy(cc.get("empty")) && num(cc.get("empty")) >= num(cc.get("none")) {
+        // learned empty at least as often as absent; or never seen empty but a kind with children (a borrowed
+        // register without own dimensions): the Configurator writes `<ChildObjects/>` there too
+        let has_kinds = cc.as_object().is_some_and(|o| o.keys().any(|k| k.starts_with("kind:")));
+        let seen_empty = truthy(cc.get("empty")) && num(cc.get("empty")) >= num(cc.get("none"));
+        if seen_empty || (has_kinds && num(cc.get("none")) == 0.0) {
             inner.push(empty("ChildObjects"));
         }
     }
@@ -1975,7 +2045,9 @@ fn accounts_node(p: &str, e: &Element, edt: &Element) -> N {
 
 fn content(edt: &Element) -> Option<N> {
     let cs: Vec<&Element> = edt.kids_named("content").collect();
-    if cs.is_empty() {
+    // the platform writes Content.xml of every own exchange plan, an empty one too (20 of 20 in УТ 11);
+    // EDT keeps nothing for an empty content
+    if cs.is_empty() && edt.kid_text("objectBelonging") == Some("Adopted") {
         return None;
     }
     Some(el(
@@ -2170,6 +2242,21 @@ pub fn mdo_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
 /// The XML version the project is converted to (2.20, 2.21).
 pub fn target_format() -> String {
     g(|g| g.target_fmt.clone())
+}
+/// The project's script variant is Russian (Configuration.mdo; a project without it is taken as Russian, as the
+/// platform's default): there the form's own command bar without a name is FormCommandBar in EDT.
+pub fn script_russian() -> bool {
+    thread_local! {
+        static CACHE: RefCell<HashMap<std::path::PathBuf, bool>> = RefCell::new(HashMap::new());
+    }
+    let root = g(|g| g.src_root.clone());
+    CACHE.with(|c| {
+        *c.borrow_mut().entry(root.clone()).or_insert_with(|| {
+            std::fs::read_to_string(root.join("Configuration").join("Configuration.mdo"))
+                .map(|t| !t.contains("<scriptVariant>English</scriptVariant>"))
+                .unwrap_or(true)
+        })
+    })
 }
 pub fn set_target_fmt(src: &Path) {
     let f = project_format(src);

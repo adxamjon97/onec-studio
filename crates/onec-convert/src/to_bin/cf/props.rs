@@ -211,10 +211,10 @@ fn inv(conv: &str, el: &Element, ctx: &mut Ctx, where_: &str, current: Option<&B
             said.sort_by_key(|x| x.0);
             let mut out = vec![B::from("2"), B::from(uses.len())];
             out.extend(uses.into_iter().map(|(c, u)| B::L(vec![B::from(c.to_string()), B::from(u)])));
-            if !said.is_empty() {
-                out.push(B::from(said.len()));
-                out.extend(said.into_iter().map(|(c, l)| B::L(vec![B::from(c.to_string()), l])));
-            }
+            // the count of permission messages is always there: without it (no messages) ibcmd 8.3.25 and 8.5
+            // refuse the cf, «Ошибка формата потока»
+            out.push(B::from(said.len()));
+            out.extend(said.into_iter().map(|(c, l)| B::L(vec![B::from(c.to_string()), l])));
             Some(B::L(out))
         }
         "shareTypes" => {
@@ -488,7 +488,8 @@ fn form_ctx<'a>(ctx: &'a Ctx) -> crate::to_bin::form::ctx::Ctx<'a> {
     let mut fo = crate::to_bin::form::ctx::Opts::default();
     fo.format = ctx.fmt.clone();
     fo.release = ctx.release;
-    fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned()));
+    let ext = ctx.ext;
+    fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { super::build::base_style(n) } else { None })));
     fo.palette_id = Some(Box::new(move |n: &str| ids.get(&format!("PaletteColor.{n}")).cloned()));
     crate::to_bin::form::ctx::Ctx::new(fo)
 }
@@ -806,7 +807,19 @@ fn older_record(ctx: &Ctx, kind: &str, rec: &mut Rec, el: &Element) {
             start = i;
         }
         let Ok(v) = tok(&l[0]).parse::<usize>() else { continue };
-        if start < l.len() && start >= 2 && v >= l.len() - start {
+        // not against a learned shape of that version with another number of cells: a Catalog 56 has
+        // the 61 cells of a 57, and a 56 with 60 cells breaks «config apply» of 8.3.25
+        let known = |v: usize, n: usize| {
+            let segs: Vec<String> = super::data::SK
+                .get(&ctx.fmt)
+                .and_then(|f| f.get(kind))
+                .and_then(Value::as_object)
+                .map(|m| m.keys().flat_map(|k| k.split_once('|').map_or(k.as_str(), |x| x.1).split('>').map(str::to_string).collect::<Vec<_>>()).collect())
+                .unwrap_or_default();
+            let same_version: Vec<&String> = segs.iter().filter(|s| s.split('/').next() == Some(v.to_string().as_str())).collect();
+            same_version.is_empty() || same_version.iter().any(|s| **s == format!("{v}/{n}"))
+        };
+        if start < l.len() && start >= 2 && v >= l.len() - start && known(v - (l.len() - start), start) {
             let v = v - (l.len() - start);
             l.truncate(start);
             l[0] = B::from(v.to_string().as_str());
@@ -971,11 +984,16 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
         let p = pe.el();
         let tag = p.name.as_str();
         let rule = rp.get(tag);
-        if tag == "ObjectBelonging" || tag == "ExtendedConfigurationObject" || ctx.ext && ctx.profile == "854" && tag == "ActionOnConfigurationObjectMissing" {
+        if tag == "ObjectBelonging" || tag == "ExtendedConfigurationObject" || ctx.ext && ctx.profile == "854" && tag == "ActionOnConfigurationObjectMissing"
+            // the root's 8.5.4 cells (77-79) are written by build::extension_policy_854
+            || ctx.ext && ctx.profile == "854" && kind == "Configuration" && matches!(tag, "DefaultExtensionPropertyCheckAction" | "TypeReductionByConfigurationExtensionMode" | "ActionOnExtendedConfigurationObjectsMissing") {
             continue;
         }
         if tag == "ActionOnConfigurationExtensionChangeError" && ctx.profile == "854" && belong == "1" && matches!(kind, "Form" | "CommonForm" | "Template" | "CommonTemplate") {
-            ctx.note(format!("{where_}: {tag} пока не собирается"));
+            // a form's is written with its descriptor below (write_extension_change_action)
+            if !matches!(kind, "Form" | "CommonForm") {
+                ctx.note(format!("{where_}: {tag} пока не собирается"));
+            }
             continue;
         }
         if attr(p, "xsi:type") == Some("xr:ExtendedProperty") {
@@ -1158,8 +1176,9 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
             if let Some(p) = form_descriptor_body_path(rec) {
                 upgrade_form_body(&mut rec.root, &p);
             }
-        } else if kid(props_el, "ActionOnConfigurationExtensionChangeError").is_none() {
-            write_extension_change_action(ctx, kind, rec, "Warning", where_);
+        } else {
+            let action = kid(props_el, "ActionOnConfigurationExtensionChangeError").map_or("Warning".to_string(), |e| e.text.trim().to_string());
+            write_extension_change_action(ctx, kind, rec, &action, where_);
         }
     }
     if ctx.ext && kind == "Catalog" && belong == "1" && kid(props_el, "Hierarchical").is_none() {
@@ -1204,9 +1223,19 @@ pub fn upgrade_form_body(root: &mut B, body_at: &[usize]) {
     }
 }
 
-/// The 8.5.4 policy of an extension object on a change of its parent (writeExtensionChangeAction).
-pub fn write_extension_change_action(ctx: &mut Ctx, _kind: &str, _rec: &mut Rec, _action: &str, where_: &str) {
-    ctx.note(format!("{where_}: ActionOnConfigurationExtensionChangeError пока не собирается"));
+/// The 8.5.4 policy of a borrowed form on a change of its parent: the descriptor 13 of 5 cells becomes 15 with
+/// two more, 0 and the action (Error 0, Warning 1, Ignore 2, Auto 3), as 8.5.4 saves it.
+pub fn write_extension_change_action(ctx: &mut Ctx, _kind: &str, rec: &mut Rec, action: &str, where_: &str) {
+    let code = super::record::EXTENSION_ACTIONS.iter().position(|a| *a == action);
+    let body = form_descriptor_body_path(rec).and_then(|p| get_idx_mut(&mut rec.root, &p)).and_then(|b| b.list_mut());
+    match (code, body) {
+        (Some(code), Some(body)) if tok(&body[0]) == "13" && body.len() == 5 => {
+            body[0] = B::from("15");
+            body.push(B::from("0"));
+            body.push(B::from(code));
+        }
+        _ => ctx.note(format!("{where_}: ActionOnConfigurationExtensionChangeError = {action} не собирается")),
+    }
 }
 
 pub fn order_states(nb: &mut Vec<B>, pairs: &[(B, B)], state_ids: &[Option<String>]) {

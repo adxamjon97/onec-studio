@@ -25,7 +25,8 @@ impl Default for Launcher {
             ibases: None,
             roots: onec_core::default_roots(),
             spawn: Arc::new(|cmd| {
-                onec_core::spawn(cmd, &[]).map(|c| c.id())
+                let look = onec_core::look_env(onec_core::Look::Dark, true, 100, false, None);
+                onec_core::spawn(cmd, &look).map(|c| c.id())
             }),
         }
     }

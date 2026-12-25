@@ -1,0 +1,25 @@
+# Windows 11 LTSC + 1С + 1C_Studio. Экран: http://127.0.0.1:8006 (только этот компьютер).
+# Папки — tmp/testenv/win11 (TESTENV); домашняя папка владельца не монтируется.
+services:
+  win11:
+    build: .
+    image: studio-win11
+    container_name: studio-win11
+    environment:
+      VERSION: "11l"
+      RAM_SIZE: "4G"
+      CPU_CORES: "4"
+      DISK_SIZE: "48G"
+      LANGUAGE: "English"
+      REGION: "ru-RU"
+      KEYBOARD: "ru-RU"
+      NETWORK: "slirp"
+    devices: [/dev/kvm, /dev/net/tun]
+    cap_add: [NET_ADMIN]
+    ports:
+      - "127.0.0.1:8006:8006"
+      - "127.0.0.1:3389:3389/tcp"
+    volumes:
+      - ${TESTENV:-${PWD}/tmp/testenv}/win11/storage:/storage
+      - ${TESTENV:-${PWD}/tmp/testenv}/win11/data:/data
+    stop_grace_period: 2m

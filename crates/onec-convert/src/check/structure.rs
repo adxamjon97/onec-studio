@@ -71,7 +71,7 @@ fn layout(input: &Path) -> Option<Layout> {
 }
 
 pub fn check(input: &Path) -> Result<Vec<FileReport>> {
-    if !crate::check::enabled_any(RULES.iter().map(|r| r.0)) {
+    if !crate::check::enabled_any(RULES.iter().chain(super::handlers::RULES).map(|r| r.0)) {
         return Ok(vec![]);
     }
     let Some(l) = layout(input) else { return Ok(vec![]) };
@@ -105,6 +105,7 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
                     end_col: 0,
                     message: format!("{kind}.{name} есть в составе конфигурации, но нет файла {dir}/{}", file.file_name().unwrap().to_string_lossy()),
                     bsl_ls: None,
+                    related: vec![],
                 });
             }
             listed.insert(file);
@@ -143,6 +144,7 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
                     end_col: 0,
                     message: format!("{dir}/{} нет в составе конфигурации", f.file_stem().unwrap().to_string_lossy()),
                     bsl_ls: None,
+                    related: vec![],
                 });
             }
             if let Some(u) = uuid_of(&f, &uuid_re) {
@@ -155,6 +157,7 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
                         end_col: 0,
                         message: format!("uuid {u} уже у {}", first.strip_prefix(&l.root).unwrap_or(first).display()),
                         bsl_ls: None,
+                        related: vec![],
                     });
                 } else {
                     uuids.insert(u, f.clone());
@@ -166,8 +169,11 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
         }
     }
     if !cfg_issues.is_empty() {
-        reports.insert(0, FileReport { path: l.config, issues: cfg_issues, methods: vec![] });
+        reports.insert(0, FileReport { path: l.config.clone(), issues: cfg_issues, methods: vec![] });
     }
+    let extension = text.contains("<ConfigurationExtensionPurpose>") || text.contains("<configurationExtensionPurpose>");
+    let kinds: Vec<String> = CHILD_FEATURES.iter().map(|(_, f)| folder(f)).collect();
+    reports.extend(super::handlers::check(&l.root, l.edt, extension, &kinds));
     Ok(reports)
 }
 

@@ -14,6 +14,8 @@ pub enum Fix {
     ClearVersionMask,
     /// Open the base's properties (a wrong folder, server or address).
     EditBase,
+    /// Start 1C without the dark look (libv8dark), as it is.
+    LookOriginal,
     /// Download and install the platform for this mask (`8.3.25`, empty: the newest) in «Загрузка».
     InstallPlatform(String),
     /// Install these Debian/Ubuntu packages: the system asks the user's password in its own window (pkexec);
@@ -187,12 +189,13 @@ fn missing_libs(output: &str) -> Vec<String> {
 }
 
 /// What a failed start left: `code` — its exit code (None: killed by a signal), `output` — what 1C printed.
-pub fn read_start(code: Option<i32>, output: &str) -> Vec<Finding> {
-    read_start_on(code, output, Pm::detect(), &crate::runtime::bundled())
+/// `dark` — the start had the dark look on.
+pub fn read_start(code: Option<i32>, output: &str, dark: bool) -> Vec<Finding> {
+    read_start_on(code, output, dark, Pm::detect(), &crate::runtime::bundled())
 }
 
 /// [`read_start`] for a package manager `pm` and the libraries built into the window (`bundled`).
-pub fn read_start_on(code: Option<i32>, output: &str, pm: Option<Pm>, bundled: &[String]) -> Vec<Finding> {
+pub fn read_start_on(code: Option<i32>, output: &str, dark: bool, pm: Option<Pm>, bundled: &[String]) -> Vec<Finding> {
     use Severity::*;
     let mut out = vec![];
     let low = output.to_lowercase();
@@ -233,8 +236,8 @@ pub fn read_start_on(code: Option<i32>, output: &str, pm: Option<Pm>, bundled: &
             Error,
             "crash",
             "1С упала",
-            "Процесс завершился аварийно (сигнал).".into(),
-            None,
+            if dark { "Процесс завершился аварийно. Попробуйте без тёмного вида — если поможет, это ошибка libv8dark.".into() } else { "Процесс завершился аварийно (сигнал).".into() },
+            dark.then_some(Fix::LookOriginal),
         ));
     }
     if out.is_empty() {
@@ -290,24 +293,25 @@ mod tests {
     #[test]
     fn start_logs() {
         let libs = "/opt/1cv8/x86_64/8.3.25.1394/1cv8: error while loading shared libraries: libwebkitgtk-3.0.so.0: cannot open shared object file: No such file or directory\n";
-        let r = read_start_on(Some(127), libs, Some(Pm::Apt), &[]);
+        let r = read_start_on(Some(127), libs, false, Some(Pm::Apt), &[]);
         assert_eq!(codes(&r), ["missing-lib"]);
         assert_eq!(r[0].fixes, [Fix::InstallPackages(vec!["libwebkitgtk-3.0-0".into()]), Fix::CopyCommand("sudo apt install libwebkitgtk-3.0-0".into())]);
         // 8.5 on Arch: the bundled library first, then the system's package
         let woff = "/opt/1cv8/x86_64/8.5.4.2072/1cv8c: error while loading shared libraries: libwoff2dec.so.1.0.2: cannot open shared object file: No such file or directory";
         let bundled = vec!["libwoff2dec.so.1.0.2".to_string()];
-        let r = read_start_on(Some(127), woff, Some(Pm::Pacman), &bundled);
+        let r = read_start_on(Some(127), woff, false, Some(Pm::Pacman), &bundled);
         assert_eq!(r[0].fixes, [Fix::UseBundledLibs, Fix::InstallPackages(vec!["woff2".into()]), Fix::CopyCommand("sudo pacman -S woff2".into())]);
-        assert_eq!(read_start_on(Some(127), woff, Some(Pm::Dnf), &[])[0].fixes[1], Fix::CopyCommand("sudo dnf install woff2".into()));
-        assert_eq!(read_start_on(Some(127), woff, Some(Pm::Apt), &[])[0].fixes[1], Fix::CopyCommand("sudo apt install libwoff1".into()));
-        assert_eq!(read_start_on(Some(127), woff, None, &[])[0].fixes, []);
-        assert_eq!(codes(&read_start(Some(1), "(1cv8:4242): Gtk-WARNING **: 10:00:00.000: cannot open display: :0")), ["no-display"]);
-        assert_eq!(codes(&read_start(Some(1), "Не найдена лицензия")), ["license"]);
-        let crash = read_start(None, "");
+        assert_eq!(read_start_on(Some(127), woff, false, Some(Pm::Dnf), &[])[0].fixes[1], Fix::CopyCommand("sudo dnf install woff2".into()));
+        assert_eq!(read_start_on(Some(127), woff, false, Some(Pm::Apt), &[])[0].fixes[1], Fix::CopyCommand("sudo apt install libwoff1".into()));
+        assert_eq!(read_start_on(Some(127), woff, false, None, &[])[0].fixes, []);
+        assert_eq!(codes(&read_start(Some(1), "(1cv8:4242): Gtk-WARNING **: 10:00:00.000: cannot open display: :0", false)), ["no-display"]);
+        assert_eq!(codes(&read_start(Some(1), "Не найдена лицензия", false)), ["license"]);
+        let crash = read_start(None, "", true);
         assert_eq!(codes(&crash), ["crash"]);
-        assert!(crash[0].fixes.is_empty());
-        assert_eq!(codes(&read_start(Some(3), "что-то своё")), ["unknown"]);
-        assert_eq!(codes(&read_start(Some(1), "Файл базы данных используется другим процессом")), ["locked"]);
+        assert_eq!(crash[0].fixes, [Fix::LookOriginal]);
+        assert!(read_start(None, "", false)[0].fixes.is_empty());
+        assert_eq!(codes(&read_start(Some(3), "что-то своё", false)), ["unknown"]);
+        assert_eq!(codes(&read_start(Some(1), "Файл базы данных используется другим процессом", false)), ["locked"]);
     }
 }
 

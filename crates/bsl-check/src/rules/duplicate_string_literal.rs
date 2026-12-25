@@ -6,9 +6,8 @@ use crate::{Diagnostic, Module};
 use std::collections::BTreeMap;
 
 pub static RULE: Rule = Rule { key: "DuplicateStringLiteral", kind: "CODE_SMELL", severity: "MINOR", default_on: true, check };
-const ALLOWED: usize = 2;
-const MIN_LEN: usize = 5;
 
+/// BSL LS parameters `allowedNumberCopies` (2) and `minTextLength` (5).
 fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     // Scope: the method's start byte, or usize::MAX for the module body.
     let mut groups: BTreeMap<(usize, String), Vec<tree_sitter::Node>> = BTreeMap::new();
@@ -17,7 +16,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             continue;
         }
         let text = m.src(s);
-        if text.chars().count() < MIN_LEN {
+        if text.chars().count() < crate::settings::int("DuplicateStringLiteral", "minTextLength", 5) {
             continue;
         }
         let scope = m.method_of(s).map_or(usize::MAX, |f| f.0.start_byte());
@@ -25,7 +24,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     }
     let mut out: Vec<Diagnostic> = groups
         .into_values()
-        .filter(|v| v.len() > ALLOWED)
+        .filter(|v| v.len() > crate::settings::int("DuplicateStringLiteral", "allowedNumberCopies", 2))
         .map(|v| r.node(m, v[0], format!("Необходимо избавиться от многократного использования строкового литерала {}", m.src(v[0]))))
         .collect();
     out.sort_by_key(|d| d.range);

@@ -76,12 +76,41 @@ struct Wide {
     revision: u32,
 }
 fn open_at(d: &[u8], base: usize, bits: u32) -> Result<Wide> {
+    open_at_in(d, base, bits, None)
+}
+/// With `places`, the data of an entry is not copied: where its pieces lie in `d` goes there, one list an entry
+/// (in the order of `entries`, whose data stays empty).
+fn open_at_in(d: &[u8], base: usize, bits: u32, mut places: Option<&mut Vec<Vec<(usize, usize)>>>) -> Result<Wide> {
     let (digits, page, head, step) = if bits == 32 { (8usize, 31usize, 16usize, 12usize) } else { (16, 55, 20, 24) };
     let none: u64 = if bits == 32 { 0x7fff_ffff } else { u64::MAX };
     let d = d.get(base..).context("container base")?;
     let hexn = |b: &[u8]| -> Result<u64> { Ok(u64::from_str_radix(std::str::from_utf8(b)?, 16)?) };
     let mut extent = head;
-    let mut chain = |at: usize, extent: &mut usize| -> Result<Vec<u8>> {
+    let chain_places = |at: usize, extent: &mut usize| -> Result<Vec<(usize, usize)>> {
+        let mut out = Vec::new();
+        let (mut pos, mut got) = (at, 0usize);
+        let mut total: Option<u64> = None;
+        loop {
+            if !page_looks(d, pos, digits) {
+                bail!("bad page header at {pos:#x}");
+            }
+            let h = &d[pos..pos + page];
+            let size = hexn(&h[2..2 + digits])?;
+            let block = hexn(&h[3 + digits..3 + 2 * digits])? as usize;
+            let next = hexn(&h[4 + 2 * digits..4 + 3 * digits])?;
+            let total = *total.get_or_insert(size);
+            let take = block.min(total as usize - got);
+            d.get(pos + page..pos + page + take).context("page body")?;
+            out.push((base + pos + page, take));
+            got += take;
+            *extent = (*extent).max(pos + page + block);
+            if got as u64 >= total || next == none {
+                return Ok(out);
+            }
+            pos = next as usize;
+        }
+    };
+    let chain = |at: usize, extent: &mut usize| -> Result<Vec<u8>> {
         let mut out = Vec::new();
         let mut pos = at;
         let mut total: Option<u64> = None;
@@ -125,7 +154,14 @@ fn open_at(d: &[u8], base: usize, bits: u32) -> Result<Wide> {
         let modified = u64::from_le_bytes(h[8..16].try_into()?);
         let u16s: Vec<u16> = h[20..].chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).take_while(|c| *c != 0).collect();
         let name = String::from_utf16(&u16s)?;
-        let data = if da == none { Vec::new() } else { chain(da as usize, &mut extent)? };
+        let data = match places.as_deref_mut() {
+            Some(p) => {
+                p.push(if da == none { Vec::new() } else { chain_places(da as usize, &mut extent)? });
+                Vec::new()
+            }
+            None if da == none => Vec::new(),
+            None => chain(da as usize, &mut extent)?,
+        };
         entries.push(Entry { name, created, modified, data });
     }
     if first != none && first != 0x7fff_ffff {
@@ -162,6 +198,25 @@ impl Container {
         }
         let _ = w.bits;
         Ok(Container { block_size: w.block_size, revision: w.revision, entries: w.entries })
+    }
+
+    /// As [`Container::parse_any`], without the data: each entry's name and where its pieces lie in `d`
+    /// (offset, length), to read them later from the file (ST-38: a large configuration's streams not kept in memory).
+    pub fn places_any(d: &[u8]) -> Result<Vec<(String, Vec<(usize, usize)>)>> {
+        let bits = if page_looks(d, 16, 8) {
+            32
+        } else if page_looks(d, 20, 16) {
+            64
+        } else {
+            bail!("не контейнер 1С");
+        };
+        let mut p = Vec::new();
+        let mut w = open_at_in(d, 0, bits, Some(&mut p))?;
+        if w.bits == 32 && w.extent < d.len() && page_looks(d, w.extent + 20, 16) {
+            p.clear();
+            w = open_at_in(d, w.extent, 64, Some(&mut p))?;
+        }
+        Ok(w.entries.into_iter().zip(p).map(|(e, at)| (e.name, at)).collect())
     }
 
     pub fn parse(d: &[u8]) -> Result<Self> {
@@ -297,4 +352,33 @@ pub fn deflate(d: &[u8]) -> Vec<u8> {
         z::deflateEnd(sp);
     }
     out
+}
+
+#[cfg(test)]
+mod places_tests {
+    use super::*;
+
+    /// places_any finds each entry's bytes where parse_any reads them, a long one split over pages too (ST-38)
+    #[test]
+    fn places_point_at_the_same_bytes() {
+        let big: Vec<u8> = (0..2_000_000u32).map(|i| (i * 7 % 251) as u8).collect();
+        let c = Container {
+            block_size: 512,
+            revision: 0,
+            entries: vec![
+                Entry { name: "root".into(), created: 1, modified: 2, data: b"abc".to_vec() },
+                Entry { name: "empty".into(), created: 1, modified: 2, data: Vec::new() },
+                Entry { name: "big".into(), created: 1, modified: 2, data: big },
+            ],
+        };
+        let d = c.serialize();
+        let parsed = Container::parse_any(&d).unwrap();
+        let places = Container::places_any(&d).unwrap();
+        assert_eq!(places.len(), parsed.entries.len());
+        for (e, (name, at)) in parsed.entries.iter().zip(&places) {
+            assert_eq!(&e.name, name);
+            let got: Vec<u8> = at.iter().flat_map(|&(o, l)| d[o..o + l].iter().copied()).collect();
+            assert_eq!(got, e.data, "{name}");
+        }
+    }
 }

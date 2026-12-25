@@ -14,6 +14,38 @@ mod check;
 mod common;
 mod container;
 mod convert;
+mod create;
+
+thread_local! {
+    /// Above 0 while a conversion runs inside another command (edtconv object, the window): its
+    /// progress and summary lines stay off stderr.
+    #[doc(hidden)]
+    pub static QUIET: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// eprintln! unless [`QUIET`].
+#[doc(hidden)]
+#[macro_export]
+macro_rules! say {
+    ($($t:tt)*) => {
+        if $crate::QUIET.with(|q| q.get()) == 0 {
+            eprintln!($($t)*)
+        }
+    };
+}
+
+/// Runs `f` with the conversion messages off (nested calls allowed).
+pub(crate) fn quietly<T>(f: impl FnOnce() -> T) -> T {
+    QUIET.with(|q| q.set(q.get() + 1));
+    struct Back;
+    impl Drop for Back {
+        fn drop(&mut self) {
+            QUIET.with(|q| q.set(q.get().saturating_sub(1)));
+        }
+    }
+    let _back = Back;
+    f()
+}
 mod estimate;
 mod from_bin;
 mod from_edt;
@@ -21,6 +53,7 @@ mod profile;
 mod to_bin;
 mod to_edt;
 mod tree;
+pub mod sheet;
 
 /// musl's own malloc makes the static Linux build ~10x slower (check: 38 s against 3.7 s).
 #[cfg(target_env = "musl")]
@@ -54,6 +87,27 @@ enum Cmd {
         /// разрешать любые ссылки на объекты конфигурации детерминированными id
         #[arg(long)]
         fake_refs: bool,
+    },
+    /// Объекты конфигурации/расширения (XML или EDT): list, new <Вид> <Имя>, adopt <Вид> <Имя> --base <конфигурация>
+    #[command(display_order = 200)]
+    Object {
+        /// list | new | adopt
+        #[arg(value_name = "ДЕЙСТВИЕ")]
+        action: String,
+        /// Проект: выгрузка XML или проект EDT
+        #[arg(value_name = "ПРОЕКТ")]
+        project: PathBuf,
+        /// Вид: CommonModule, Constant, Catalog, Document, Enum, Report, DataProcessor, InformationRegister, AccumulationRegister
+        #[arg(value_name = "ВИД")]
+        class: Option<String>,
+        #[arg(value_name = "ИМЯ")]
+        name: Option<String>,
+        /// Синоним нового объекта (по умолчанию — из имени)
+        #[arg(long)]
+        synonym: Option<String>,
+        /// Конфигурация, из которой заимствовать (adopt)
+        #[arg(long)]
+        base: Option<PathBuf>,
     },
     /// Распаковать контейнер cf/cfe/epf/erf в каталог
     #[command(display_order = 201)]
@@ -125,6 +179,10 @@ enum Cmd {
         /// Ещё папка правил JSON (кроме .edtconv/rules над ПУТЁМ)
         #[arg(long, value_name = "ПАПКА")]
         plugin_rules: Vec<PathBuf>,
+        /// Настройки правил, как у BSL LS (diagnostics.mode, правило false/true/параметры); по умолчанию
+        /// .bsl-language-server.json в ПУТИ или выше
+        #[arg(long, value_name = "ФАЙЛ")]
+        config: Option<PathBuf>,
     },
     /// Правила проверки: список, описание, свои правила JSON (тест, шаблон, схема)
     #[command(display_order = 101)]
@@ -486,19 +544,29 @@ pub fn main() {
 /// The whole command line from `args` (the first one is the program name shown in help):
 /// `1C_Studio_cli convert …` passes `["1C_Studio_cli convert", …]`.
 pub fn main_from(args: Vec<std::ffi::OsString>) {
-    if let Err(e) = run(args) {
-        eprintln!("ошибка: {e:#}");
-        std::process::exit(1);
+    match run(args) {
+        Ok(0) => {}
+        Ok(code) => std::process::exit(code),
+        Err(e) => {
+            eprintln!("ошибка: {e:#}");
+            std::process::exit(1);
+        }
     }
 }
 
-fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
+/// The exit code of a command line: 0, or 3 — a conversion wrote its result but not all of it is converted
+/// (1 for that with `--require-complete`).
+fn run(args: Vec<std::ffi::OsString>) -> Result<i32> {
     let matches = parse(args);
     if let Some((name, m)) = matches.subcommand() {
         if convert::is_conversion(name) {
             return convert::run(name, m);
         }
     }
+    run_tool(matches).map(|_| 0)
+}
+
+fn run_tool(matches: clap::ArgMatches) -> Result<()> {
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
     match cli.cmd {
         Cmd::FormBuild { input, format, fake_refs } => {
@@ -527,12 +595,39 @@ fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
             }
             Ok(())
         }
+        Cmd::Object { action, project, class, name, synonym, base } => {
+            use create as c;
+            let need = |v: Option<String>, what: &str| v.ok_or_else(|| anyhow::anyhow!("не указан {what}"));
+            let made = match action.as_str() {
+                "list" => {
+                    for o in c::objects(&project)? {
+                        println!("{}.{}{}", o.class, o.name, if o.adopted { "  (заимствован)" } else { "" });
+                    }
+                    return Ok(());
+                }
+                "new" => c::create(&project, &need(class, "вид")?, &need(name, "имя")?, synonym.as_deref().unwrap_or(""))?,
+                "adopt" => {
+                    let base = base.ok_or_else(|| anyhow::anyhow!("не указана конфигурация: --base"))?;
+                    c::adopt(&project, &base, &need(class, "вид")?, &need(name, "имя")?)?
+                }
+                other => anyhow::bail!("неизвестное действие {other}: list, new, adopt"),
+            };
+            for f in made.files.iter().chain([&made.module]) {
+                println!("{}", f.display());
+            }
+            Ok(())
+        }
         Cmd::Unpack { input, out } => unpacked::unpack(&std::fs::read(input)?, &out, true),
         Cmd::Pack { dir, out } => Ok(std::fs::write(out, unpacked::pack(&dir)?)?),
         Cmd::Rules { cmd, plugin_rules } => rules_cmd(cmd, &plugin_rules),
-        Cmd::Check { input, json, report, mut rules, limit, bsl_ls, bsl_ls_path, profile, plugin_rules } => {
+        Cmd::Check { input, json, report, mut rules, limit, bsl_ls, bsl_ls_path, profile, plugin_rules, config } => {
             if !input.exists() {
                 anyhow::bail!("нет такого файла или папки: {}", input.display());
+            }
+            if let Some(f) = config.or_else(|| bsl_check::settings::Settings::find(&input)) {
+                let s = bsl_check::settings::Settings::read(&f).map_err(anyhow::Error::msg)?;
+                eprintln!("настройки правил: {}", f.display());
+                bsl_check::settings::set(s);
             }
             check::set_plugins(check::load_plugins(&input, &plugin_rules));
             let perf = match profile.as_deref() {
@@ -687,6 +782,42 @@ pub mod api {
         env!("CARGO_PKG_VERSION")
     }
 
+    /// A form of an EDT project as the text of its Form.xml (the form editor works on that text): `src` is the
+    /// project's `src`, `rel` the form under it (`Catalogs/X/Forms/F/Form.form`). A borrowed form of an extension
+    /// (with its base form) is refused: it would not come back whole.
+    pub fn edt_form_xml(src: &Path, rel: &str) -> anyhow::Result<String> {
+        let base = format!("{}BaseForm/Form.form", rel.strip_suffix("Form.form").unwrap_or(rel));
+        if src.join(&base).exists() {
+            anyhow::bail!("заимствованная форма расширения EDT: правка пока только в выгрузке XML");
+        }
+        let out = crate::from_edt::form::form_to_xml(src, rel)?;
+        let (_, bytes) = out.into_iter().next().ok_or_else(|| anyhow::anyhow!("форма не прочитана"))?;
+        Ok(String::from_utf8_lossy(&bytes).trim_start_matches('\u{feff}').to_string())
+    }
+
+    /// The Form.xml text back to the Form.form of the EDT project (see `edt_form_xml`).
+    /// The note `<!--xml-keep:…-->` of the file on disk (left by an older converter) stays where it was.
+    pub fn edt_form_from_xml(src: &Path, rel: &str, xml: &str) -> anyhow::Result<Vec<u8>> {
+        let out = crate::to_edt::form::form_xml_to_edt_of_project(src, rel, xml)?.0;
+        let old = std::fs::read(src.join(rel)).unwrap_or_default();
+        let stripped = crate::common::fs::without_keep(old.clone());
+        if stripped.len() == old.len() {
+            return Ok(out);
+        }
+        // the note is the part of the old file that is not in the stripped one: put it back at the same offset
+        let at = old.iter().zip(stripped.iter()).position(|(a, b)| a != b).unwrap_or(stripped.len());
+        let note = &old[at..at + (old.len() - stripped.len())];
+        if out.get(..at) == stripped.get(..at) {
+            return Ok([&out[..at], note, &out[at..]].concat());
+        }
+        Ok(out)
+    }
+
+    /// New objects and objects borrowed into an extension, in an XML dump or an EDT project («Редактор», ED-6).
+    pub mod objects {
+        pub use crate::create::{adopt, create, is_extension, kind, name_prefix, objects, synonym_of, valid_name, Kind, Made, Obj, KINDS};
+    }
+
     /// The direction (`epf2edt`, `edt2cfe`…) is known and ready (not «в разработке»).
     pub fn is_ready(name: &str) -> bool {
         crate::convert::CONVERSIONS.iter().any(|(n, _, ready)| *n == name && *ready)
@@ -698,7 +829,21 @@ pub mod api {
         if !is_ready(name) {
             anyhow::bail!("направление {name} не готово");
         }
-        crate::run(vec!["edtconv".into(), name.into(), src.into(), dst.into()])
+        convert_code(name, src, dst, &[]).map(|_| ())
+    }
+
+    /// [`convert`] with more arguments (`--require-complete`, `--warnings f.json`, `--no-keep`): the exit code
+    /// the command line would give (0, or 3 when written with gaps; 1 comes back as an error).
+    pub fn convert_code(name: &str, src: &Path, dst: &Path, more: &[&str]) -> anyhow::Result<i32> {
+        if !is_ready(name) {
+            anyhow::bail!("направление {name} не готово");
+        }
+        let mut args: Vec<std::ffi::OsString> = vec!["edtconv".into(), name.into(), src.into(), dst.into()];
+        args.extend(more.iter().map(|a| a.into()));
+        match crate::run(args)? {
+            1 => anyhow::bail!("{name}: переведено не всё (--require-complete)"),
+            c => Ok(c),
+        }
     }
 
     /// A finding of [`check_module`]: lines and columns from 0, end exclusive (as in LSP).

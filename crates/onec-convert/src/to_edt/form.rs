@@ -1266,6 +1266,13 @@ fn form_ext(cx: &Ctx, x: &Element) -> String {
         }
         None => "-".into(),
     };
+    // edt2xml writes the object of an external processor or report as EDT names it (`ExternalDataProcessor.X`,
+    // as EDT's own export does), a Configurator dump as `ExternalDataProcessorObject.X`: both are the object
+    let t = match t.as_str() {
+        "ExternalDataProcessor" => "ExternalDataProcessorObject".to_string(),
+        "ExternalReport" => "ExternalReportObject".to_string(),
+        _ => t,
+    };
     cx.schema
         .get("Form")
         .and_then(|f| f.get("extByMain"))
@@ -2113,7 +2120,28 @@ fn compat_of_dump(root: &Path) -> Compat {
 pub type Extra = Vec<(String, Vec<u8>)>;
 
 pub fn form_to_edt(root: &Path, rel: &str) -> Result<(Vec<u8>, Extra)> {
-    let c = compat_of(root);
+    let text0 = String::from_utf8_lossy(&read_file(root, rel)?).into_owned();
+    form_text_to_edt(&text0, compat_of(root))
+}
+
+/// The Form.xml text of a form of the EDT project `src` (`<проект>/src`), at `rel` (`Catalogs/X/Forms/F/Form.form`),
+/// back to Form.form: the mode is the project's (Configuration.mdo, DT-INF/PROJECT.PMF), as `form_to_xml` reads it.
+pub fn form_xml_to_edt_of_project(src: &Path, rel: &str, xml: &str) -> Result<(Vec<u8>, Extra)> {
+    let (c, e) = crate::from_edt::form::config_mode(src);
+    let extension = crate::from_edt::object::is_extension_project(src);
+    let n = c.or(if extension { e } else { None }).map_or(8_003_027, |c| compat_num(&c));
+    let format = crate::from_edt::object::format_of_project(src, n);
+    let c = Compat {
+        compat: n,
+        mode: project_mode_num(Some(&format), n),
+        format85: format.as_str() >= "2.21",
+        extension,
+        external: crate::from_edt::form::is_external_form(rel),
+    };
+    form_text_to_edt(xml, c)
+}
+
+fn form_text_to_edt(text0: &str, c: Compat) -> Result<(Vec<u8>, Extra)> {
     let schema_v: &'static Value = if c.external {
         &FORM_OBJ
     } else if c.extension {
@@ -2150,7 +2178,6 @@ pub fn form_to_edt(root: &Path, rel: &str) -> Result<(Vec<u8>, Extra)> {
             ),
         );
     }
-    let text0 = String::from_utf8_lossy(&read_file(root, rel)?).into_owned();
     if text0.contains("\t<BaseForm") {
         warn(
             "drop",
@@ -2158,7 +2185,7 @@ pub fn form_to_edt(root: &Path, rel: &str) -> Result<(Vec<u8>, Extra)> {
             "a borrowed form's base form (BaseForm) is not converted yet",
         );
     }
-    let x = parse::parse(&text0)?;
+    let x = parse::parse(text0)?;
     let mut cx = Ctx {
         schema: schema_v.as_object().unwrap(),
         mode: c.mode,
@@ -2225,7 +2252,7 @@ pub fn form_to_edt(root: &Path, rel: &str) -> Result<(Vec<u8>, Extra)> {
     }
     attrs.extend(std::mem::take(&mut body.attrs));
     body.attrs = attrs;
-    let mut extra = form_files(&text0, c.format85);
+    let mut extra = form_files(text0, c.format85);
     if let Some(at) = x.kid("Attributes") {
         for a in at.kids_named("Attribute") {
             let t = a.kid("Settings").and_then(|s| s.attr("type")).unwrap_or("");

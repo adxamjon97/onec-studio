@@ -12,7 +12,7 @@ pub struct Opts {
 }
 
 /// An ordered map of names to ids: JS objects keep their insertion order.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Ids {
     pub map: HashMap<String, String>,
     pub order: Vec<String>,
@@ -32,6 +32,7 @@ impl Ids {
     }
 }
 
+#[derive(Clone)]
 pub struct Ctx<'a> {
     pub fmt: String,
     pub profile: String,
@@ -53,9 +54,9 @@ pub struct Ctx<'a> {
     pub master_dimensions: HashMap<String, Vec<String>>,
     pub predefined_ids: HashMap<String, String>,
     /// design-time references of forms: `Enum.X.EnumValue.Y` → (reference type, value)
-    pub design_refs: Option<std::rc::Rc<HashMap<String, (String, String)>>>,
+    pub design_refs: Option<std::sync::Arc<HashMap<String, (String, String)>>>,
     /// the names every form resolves against, made at the first form
-    pub form_shared: Option<std::rc::Rc<super::build::FormShared>>,
+    pub form_shared: Option<std::sync::Arc<super::build::FormShared>>,
     pub import_extension_xml: bool,
     pub fresh_metadata_import: bool,
     pub fresh_extension_import: bool,

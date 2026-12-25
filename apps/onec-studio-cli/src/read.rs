@@ -93,6 +93,62 @@ enum Cmd {
         #[arg(long)]
         save: bool,
     },
+    /// Журнал регистрации (папка 1Cv8Log, файл .lgd/.lgf или папка базы): сводка, частые ошибки, события с отбором
+    Log {
+        path: PathBuf,
+        /// С даты: 2026-12-21, 21.12.2026 9:00
+        #[arg(long)]
+        from: Option<String>,
+        /// По дату (без времени — до конца дня)
+        #[arg(long)]
+        to: Option<String>,
+        /// Важность: error, warning, info, note (через запятую)
+        #[arg(long)]
+        level: Option<String>,
+        #[arg(long)]
+        user: Option<String>,
+        /// Событие: часть имени (Данные.Проведение или _$Data$_.Post)
+        #[arg(long)]
+        event: Option<String>,
+        #[arg(long)]
+        metadata: Option<String>,
+        /// Часть комментария или данных
+        #[arg(long)]
+        text: Option<String>,
+        /// Сколько строк в «частых ошибках» и последних событиях
+        #[arg(long, default_value_t = 10)]
+        top: usize,
+        /// Выгрузить отобранные события в CSV
+        #[arg(long)]
+        csv: Option<PathBuf>,
+    },
+    /// Выгрузка информационной базы .dt без 1С: состав, таблицы, строки таблицы, конфигурация в .cf
+    Dt {
+        file: PathBuf,
+        /// Сохранить конфигурацию выгрузки в .cf
+        #[arg(long)]
+        cf: Option<PathBuf>,
+        /// С --cf: конфигурация Конфигуратора (ConfigSave) вместо конфигурации базы
+        #[arg(long)]
+        save: bool,
+        /// Показать строки этой таблицы (имя как в выгрузке: Reference47, Document51…)
+        #[arg(long)]
+        table: Option<String>,
+        /// Сколько строк показать
+        #[arg(long, default_value_t = 20)]
+        top: usize,
+        /// Все таблицы, а не только непустые
+        #[arg(long)]
+        all: bool,
+        /// С --table: ссылки показать по имени (ещё один проход по выгрузке)
+        #[arg(long)]
+        refs: bool,
+        /// Проверить строки всех таблиц по описанию полей (один проход): таблицы, где строки другой формы
+        #[arg(long)]
+        shapes: bool,
+    },
+    /// Табличный документ (.mxl или Template.xml) текстом: строки с ячейками, объединения, области
+    Mxl { file: PathBuf },
     /// Спасение данных: все таблицы в CSV, нечитаемое пропускается
     Salvage {
         file: PathBuf,
@@ -354,6 +410,139 @@ pub fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
                     println!("{}\t{}", m.title(), m.file);
                 }
                 eprintln!("модулей: {}", mods.len());
+            }
+        }
+        Cmd::Mxl { file } => {
+            let s = onec_convert::sheet::from_file(&file)?;
+            for r in &s.rows {
+                let cells: Vec<String> = r
+                    .cells
+                    .iter()
+                    .map(|c| match &c.parameter {
+                        Some(p) if c.text.is_empty() => format!("{}:[{p}]", c.col),
+                        _ => format!("{}:{}", c.col, c.text),
+                    })
+                    .collect();
+                println!("{:>4}  {}", r.index, cells.join("  |  "));
+            }
+            for a in &s.areas {
+                println!("область {}: строки {}–{}", a.name, a.rows.0, a.rows.1);
+            }
+            eprintln!("строк {}, колонок {}, объединений {}, областей {}", s.height, s.columns(), s.merges.len(), s.areas.len());
+        }
+        Cmd::Dt { file, cf, save, table, top, all, refs, shapes } => {
+            use onec_1cd::dt;
+            if let Some(out) = cf {
+                let n = dt::save_cf(&file, save, &out)?;
+                println!("{}: файлов {n}", out.display());
+                return Ok(());
+            }
+            let d = dt::open(&file)?;
+            if shapes {
+                let (mut rows, mut odd, mut bad) = (0, 0, 0);
+                for (t, n, o) in dt::shapes(&d)? {
+                    rows += n;
+                    odd += o;
+                    if o > 0 {
+                        bad += 1;
+                        println!("{}\tстрок {n}\tдругой формы {o}", d.tables[t].name);
+                    }
+                }
+                println!("строк {rows}, другой формы {odd}, таблиц с такими строками {bad}");
+                return Ok(());
+            }
+            if let Some(name) = table {
+                let i = d.table_index(&name).ok_or_else(|| anyhow!("в выгрузке нет таблицы {name}"))?;
+                let mut r = dt::rows(&d, i, 0, top)?;
+                if refs {
+                    let m = dt::refs(&d)?;
+                    for row in &mut r.rows {
+                        for (c, v) in row.iter_mut().enumerate() {
+                            if r.fields.get(c).is_some_and(|f| f.kind == 'R') {
+                                if let Some((t, w)) = m.get(v.as_str()) {
+                                    *v = format!("{}: {w}", d.tables[*t].name);
+                                }
+                            }
+                        }
+                    }
+                }
+                println!("{}", r.fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join("\t"));
+                for row in &r.rows {
+                    println!("{}", row.join("\t"));
+                }
+                eprintln!("строк: {} из {}{}", r.rows.len(), d.tables[i].rows, if r.odd > 0 { format!(", не по описанию полей: {}", r.odd) } else { String::new() });
+                return Ok(());
+            }
+            println!("выгрузка .dt, версия формата {}, режим совместимости {}", d.version, d.compatibility_text().unwrap_or_else(|| "?".into()));
+            for (k, v) in &d.params {
+                println!("  {k}: {v}");
+            }
+            println!("\nпапки:");
+            for f in &d.folders {
+                let size: u64 = f.files.iter().map(|x| x.size).sum();
+                println!("  {:<14} файлов {:>6}  {}", f.name, f.files.len(), format!("{:.1} МБ", size as f64 / 1048576.0));
+            }
+            println!("пользователей: {}", d.users);
+            let shown: Vec<_> = d.tables.iter().filter(|t| all || t.rows > 0).collect();
+            println!("\nтаблиц: {}, строк всего: {}{}", d.tables.len(), d.rows(), if all { "" } else { " (ниже — непустые; все — --all)" });
+            for t in shown {
+                let name = if t.parent.is_empty() { t.name.clone() } else { format!("{}.{}", t.parent, t.name) };
+                println!("  {:<40} {:>10}  полей {}", name, t.rows, t.fields.len());
+            }
+        }
+        Cmd::Log { path, from, to, level, user, event, metadata, text, top, csv } => {
+            use onec_1cd::eventlog::{self, Level};
+            let all = eventlog::read(&path)?;
+            let date = |s: &Option<String>, end| s.as_deref().map(|d| eventlog::parse_date(d, end).ok_or_else(|| anyhow!("не понял дату «{d}»"))).transpose();
+            let levels = level
+                .unwrap_or_default()
+                .split(',')
+                .filter(|x| !x.trim().is_empty())
+                .map(|x| match x.trim().to_lowercase().as_str() {
+                    "error" | "e" | "ошибка" => Ok(Level::Error),
+                    "warning" | "w" | "предупреждение" => Ok(Level::Warning),
+                    "info" | "i" | "информация" => Ok(Level::Info),
+                    "note" | "n" | "примечание" => Ok(Level::Note),
+                    o => Err(anyhow!("важность «{o}»: error, warning, info, note")),
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let f = eventlog::Filter {
+                from: date(&from, false)?,
+                to: date(&to, true)?,
+                levels,
+                user: user.unwrap_or_default(),
+                event: event.unwrap_or_default(),
+                metadata: metadata.unwrap_or_default(),
+                text: text.unwrap_or_default(),
+            };
+            let ev: Vec<_> = all.into_iter().filter(|e| f.keeps(e)).collect();
+            let s = eventlog::stats(&ev);
+            let when = |d: u64| eventlog::Event { date: d, ..Default::default() }.when();
+            println!("событий: {}{}", s.total, if s.total > 0 { format!(", {} — {}", when(s.first), when(s.last)) } else { String::new() });
+            for (l, n) in s.by_level.iter().rev() {
+                println!("  {:<15} {n}", l.ru());
+            }
+            if !s.top_errors.is_empty() {
+                println!("\nчастые ошибки и предупреждения:");
+                for (n, e, c) in s.top_errors.iter().take(top) {
+                    println!("  {n:>6}  {e}: {c}");
+                }
+            }
+            println!("\nпользователи:");
+            for (u, n) in s.by_user.iter().take(top) {
+                println!("  {n:>6}  {u}");
+            }
+            println!("\nсобытия:");
+            for (e, n) in s.by_event.iter().take(top) {
+                println!("  {n:>6}  {e}");
+            }
+            println!("\nпоследние:");
+            for e in ev.iter().rev().take(top) {
+                println!("  {}  {:<14} {:<12} {}  {}", e.when(), e.level().ru(), e.user, e.event_ru(), e.comment.lines().next().unwrap_or(""));
+            }
+            if let Some(out) = csv {
+                std::fs::write(&out, eventlog::to_csv(&ev))?;
+                println!("\nCSV: {} ({} событий)", out.display(), ev.len());
             }
         }
         Cmd::Salvage { file, dir, names } => {

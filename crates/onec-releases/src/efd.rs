@@ -252,11 +252,11 @@ mod tests {
         assert!(!tmp.path().join("1c/Trade/11_5_20_84/1cv8.mft.1c_get").exists());
     }
 
-    /// A real distribution, when one is given: `ONEC_TEST_EFD=<1C demo package 2.0.0.21>/1cv8.efd`.
+    /// A real distribution, when this machine has one (the owner's 1C demo package).
     #[test]
     fn real_package_if_present() {
-        let Some(p) = std::env::var_os("ONEC_TEST_EFD") else { return };
-        let Ok(f) = fs::File::open(&p) else { return };
+        let p = Path::new("/opt/1C/distr/demo 8_5_4_2072/demo_2_0_0_21/1cv8.efd");
+        let Ok(f) = fs::File::open(p) else { return };
         let h = read_header(io::BufReader::new(f)).unwrap();
         assert_eq!(h.files.len(), 7);
         assert!(h.files.iter().any(|f| f.path == r"1c\Platform8Demo\2_0_0_21\1cv8.dt"));

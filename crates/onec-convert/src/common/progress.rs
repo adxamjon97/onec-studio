@@ -49,7 +49,7 @@ impl Progress {
             b.inc(1);
         } else if self.last_line.elapsed() >= Duration::from_secs(5) {
             self.last_line = Instant::now();
-            eprintln!("{}", self.line());
+            crate::say!("{}", self.line());
         }
     }
 

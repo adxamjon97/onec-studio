@@ -125,11 +125,19 @@ fn settings_dir() -> Option<PathBuf> {
     base.map(|b| b.join("1C_Converter"))
 }
 
+/// The model the learned factors were measured against: a factor learned with another one (an older
+/// `data/speed.json`) says nothing about this one and is dropped.
+const MODEL: &str = "2026-12-20";
+
+/// Runs shorter than this say little about the big ones (the start and the rule tables are most of them).
+const LEARN_MIN_MS: f64 = 3000.0;
+
 fn learned() -> Value {
     settings_dir()
         .and_then(|d| std::fs::read_to_string(d.join("speed.json")).ok())
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_else(|| json!({}))
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .filter(|l| l["_model"] == MODEL)
+        .unwrap_or_else(|| json!({"_model": MODEL}))
 }
 
 /// How much slower (>1) or faster this computer ran a command than the default speed, and in how many runs.
@@ -182,11 +190,12 @@ pub fn estimate(op: &str, p: &Path) -> Value {
 }
 
 /// A finished run of `op` over `work_mb` megabytes and `work_files` files in `ms`: the learned factor
-/// moves halfway towards it (runs shorter than half a second say little and are not counted).
+/// moves halfway towards it (runs shorter than three seconds say little and are not counted: a factor learned
+/// on them made the estimate of a big configuration 40 times too long).
 pub fn record(op: &str, work_mb: f64, work_files: f64, ms: f64) {
     let sp = default_speed(op);
     let expected = variable_ms(&sp, work_mb, work_files);
-    if ms < 500.0 || expected <= 0.0 {
+    if ms < LEARN_MIN_MS || expected <= 0.0 {
         return;
     }
     let Some(dir) = settings_dir() else { return };
@@ -260,9 +269,12 @@ mod tests {
         let first = estimate("xml2edt", &src);
         assert_eq!(first["bslFiles"], 1);
         assert_eq!(first["learnedRuns"], 0);
-        // A run 10 times slower than the default: the next estimate is slower.
         let (mb, files) = (first["workMb"].as_f64().unwrap(), first["workFiles"].as_f64().unwrap());
-        record("xml2edt", mb, files, first["ms"].as_f64().unwrap() * 10.0 + 500.0);
+        // a short run is not counted
+        record("xml2edt", mb, files, LEARN_MIN_MS - 1.0);
+        assert_eq!(estimate("xml2edt", &src)["learnedRuns"], 0);
+        // A run 10 times slower than the default (and long enough to count): the next estimate is slower.
+        record("xml2edt", mb, files, (first["ms"].as_f64().unwrap() * 10.0 + 500.0).max(LEARN_MIN_MS + 1000.0));
         let second = estimate("xml2edt", &src);
         assert_eq!(second["learnedRuns"], 1);
         assert!(second["ms"].as_f64().unwrap() > first["ms"].as_f64().unwrap() * 3.0);

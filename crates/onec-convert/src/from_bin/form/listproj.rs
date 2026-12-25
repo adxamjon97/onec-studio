@@ -216,6 +216,8 @@ pub fn list_folder_field(ctx: &Ctx, owner: &Attr, field: &str) -> Option<String>
         && !(owner.avail_fields && avail_has("ЭтоГруппа"))
         && !field_aliased_away(&projection, "ЭтоГруппа")
         && !field_aliased_away(&projection, "IsFolder")
+        // `НЕОПРЕДЕЛЕНО КАК Ссылка`: the list reads no row of the catalog, so no folder flag either (ST-35)
+        && !crate::re!(r"(?i)(?:НЕОПРЕДЕЛЕНО|UNDEFINED)\s+(?:КАК|AS)\s+(?:Ссылка|Ref)(?:$|[^А-Яа-яЁё_0-9A-Za-z])").is_match(&projection)
         && !ctx.opts.hooks.as_ref().is_some_and(|h| query_broken(&**h, &query));
     if !implicit {
         return None;

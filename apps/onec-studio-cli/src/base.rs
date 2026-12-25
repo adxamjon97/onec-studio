@@ -2,7 +2,7 @@
 //! Ported from 1C_Launcher apps/onec-launcher-cli/src/lib.rs.
 
 use onec_core::{
-    Mode, build_command, default_roots, find_platforms, parse_ibases,
+    Look, Mode, build_command, default_roots, find_platforms, look_env, parse_ibases,
     pick_platform, spawn, taxi_kiosk,
 };
 use std::path::PathBuf;
@@ -123,13 +123,14 @@ fn run(ibases: &std::path::Path, name: &str, designer: bool, user: &str) -> Resu
     } else {
         Mode::Enterprise
     };
-    // the launcher's defaults: Taxi in kiosk mode
+    // the launcher's defaults: Taxi in kiosk mode, dark rounded look
     let mut ib = ib.clone();
     if mode == Mode::Enterprise {
         ib.params = taxi_kiosk(&ib.params);
     }
     let cmd = build_command(p, &ib, mode, user)?;
-    spawn(&cmd, &[])?;
+    let env = look_env(Look::Dark, true, 100, false, None);
+    spawn(&cmd, &env)?;
     Ok(())
 }
 

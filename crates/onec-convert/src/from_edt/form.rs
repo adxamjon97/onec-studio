@@ -420,6 +420,19 @@ fn feature(name: &str, value: &str) -> Element {
     }
 }
 
+/// 2.20: a table's ShowCommandBar=Auto exists since 8.5 only (EDT writes it as showCommandBarNeedDereferenced
+/// in a project of an older mode too); the platform of the project's mode keeps the default, so it is not written.
+fn drop_auto_command_bar(n: &mut Element) {
+    let before = n.children.len();
+    n.children.retain(|c| !(c.local == "showCommandBarNeedDereferenced" && c.text == "true"));
+    if n.children.len() != before {
+        warn("loss", "form-show-command-bar-auto", "ShowCommandBar=Auto таблицы есть только с 8.5: в формате 2.20 не пишется");
+    }
+    for c in n.children.iter_mut() {
+        drop_auto_command_bar(c);
+    }
+}
+
 fn unfold85(n: &mut Element) {
     let mut i = 0;
     while i < n.children.len() {
@@ -441,6 +454,9 @@ fn unfold85(n: &mut Element) {
 }
 
 // ---- режимы (modes.mjs) ----
+
+/// 2.20 / 8.3.16: the mode where EDT keeps Behavior=Usual of a usual group as Auto (to_edt::form USUAL_AS_AUTO_MODE).
+const USUAL_AS_AUTO_MODE: i64 = 220 * 100_000_000 + 8_003_016;
 
 fn format_num(f: &str) -> i64 {
     let mut it = f.split('.').map(|x| x.parse::<i64>().unwrap_or(0));
@@ -707,10 +723,13 @@ impl<'s> Conv<'s> {
         if let Some(t) = tpl.get(&sig) {
             return PropOut::Nodes(vec![fill_tpl(t, &slots)]);
         }
-        self.miss(&format!("{key} {wf}"));
         if ns.len() == 1 && e0.children.is_empty() {
+            // a value no learned sample had (visible=false of a field, changeRowSet=false of a table): a plain value
+            // is written as it is, under the property's XML name; reported as a guess, not as dropped
+            warn("guess", "form-rev-plain-value", &format!("{key} {wf}={}", e0.text));
             return PropOut::Nodes(vec![txt_el(p, Some(&e0.text))]);
         }
+        self.miss(&format!("{key} {wf}"));
         PropOut::Nodes(vec![])
     }
 
@@ -767,9 +786,11 @@ impl<'s> Conv<'s> {
         if av.is_empty() && bv.is_empty() {
             return None;
         }
-        let order: Vec<&str> = self
-            .ctx(key)
-            .and_then(|c| c["evOrder"].as_array())
+        // the order of the form's kind (its extInfo type: a catalog's, a document's form...) where it was learned,
+        // else the common one, which puts some events of an object form apart (OnClose before BeforeWriteAtServer)
+        let typed = ext.and_then(|x| x.attr("type")).and_then(|t| self.ctx(&format!("{key}#{t}"))).and_then(|c| c["evOrder"].as_array());
+        let order: Vec<&str> = typed
+            .or_else(|| self.ctx(key).and_then(|c| c["evOrder"].as_array()))
             .map(|v| v.iter().filter_map(|x| x.as_str()).collect())
             .unwrap_or_default();
         let pos = |h: &Element| kt(h, "event").and_then(|ev| order.iter().position(|o| *o == ev));
@@ -901,6 +922,12 @@ impl<'s> Conv<'s> {
                 return;
             }
             let ns = feat(wf);
+            // the reverse of to_edt USUAL_AS_AUTO_MODE: in 2.20/8.3.16 EDT writes every usual group's Behavior=Usual
+            // as behavior=Auto (15 417 of 15 417 groups of УТ 11)
+            if this.project_mode == USUAL_AS_AUTO_MODE && p == "Behavior" && key.starts_with("UsualGroup") && ns.len() == 1 && ns[0].text == "Auto" {
+                out.push(txt_el(p, Some("Usual")));
+                return;
+            }
             if !ns.is_empty() {
                 if !this.writes(pi, &ns, key, wf) {
                     return;
@@ -1491,7 +1518,7 @@ fn root_attrs_in(attrs: &Value, format: &str) -> Vec<(String, String)> {
     out
 }
 
-fn config_mode(src: &Path) -> (Option<String>, Option<String>) {
+pub(crate) fn config_mode(src: &Path) -> (Option<String>, Option<String>) {
     static C: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<compatibilityMode>(\d+\.\d+\.\d+)<").unwrap());
     static E: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<configurationExtensionCompatibilityMode>(\d+\.\d+\.\d+)<").unwrap());
     let t = std::fs::read_to_string(src.join("Configuration").join("Configuration.mdo")).unwrap_or_default();
@@ -1513,7 +1540,7 @@ fn root_attrs_of(rev: &Value, src: &Path) -> Value {
     }
 }
 
-fn is_external_form(rel: &str) -> bool {
+pub(crate) fn is_external_form(rel: &str) -> bool {
     rel.starts_with("ExternalDataProcessors/") || rel.starts_with("ExternalReports/")
 }
 
@@ -1543,6 +1570,8 @@ pub fn form_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
     let mut edt = parse(&text)?;
     if format.as_str() >= "2.21" {
         unfold85(&mut edt);
+    } else {
+        drop_auto_command_bar(&mut edt);
     }
     // Опущенный RepostOnWrite формы документа прямой конвертер читает как true: false из EDT записывается.
     let ext_is_doc = |e: &Element| e.kid("extInfo").is_some_and(|k| k.attr("type") == Some("form:DocumentFormExtInfo"));
@@ -1597,6 +1626,16 @@ pub fn form_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
         }
     }
     fix_dynamic_names(&mut root, 1);
+    // A Russian configuration names its forms' bars ФормаКоманднаяПанель; one without a name (name="" in the dump)
+    // is FormCommandBar in EDT, which needs a name (29 of 3 587 forms of УТ 11, 1 of 97 of the demo)
+    let unnamed_bar = !(base.is_some() || rel.ends_with("/BaseForm/Form.form")) && super::object::script_russian();
+    if unnamed_bar {
+        if let Some(bar) = root.children.iter_mut().find(|c| c.name == "AutoCommandBar") {
+            if let Some(at) = bar.attrs.iter().position(|(k, v)| k == "name" && v == "FormCommandBar") {
+                bar.attrs[at].1 = String::new();
+            }
+        }
+    }
     if base.is_some() || rel.ends_with("/BaseForm/Form.form") {
         if let Some(bar) = root.children.iter_mut().find(|c| c.name == "AutoCommandBar") {
             if let Some(at) = bar.attrs.iter().position(|(k, v)| k == "name" && v == "FormCommandBar") {
@@ -1605,6 +1644,7 @@ pub fn form_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
             }
         }
     }
+    show_command_bar_85(&mut root);
     let mut lines = vec!["<?xml version=\"1.0\" encoding=\"UTF-8\"?>".to_string()];
     write(&root, "", &mut lines);
     if let Some(base) = base {
@@ -1615,6 +1655,18 @@ pub fn form_to_xml(src: &Path, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
     data.extend_from_slice(lines.join("\r\n").as_bytes());
     let out = format!("{}/Ext/Form.xml", rel.strip_suffix("/Form.form").unwrap_or(rel));
     Ok(vec![(out, data)])
+}
+
+/// 8.5 (формат 2.21 и новее): у формы без командной панели (`CommandBarLocation` None) выгрузка пишет и
+/// `<ShowCommandBar>false</ShowCommandBar>`; EDT это значение по умолчанию не хранит.
+fn show_command_bar_85(root: &mut F) {
+    let v85 = root.attrs.iter().any(|(k, v)| k == "version" && v.as_str() >= "2.21");
+    if !v85 || root.children.iter().any(|c| c.name == "ShowCommandBar") {
+        return;
+    }
+    if let Some(at) = root.children.iter().position(|c| c.name == "CommandBarLocation" && c.text.as_deref() == Some("None")) {
+        root.children.insert(at + 1, F { name: "ShowCommandBar".into(), attrs: vec![], children: vec![], text: Some("false".into()), raw: None, dq: None });
+    }
 }
 
 // ---- пути динамических списков ----

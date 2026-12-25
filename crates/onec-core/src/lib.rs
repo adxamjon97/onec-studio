@@ -3,19 +3,23 @@
 //! * [`ibases`](parse_ibases) — the user's infobase list (`ibases.v8i`): read, create, update, add, remove;
 //! * platforms — installed 1C versions and their programs; [`edt`](find_edts) — installed 1C:EDT;
 //! * EDT workspaces — EDT's recent list plus added folders; 1C folders and text files;
-//! * launch — the command line and environment that start 1C (window modes);
-//! * info — facts about a file base and a configuration export.
+//! * launch — the command line and environment that start 1C (libv8dark look, window modes);
+//! * info — facts about a file base and a configuration export;
+//! * load — a built `.cf`/`.cfe` into a file base with `ibcmd` (ED-7).
 //!
 //! Merged from 1C_Launcher's onec-core and the duplicate parts of 1C_Loader's onec-loader-core
 //! (workspace.rs, local.rs) and 1C_Launcher's onec-runner (EDT discovery): see docs/ORIGINS.md.
 
 pub mod diagnose;
 pub mod runtime;
+#[cfg(windows)]
+mod inject;
 mod edt;
 mod folders;
 mod ibases;
 mod info;
 mod launch;
+mod load;
 mod platform;
 pub mod version;
 mod workspaces;
@@ -32,9 +36,10 @@ pub use info::{
     ConfigSummary, FileFacts, cache_dir, config_summary, file_facts, ibcmd, inspect_file_base,
 };
 pub use launch::{
-    Mode, NO_RUNTIME_LIBS, WINDOW_MODES, build_command, command, create_file_infobase, gl_env, spawn, spawn_logged,
-    taxi_kiosk, window_mode, with_window_mode,
+    LOOKS, Look, Mode, NO_RUNTIME_LIBS, WINDOW_MODES, build_command, command, create_file_infobase, gl_env, look_env, spawn, spawn_logged,
+    taxi_kiosk, v8dark, window_mode, with_window_mode,
 };
+pub use load::{LoadReport, Target, backup_path, config_name, file_base_dir, load_into_file_base, load_steps};
 pub use platform::{Platform, Version, default_roots, exe_name, find_platforms, pick_platform};
 pub use workspaces::{EdtWorkspace, describe as describe_workspace, eclipse_home, edt_workspaces, norm as norm_path, recent_workspaces};
 

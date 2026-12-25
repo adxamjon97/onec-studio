@@ -127,13 +127,16 @@ fn str_vec(v: Option<&Value>) -> Vec<String> {
 }
 
 pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done, ext: Option<&[(String, B)]>) {
-    let mut c: Vec<B> = c.to_vec();
+    // copied only if cell 0 is rewritten below (before: a full copy of the record on every call)
+    let mut c: std::borrow::Cow<[B]> = std::borrow::Cow::Borrowed(c);
     let raw_cells = done.rawc.clone().or_else(|| done.raw.clone());
     let rawc_c: Vec<B> = done.rawc.clone().unwrap_or_default();
     let base_rules = raw_rules(tag);
+    // a table record older than 8.5 (70; 8.5 writes 73)
+    let old_table = tag == "Table" && tok(rawc_c.first()).parse::<u32>().is_ok_and(|v| v < 73);
     let version = base_rules.get("_version").and_then(sv).map(String::from);
     if version.as_deref() == Some("5") && is(c.first(), "6") && get(&c, 5).is_some() && addition(&js_opt(c.get(5))) == Some(tag) {
-        c[0] = B::T("5".into());
+        c.to_mut()[0] = B::T("5".into());
     }
     let c0 = js_opt(c.first());
     let rules: Arc<Map<String, Value>> = match &version {
@@ -352,13 +355,19 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
             continue;
         }
         if let Some(rv) = r.get("rawVersion").and_then(sv) {
-            if !raw_cells.as_ref().is_some_and(|rr| is(rr.first(), rv)) {
+            // the form record 55 that 8.5 wrote keeps the window mode where 59 keeps it
+            let form55 = tag == "Form" && name == "WindowViewMode" && raw_cells.as_ref().is_some_and(|rr| is(rr.first(), "55") && rr.len() == 55);
+            // a field record 47 whose inner block (39) is already the one of 8.5 (38) keeps that block's cells
+            let inner85 = rv == "48" && path(r.get("at").unwrap_or(&Value::Null)).first() == Some(&39) && inner_85(raw_cells.as_deref());
+            if !form55 && !inner85 && !raw_cells.as_ref().is_some_and(|rr| is(rr.first(), rv)) {
                 continue;
             }
         }
         let bwa = t("V85_BWA").get(name).and_then(sv);
         if ctx.opts.v85 && tag == "Table" && bwa.is_some() {
-            if let Some(raw) = &done.raw {
+            // a table stored before 8.5 (record 70) keeps the same cells, 2 when never set
+            let old_raw = if old_table { Some(&rawc_c) } else { None };
+            if let Some(raw) = old_raw.or(done.raw.as_ref()) {
                 let i = match name {
                     "HorizontalLines" => 93,
                     "VerticalLines" => 94,
@@ -415,7 +424,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
         if let Some(multi) = r.get("multi").and_then(|m| m.as_array()) {
             if let Some(older) = r.get("older") {
                 let below = older.get("below").and_then(|b| b.as_f64().or_else(|| b.as_str().and_then(|s| s.parse().ok()))).unwrap_or(0.0);
-                if done.rawc.as_ref().is_some_and(|rr| num(rr.first()).unwrap_or(f64::NAN) < below) {
+                if done.rawc.as_ref().is_some_and(|rr| num(rr.first()).unwrap_or(f64::NAN) < below) && !inner_85(done.rawc.as_deref()) {
                     let s = ser_opt(at_c(&c, &path(older.get("at").unwrap_or(&Value::Null))));
                     if let Some(v) = older.get("values").and_then(|v| v.get(&s)).and_then(sv) {
                         w.leaf(name, v);
@@ -423,7 +432,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
                     continue;
                 }
             }
-            let src: &Vec<B> = if r.get("raw").is_some_and(|x| x.as_bool() == Some(true)) && done.rawc.is_some() { done.rawc.as_ref().unwrap() } else { &c };
+            let src: &[B] = if r.get("raw").is_some_and(|x| x.as_bool() == Some(true)) && done.rawc.is_some() { done.rawc.as_deref().unwrap() } else { &c[..] };
             let s = multi.iter().map(|p| ser_opt(at_c(src, &path(p)))).collect::<Vec<_>>().join("|");
             if s == "undefined" {
                 if let (Some(u), Some(from)) = (r.get("unrecorded"), done.from) {
@@ -439,7 +448,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
             }
             if let Some(u) = r.get("unsetWhen") {
                 if s == "undefined" {
-                    let src2 = done.rawc.as_ref().unwrap_or(&c);
+                    let src2 = done.rawc.as_deref().unwrap_or(&c[..]);
                     if ser_opt(at_c(src2, &path(u.get("at").unwrap_or(&Value::Null)))) != u.get("eq").and_then(sv).unwrap_or("") {
                         continue;
                     }
@@ -466,11 +475,16 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
         if ov.and_then(|o| o.get(name)).is_some() && vals_get(&r, &s).and_then(sv) == Some("") {
             continue;
         }
-        let unset = if ctx.opts.v85 && !(tag == "Form" && ctx.form83) { t("V85_UNSET").get(format!("{tag}.{name}")) } else { None };
+        // a form record 55 (stored before 8.5) has the same tail as 59 without its last 4 cells
+        let form55 = tag == "Form" && ctx.form83 && done.raw.as_ref().is_some_and(|r| is(r.first(), "55") && r.len() == 55);
+        let unset = if ctx.opts.v85 && (!(tag == "Form" && ctx.form83) || form55) { t("V85_UNSET").get(format!("{tag}.{name}")) } else { None };
         let explicit = unset.and_then(|u| {
             let raw = done.raw.as_ref()?;
             Some(match u.get("end").and_then(|e| e.as_u64()) {
-                Some(e) => ser_opt(raw.len().checked_sub(e as usize).and_then(|i| get(raw, i))),
+                Some(e) => {
+                    let e = if form55 { (e as usize).checked_sub(4)? } else { e as usize };
+                    ser_opt(raw.len().checked_sub(e).and_then(|i| get(raw, i)))
+                }
                 None => ser_opt(at_c(raw, &path(u.get("path").unwrap_or(&Value::Null)))),
             })
         });
@@ -497,8 +511,10 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
             w.leaf(name, "AsFile");
             continue;
         }
+        // a choice table, or one whose cell 108 is 2, keeps the platform's own mode: 8.5 writes no default for it
+        let choice_default = old_table && name == "RowSelectionMode" && (is(c.get(22), "1") || is(rawc_c.get(108), "2"));
         let Some(v) = v else {
-            if ctx.opts.v85 {
+            if ctx.opts.v85 && !choice_default {
                 if let Some(d) = v85_default(tag, name) {
                     w.leaf(name, d);
                 }
@@ -509,7 +525,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
             let bx = r.get("baseXml").and_then(sv);
             if let Some(bx) = bx.filter(|bx| !(ctx.opts.v85 && name == "CheckBoxType") && !(omit_checkbox_auto && *bx == "Auto")) {
                 w.leaf(name, bx);
-            } else if ctx.opts.v85 {
+            } else if ctx.opts.v85 && !choice_default {
                 if let Some(d) = v85_default(tag, name) {
                     w.leaf(name, d);
                 }
@@ -679,4 +695,9 @@ pub fn color_props(ctx: &Ctx, tag: &str, c: &[B], done: &mut Done, raw_c: &[B]) 
             None => done.set(&prop, |_, _| {}),
         }
     }
+}
+
+/// A field record whose inner block (cell 39) is the one 8.5 writes (version 38).
+fn inner_85(rawc: Option<&[B]>) -> bool {
+    rawc.is_some_and(|r| is(r.first(), "47") && list(r.get(39)).is_some_and(|i| is(i.first(), "38")))
 }

@@ -1,6 +1,6 @@
 [package]
 name = "onec-studio"
-version = "0.5.6"
+version = "0.16.16"
 edition = "2024"
 license = "MIT"
 description = "1C_Studio: one window (egui + ui-kit) for 1C bases, releases, conversion, reading .1CD and code checks"
@@ -26,6 +26,7 @@ ui-kit.workspace = true
 eframe.workspace = true
 anyhow = "1"
 dirs = "5"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rfd = "0.18"

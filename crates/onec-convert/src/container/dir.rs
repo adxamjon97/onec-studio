@@ -7,7 +7,8 @@ use std::path::Path;
 const META: &str = ".edtconv-meta";
 
 pub fn unpack(bytes: &[u8], dir: &Path, nested: bool) -> Result<()> {
-    let c = Container::parse(bytes)?;
+    // parse_any: a cf saved by 8.5.4 is a small 32-bit stub followed by the 64-bit container (ST-37)
+    let c = Container::parse_any(bytes)?;
     fs::create_dir_all(dir)?;
     let mut meta = format!("block_size={}\nrevision={}\n", c.block_size, c.revision);
     for e in &c.entries {

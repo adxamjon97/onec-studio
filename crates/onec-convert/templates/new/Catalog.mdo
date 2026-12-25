@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mdclass:Catalog xmlns:mdclass="http://g5.1c.ru/v8/dt/metadata/mdclass" uuid="{u}">
+  <producedTypes>
+    <objectType typeId="{u}" valueTypeId="{u}"/>
+    <refType typeId="{u}" valueTypeId="{u}"/>
+    <selectionType typeId="{u}" valueTypeId="{u}"/>
+    <listType typeId="{u}" valueTypeId="{u}"/>
+    <managerType typeId="{u}" valueTypeId="{u}"/>
+  </producedTypes>
+  <name>{name}</name>
+  <synonym>
+    <key>ru</key>
+    <value>{syn}</value>
+  </synonym>
+  <useStandardCommands>true</useStandardCommands>
+  <inputByString>Catalog.{name}.StandardAttribute.Description</inputByString>
+  <inputByString>Catalog.{name}.StandardAttribute.Code</inputByString>
+  <fullTextSearchOnInputByString>DontUse</fullTextSearchOnInputByString>
+  <createOnInput>Use</createOnInput>
+  <dataLockControlMode>Managed</dataLockControlMode>
+  <fullTextSearch>Use</fullTextSearch>
+  <levelCount>2</levelCount>
+  <foldersOnTop>true</foldersOnTop>
+  <codeLength>9</codeLength>
+  <descriptionLength>25</descriptionLength>
+  <codeType>String</codeType>
+  <codeAllowedLength>Variable</codeAllowedLength>
+  <autonumbering>true</autonumbering>
+  <defaultPresentation>AsDescription</defaultPresentation>
+  <editType>InDialog</editType>
+  <choiceMode>BothWays</choiceMode>
+</mdclass:Catalog>

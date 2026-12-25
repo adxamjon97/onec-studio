@@ -1,6 +1,7 @@
 //! The build of a configuration or extension: the objects, their members and streams, the root record,
 //! configinfo and the container (v8conv web/v8-cf-build.js buildConfiguration, objectStream, recordFor,
 //! writeMembers, rootStream, pack).
+use crate::br;
 use super::ctx::{Ctx, Files, Ids, Opts};
 use super::data::r;
 use super::props::*;
@@ -11,7 +12,7 @@ use crate::container::format::{deflate, Container, Entry};
 use crate::to_bin::brace::{self, s, B};
 use crate::to_bin::values::{attr, kid, kids, pattern, t};
 use crate::tree::parse::{self as xml, Element};
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, Result};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -38,6 +39,18 @@ fn stream_bytes(text: &str) -> Vec<u8> {
     let mut b = vec![0xef, 0xbb, 0xbf];
     b.extend_from_slice(text.as_bytes());
     b
+}
+
+/// A style item an extension names but does not adopt (`style:ПоясняющийТекст`): the base configuration's. Its uuid
+/// is not in the extension; the style items of the standard subsystems library (БСП) have the same uuid in every
+/// configuration built on it (`data/bsp-style-items.json`, taken from УТ 11), so the reference is written with it
+/// (a guess, reported), not dropped.
+pub(crate) fn base_style(n: &str) -> Option<String> {
+    static T: std::sync::LazyLock<HashMap<String, String>> =
+        std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../data/bsp-style-items.json")).unwrap_or_default());
+    let id = T.get(n)?.clone();
+    crate::common::warn::warn("guess", "cfe-base-style-from-bsp", &format!("style:{n} — элемент стиля основной конфигурации: uuid {id}, как в БСП"));
+    Some(id)
 }
 
 pub fn is_group(v: &B) -> bool {
@@ -216,13 +229,21 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
     }
     lap("pass 1");
     let mut slow: Vec<(f64, String)> = Vec::new();
-    for o in &objects {
-        let to = std::time::Instant::now();
-        let Some(el) = parse_el(&o.src, &o.kind) else { continue };
-        if let Some(tree) = object_stream(&mut ctx, o, &el) {
-            emit(&mut ctx, &o.id, &tree);
-        }
-        if trace {
+    let threads = crate::common::threads(16);
+    // A configuration's objects are built on all cores: each one only reads what the first pass gathered, so a
+    // copy of the context per thread gives the same streams; they are put back in the objects' order. An
+    // extension stays on one (small, and its borrowed objects fill caches with notes once).
+    if !ctx.ext && objects.len() >= crate::common::parallel_min() && threads > 1 && std::env::var_os("EDTCONV_SERIAL").is_none() {
+        design_refs(&mut ctx);
+        form_shared(&mut ctx);
+        slow = objects_parallel(&mut ctx, &objects, threads);
+    } else {
+        for o in &objects {
+            let to = std::time::Instant::now();
+            let Some(el) = parse_el(&o.src, &o.kind) else { continue };
+            if let Some(tree) = object_stream(&mut ctx, o, &el) {
+                emit(&mut ctx, &o.id, &tree);
+            }
             slow.push((to.elapsed().as_secs_f64(), format!("{}.{}", o.kind, o.name)));
         }
     }
@@ -596,9 +617,25 @@ fn object_stream(ctx: &mut Ctx, o: &Obj, el: &Element) -> Option<B> {
             None => ctx.note(format!("{where_}: Predefined.xml не собирается")),
         }
     }
-    for extra in ["AdditionalIndexes.xml", "Aggregates.xml"] {
-        if ctx.has_file(&format!("{base}/Ext/{extra}")) {
-            ctx.note(format!("{where_}: {extra} пока не собирается"));
+    if o.kind == "AccumulationRegister" {
+        if let Some(src) = ctx.file_str(&format!("{base}/Ext/Aggregates.xml")) {
+            match aggregates_stream(ctx, el, &src) {
+                Ok(v) => ctx.streams.push((format!("{}.3", o.id), stream_bytes(&brace::write(&v)))),
+                Err(e) => ctx.note(format!("{where_}: Aggregates.xml не собирается ({e})")),
+            }
+        }
+    }
+    if let Some(src) = ctx.file_str(&format!("{base}/Ext/AdditionalIndexes.xml")) {
+        let suffix = match o.kind.as_str() {
+            "Catalog" => Some(".1d"),
+            "Document" | "InformationRegister" => Some(".3"),
+            "AccumulationRegister" => Some(".4"),
+            "DocumentJournal" => Some(".2"),
+            _ => None,
+        };
+        match suffix.ok_or_else(|| anyhow!("у {} их нет", o.kind)).and_then(|sfx| additional_indexes_stream(&o.kind, &o.id, el, &src).map(|v| (sfx, v))) {
+            Ok((sfx, v)) => ctx.streams.push((format!("{}{sfx}", o.id), stream_bytes(&brace::write(&v)))),
+            Err(e) => ctx.note(format!("{where_}: AdditionalIndexes.xml не собирается ({e})")),
         }
     }
     Some(tree)
@@ -1023,6 +1060,119 @@ fn write_pending_help(ctx: &mut Ctx) {
 }
 
 /// An exchange plan's content: {2, n, (object, autorecord)×n, m, (object, 2)×m}.
+/// The type of a reference to an aggregate of an accumulation register, as `<id>.3` names it.
+const AGGREGATE_REF: &str = "ae135932-4f94-44df-92c1-c91f15a92848";
+
+/// Aggregates.xml → `<id>.3`: a value table, columns: the aggregate, its use, its periodicity, a boolean per dimension
+/// (in the order of the register's dimensions); a row per aggregate. Numbers as ibcmd 8.5.4 saves them.
+pub(crate) fn aggregates_stream(_ctx: &Ctx, el: &Element, src: &str) -> Result<B> {
+    aggregates_stream_of(el, src)
+}
+
+fn aggregates_stream_of(el: &Element, src: &str) -> Result<B> {
+    let doc = xml::parse(src)?;
+    let reg = t(kid(Some(el), "Properties"), "Name");
+    // the register's dimensions: their ids and full names
+    let dims: Vec<(String, String)> = kids(kid(Some(el), "ChildObjects"), "Dimension")
+        .into_iter()
+        .map(|d| (attr(d, "uuid").unwrap_or("").to_string(), format!("AccumulationRegister.{reg}.Dimension.{}", t(kid(Some(d), "Properties"), "Name"))))
+        .collect();
+    let k = 3 + dims.len();
+    let pattern = |p: B| br![s("Pattern"), p];
+    let mut cols = vec![B::from(k)];
+    cols.push(br!["0", s(""), pattern(br![s("#"), AGGREGATE_REF]), s(""), "0"]);
+    cols.push(br!["1", s(""), pattern(br![s("N")]), s(""), "0"]);
+    cols.push(br!["2", s(""), pattern(br![s("N")]), s(""), "0"]);
+    for (i, (id, _)) in dims.iter().enumerate() {
+        let key = brace::write(&br![s("#"), AGGREGATE_REF, br!["1", id.as_str()]]);
+        cols.push(br![B::from(3 + i), s(&key), pattern(br![s("B")]), s(""), "0"]);
+    }
+    let aggs: Vec<&Element> = doc.kids_named("Aggregate").collect();
+    let mut rows = vec![B::from("1"), B::from(aggs.len())];
+    for (n, a) in aggs.iter().enumerate() {
+        let id = attr(a, "id").ok_or_else(|| anyhow!("агрегат без id"))?;
+        let num = |v: String, names: fn(&str) -> Option<&'static str>, max: u32| -> Result<String> {
+            (0..=max).map(|x| x.to_string()).find(|x| names(x) == Some(v.as_str())).ok_or_else(|| anyhow!("значение «{v}» не известно"))
+        };
+        let use_ = num(t(Some(a), "Use"), crate::from_bin::cf::extra::aggregate_use, 1)?;
+        let per = num(t(Some(a), "Periodicity"), crate::from_bin::cf::extra::aggregate_periodicity, 6)?;
+        let on: HashMap<String, bool> = kids(kid(Some(a), "Dimensions"), "Dimension").into_iter().map(|d| (attr(d, "ref").unwrap_or("").to_string(), t(Some(d), "") == "true")).collect();
+        let mut row = vec![B::from("2"), B::from(n), B::from(k), br![s("#"), AGGREGATE_REF, br!["1", id]], br![s("N"), use_.as_str()], br![s("N"), per.as_str()]];
+        for (_, name) in &dims {
+            row.push(br![s("B"), if on.get(name).copied().unwrap_or(false) { "1" } else { "0" }]);
+        }
+        row.push(B::from("0"));
+        rows.push(B::L(row));
+    }
+    let mut table = vec![B::from("2"), B::from(k)];
+    for i in 0..k {
+        table.push(B::from(i));
+        table.push(B::from(i));
+    }
+    table.push(B::L(rows));
+    table.push(B::from("-1"));
+    table.push(B::from((aggs.len() as i64 - 1).to_string()));
+    Ok(br!["0", br!["9", B::L(cols), B::L(table), br!["0", "0"]]])
+}
+
+/// The type of an additional index and of a field in it, as the stream names them.
+const INDEX_REF: &str = "4b3b32e1-14f6-4ce8-b4c4-1bc85a74237e";
+const INDEX_FIELD: &str = "07c5e7a4-56de-47f1-9895-724a499e8a8c";
+
+/// AdditionalIndexes.xml → the object's stream (`.1d` catalog, `.3` document and information register,
+/// `.4` accumulation register, `.2` journal): `{1, {n, index…}}`, as ibcmd 8.5.4 saves it.
+pub(crate) fn additional_indexes_stream(kind: &str, own_id: &str, el: &Element, src: &str) -> Result<B> {
+    let doc = xml::parse(src)?;
+    let name = t(kid(Some(el), "Properties"), "Name");
+    let full = format!("{kind}.{name}");
+    // the members by name: attributes, dimensions, resources…; a tabular section's own, under its name
+    let mut tables: HashMap<String, (String, HashMap<String, String>)> = HashMap::new();
+    let members = |parent: Option<&Element>| -> HashMap<String, String> {
+        let mut m = HashMap::new();
+        for c in parent.map(|p| p.children.iter().collect::<Vec<_>>()).unwrap_or_default() {
+            if matches!(c.local.as_str(), "Attribute" | "Dimension" | "Resource" | "AddressingAttribute" | "Column") {
+                m.insert(t(kid(Some(c), "Properties"), "Name"), attr(c, "uuid").unwrap_or("").to_string());
+            }
+        }
+        m
+    };
+    let kids_of = kid(Some(el), "ChildObjects");
+    tables.insert(full.clone(), (own_id.to_string(), members(kids_of)));
+    for ts in kids(kids_of, "TabularSection") {
+        let tn = t(kid(Some(ts), "Properties"), "Name");
+        tables.insert(format!("{full}.{tn}"), (attr(ts, "uuid").unwrap_or("").to_string(), members(kid(Some(ts), "ChildObjects"))));
+    }
+    let bag = if kind.ends_with("Register") { crate::from_bin::cf::conv::bag_codes(kind) } else { vec![] };
+    let code_of = |f: &str| -> Option<String> {
+        ["-2", "-3", "-4", "-5", "-100", "-101"]
+            .into_iter()
+            .find(|c| crate::from_bin::cf::extra::index_standard(kind, c) == Some(f))
+            .map(String::from)
+            .or_else(|| bag.iter().find(|(_, n)| n == f).map(|(c, _)| c.trim_matches(|x| x == '{' || x == '}').to_string()))
+    };
+    let mut list = vec![B::from(doc.kids_named("AdditionalIndex").count())];
+    for ix in doc.kids_named("AdditionalIndex") {
+        let id = attr(ix, "id").ok_or_else(|| anyhow!("индекс без id"))?;
+        let table = t(Some(ix), "Table");
+        let (tid, own) = tables.get(&table).ok_or_else(|| anyhow!("таблица «{table}» не найдена"))?;
+        let fields = |tag: &str| -> Result<B> {
+            let fs = kids(kid(Some(ix), tag), "Field");
+            let mut v = vec![B::from(fs.len())];
+            for f in fs {
+                let n = t(Some(f), "");
+                let inner = match own.get(&n) {
+                    Some(fid) => br!["0", fid.as_str()],
+                    None => br![code_of(&n).ok_or_else(|| anyhow!("поле «{n}» не найдено"))?],
+                };
+                v.push(br![s("#"), INDEX_FIELD, br!["1", inner]]);
+            }
+            Ok(B::L(v))
+        };
+        list.push(br![s("#"), INDEX_REF, br!["1", id, fields("IndexedFields")?, fields("AdditionalFields")?, s(&t(Some(ix), "Name")), br!["0", tid.as_str()], "1", "00000000-0000-0000-0000-000000000000"]]);
+    }
+    Ok(br!["1", B::L(list)])
+}
+
 fn exchange_content(ctx: &Ctx, src: &str) -> Option<B> {
     let doc = xml::parse(src).ok()?;
     let items: Vec<&Element> = doc.kids_named("Item").collect();
@@ -1171,7 +1321,8 @@ fn template_content(ctx: &mut Ctx, id: &str, ty: &str, base: &str, name: &str, w
     }
     let types: HashMap<String, String> = ctx.own_types.iter().map(|(k, v)| (k.rsplit(':').next().unwrap_or(k).to_string(), v.clone())).collect();
     let ids = &ctx.ids;
-    let style_id = |n: &str| ids.get(&format!("StyleItem.{n}")).cloned();
+    let ext = ctx.ext;
+    let style_id = |n: &str| ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { base_style(n) } else { None });
     let picture_id = |n: &str| ids.get(&format!("CommonPicture.{n}")).cloned();
     let refs = crate::to_bin::dcs::DcsRefs { types: Some(&types), style_id: Some(&style_id), common_picture_id: Some(&picture_id), picture_file: None, v85: ctx.fmt == "85", xdto: ctx.skeleton_release() <= 25 };
     let mut notes = Vec::new();
@@ -1202,38 +1353,13 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
         fo.module = module;
         {
             // `Enum.X.EnumValue.Y`, `Catalog.X.Predefined` → (the reference type, the value)
-            if ctx.design_refs.is_none() {
-                let mut m = HashMap::new();
-                for (full, id) in ctx.ids.map.iter().chain(ctx.predefined_ids.iter()) {
-                    let parts: Vec<&str> = full.split('.').collect();
-                    let fits = parts.len() == 4 && parts[2] == "EnumValue" || parts.len() == 3 && ctx.predefined_ids.contains_key(full.as_str());
-                    if !fits {
-                        continue;
-                    }
-                    if let Some(ty) = ctx.own_types.get(&format!("cfg:{}Ref.{}", parts[0], parts[1])) {
-                        m.insert(full.clone(), (ty.clone(), id.clone()));
-                    }
-                }
-                // `Enum.X.EmptyRef` → (the reference type, the empty id)
-                for (name, ty) in ctx.own_types.iter() {
-                    if let Some(c) = crate::re!(r"^cfg:([A-Za-z]+)Ref\.(.+)$").captures(name) {
-                        m.insert(format!("{}.{}.EmptyRef", &c[1], &c[2]), (ty.clone(), "00000000-0000-0000-0000-000000000000".to_string()));
-                    }
-                }
-                ctx.design_refs = Some(std::rc::Rc::new(m));
-            }
+            design_refs(ctx);
             let refs = ctx.design_refs.clone().unwrap();
             fo.design_ref = Some(Box::new(move |v: &str| refs.get(v).cloned()));
         }
         fo.borrowed = adopted;
         // the names every form resolves against, made once (after the first pass they do not change)
-        if ctx.form_shared.is_none() {
-            ctx.form_shared = Some(std::rc::Rc::new(FormShared {
-                member: MemberIndex::from(ctx),
-                own: ctx.own_types.clone(),
-                masters: ctx.master_dimensions.clone(),
-            }));
-        }
+        form_shared(ctx);
         let sh = ctx.form_shared.clone().unwrap();
         let s1 = sh.clone();
         fo.pattern = Some(Box::new(move |el: &Element, note: &mut dyn FnMut(String)| pattern(Some(el), &s1.own, note)));
@@ -1242,7 +1368,8 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
         let s3 = sh.clone();
         fo.picture_id = Some(Box::new(move |n: &str| s3.member.ids.get(&format!("CommonPicture.{n}")).cloned()));
         let s4 = sh.clone();
-        fo.style_id = Some(Box::new(move |n: &str| s4.member.ids.get(&format!("StyleItem.{n}")).cloned()));
+        let ext = ctx.ext;
+        fo.style_id = Some(Box::new(move |n: &str| s4.member.ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { base_style(n) } else { None })));
         let s5 = sh.clone();
         fo.palette_id = Some(Box::new(move |n: &str| s5.member.ids.get(&format!("PaletteColor.{n}")).cloned()));
         let s6 = sh.clone();
@@ -1266,7 +1393,16 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
                 return Some("-60001".to_string());
             }
             let object = snap2.member.path_owner(ty, &owner2)?;
-            super::rights::standard_attribute_code(object.split('.').next().unwrap_or(""), n)
+            let kind = object.split('.').next().unwrap_or("");
+            super::rights::standard_attribute_code(kind, n).or_else(|| {
+                // `Запись.Период`: EDT keeps a standard attribute by its Russian name, the platform takes it too
+                // (an object's or a record's; a dynamic list's fields are its own)
+                if ty.is_none_or(|t| t.contains("DynamicList")) {
+                    return None;
+                }
+                let en = crate::from_edt::form_paths::std_names(kind).into_iter().find(|(r, _)| r == n)?.1;
+                super::rights::standard_attribute_code(kind, &en)
+            })
         }));
         fo.member_id = Some(Box::new(move |n: &str, parent: Option<&str>, chain: &[String], ty: Option<&str>| {
             let path: Vec<String> = if !chain.is_empty() { chain.to_vec() } else { parent.map(|p| vec![p.to_string()]).unwrap_or_default() };
@@ -1288,6 +1424,102 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
         let body = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
         ctx.streams.push((format!("{id}.0"), stream_bytes(&body)));
     }
+}
+
+/// `Enum.X.EnumValue.Y`, `Catalog.X.Predefined` → (the reference type, the value): made once, from the first pass.
+fn design_refs(ctx: &mut Ctx) {
+    if ctx.design_refs.is_none() {
+        let mut m = HashMap::new();
+        for (full, id) in ctx.ids.map.iter().chain(ctx.predefined_ids.iter()) {
+            let parts: Vec<&str> = full.split('.').collect();
+            let fits = parts.len() == 4 && parts[2] == "EnumValue" || parts.len() == 3 && ctx.predefined_ids.contains_key(full.as_str());
+            if !fits {
+                continue;
+            }
+            if let Some(ty) = ctx.own_types.get(&format!("cfg:{}Ref.{}", parts[0], parts[1])) {
+                m.insert(full.clone(), (ty.clone(), id.clone()));
+            }
+        }
+        // `Enum.X.EmptyRef` → (the reference type, the empty id)
+        for (name, ty) in ctx.own_types.iter() {
+            if let Some(c) = crate::re!(r"^cfg:([A-Za-z]+)Ref\.(.+)$").captures(name) {
+                m.insert(format!("{}.{}.EmptyRef", &c[1], &c[2]), (ty.clone(), "00000000-0000-0000-0000-000000000000".to_string()));
+            }
+        }
+        ctx.design_refs = Some(std::sync::Arc::new(m));
+    }
+}
+
+/// The names every form resolves against, made once (after the first pass they do not change).
+fn form_shared(ctx: &mut Ctx) {
+    if ctx.form_shared.is_none() {
+        ctx.form_shared = Some(std::sync::Arc::new(FormShared {
+            member: MemberIndex::from(ctx),
+            own: ctx.own_types.clone(),
+            masters: ctx.master_dimensions.clone(),
+        }));
+    }
+}
+
+/// What one object added to the context.
+#[derive(Default)]
+struct ObjectOut {
+    streams: Vec<(String, Vec<u8>)>,
+    notes: Vec<String>,
+    help: Vec<(String, String)>,
+    secs: f64,
+}
+
+/// The objects built on `threads` threads, each on its own copy of the context; their streams, notes and help
+/// pages go back in the objects' order, as one thread would have left them.
+fn objects_parallel(ctx: &mut Ctx, objects: &[Obj], threads: usize) -> Vec<(f64, String)> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let outs: Vec<std::sync::Mutex<ObjectOut>> = objects.iter().map(|_| Default::default()).collect();
+    let base: &Ctx = ctx;
+    let member_ids: Vec<HashMap<String, String>> = std::thread::scope(|sc| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                sc.spawn(|| {
+                    let mut c = base.clone();
+                    c.streams.clear();
+                    c.notes.clear();
+                    c.help_pending.clear();
+                    c.member_ids.clear();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(o) = objects.get(i) else { break };
+                        let to = std::time::Instant::now();
+                        if let Some(el) = parse_el(&o.src, &o.kind) {
+                            if let Some(tree) = object_stream(&mut c, o, &el) {
+                                emit(&mut c, &o.id, &tree);
+                            }
+                        }
+                        *outs[i].lock().unwrap() = ObjectOut {
+                            streams: std::mem::take(&mut c.streams),
+                            notes: std::mem::take(&mut c.notes),
+                            help: std::mem::take(&mut c.help_pending),
+                            secs: to.elapsed().as_secs_f64(),
+                        };
+                    }
+                    c.member_ids
+                })
+            })
+            .collect();
+        workers.into_iter().map(|w| w.join().expect("object thread")).collect()
+    });
+    for m in member_ids {
+        ctx.member_ids.extend(m);
+    }
+    let mut slow = Vec::new();
+    for (o, out) in objects.iter().zip(outs) {
+        let out = out.into_inner().unwrap();
+        ctx.streams.extend(out.streams);
+        ctx.notes.extend(out.notes);
+        ctx.help_pending.extend(out.help);
+        slow.push((out.secs, format!("{}.{}", o.kind, o.name)));
+    }
+    slow
 }
 
 /// The time the forms took (EDTCONV_TRACE).
@@ -1427,6 +1659,9 @@ fn root_stream(ctx: &mut Ctx, cfg_el: &Element, src: &str, objects: &[Obj]) -> O
     // the body of the properties: {.., {.., {version, ...}}}
     if ctx.ext {
         if let Some(body) = tree.list_mut().and_then(|l| l.get_mut(sec_i)).and_then(|s| s.list_mut()).and_then(|s| s.get_mut(1)).and_then(|s| s.list_mut()).and_then(|s| s.get_mut(1)).and_then(|b| b.list_mut()) {
+            if ctx.profile == "854" && tok(&body[0]) == "76" && body.len() == 77 {
+                extension_policy_854(body, props_el);
+            }
             let b43 = tok(&body[43]).to_string();
             if tok(&body[0]) == "68" && body.len() == 61 && kid(props_el, "CompatibilityMode").is_none() && b43.len() == 5 && b43.starts_with('8') && is_digits(&b43) {
                 // This layout can store the declared extension mode in both cells.
@@ -1447,6 +1682,9 @@ fn root_stream(ctx: &mut Ctx, cfg_el: &Element, src: &str, objects: &[Obj]) -> O
                 }
             }
         }
+    }
+    if ctx.ext && ctx.profile == "854" {
+        add_queue_class(&mut tree, sec_i);
     }
     // the objects by their classes' groups
     let mut by_kind: Vec<(String, Vec<String>)> = Vec::new();
@@ -1506,6 +1744,50 @@ fn root_stream(ctx: &mut Ctx, cfg_el: &Element, src: &str, objects: &[Obj]) -> O
         root_825(ctx, &mut tree, sec_i, props_el, objects);
     }
     Some(tree)
+}
+
+/// 8.5.4 lists the class of queues among the extension's classes (empty when it has none), before the XDTO packages.
+fn add_queue_class(tree: &mut B, sec_i: usize) {
+    const QUEUE: &str = "c2d63c52-1e2e-45af-bb2d-490d6cf869bf";
+    const XDTO_PACKAGE: &str = "cc9df798-7c94-4616-97d2-7aa0b7bc515e";
+    let Some(section) = tree.list_mut().and_then(|l| l.get_mut(sec_i)).and_then(|s| s.list_mut()).and_then(|s| s.get_mut(1)).and_then(|s| s.list_mut()) else { return };
+    if section.len() <= 3 || !is_digits(tok(&section[2])) {
+        return;
+    }
+    let class = |e: &B, id: &str| matches!(e, B::L(x) if x.first().map(tok) == Some(id));
+    if section.iter().any(|e| class(e, QUEUE)) {
+        return;
+    }
+    let Some(at) = section.iter().position(|e| class(e, XDTO_PACKAGE)) else { return };
+    section.insert(at, B::L(vec![B::from(QUEUE), B::from("0")]));
+    let count: usize = tok(&section[2]).parse().unwrap_or(0);
+    section[2] = B::from(count + 1);
+}
+
+/// The extension's root record of 8.5.4 (79) is the one of 8.5 (76) with four more cells:
+/// 77 the default check of the extended properties, 78 the actions when extended objects are missing
+/// ({N, uuid} rows from 103 = ExtendedObject down to 100 = AdoptedObject), 79 the type reduction mode, 80 always 1.
+/// The codes are the ones the platform 8.5.4 saves (Error 0, Warning 1, Ignore 2, Auto 3;
+/// TransformValues 0, DeleteData 1, Deny 2).
+pub fn extension_policy_854(body: &mut Vec<B>, props: Option<&Element>) {
+    const ACTION_TYPE: &str = "6a4b6382-60b7-4dee-8a24-9c72c8bf7b98";
+    let code = |v: &str, names: &[&str], default: usize| names.iter().position(|n| *n == v.trim()).unwrap_or(default);
+    let check = kid(props, "DefaultExtensionPropertyCheckAction").map_or(0, |e| code(&e.text, &EXTENSION_ACTIONS, 0));
+    let missing = kid(props, "ActionOnExtendedConfigurationObjectsMissing");
+    let mut rows = vec![B::from("4")];
+    for (n, name) in [(103, "ExtendedObject"), (102, "CheckedObject"), (101, "NotifiedObject"), (100, "AdoptedObject")] {
+        let v = missing.and_then(|m| m.children.iter().find(|c| c.name.rsplit(':').next() == Some(name))).map_or(0, |e| code(&e.text, &EXTENSION_ACTIONS, 0));
+        rows.push(B::L(vec![
+            B::L(vec![s("N"), B::from(n.to_string().as_str())]),
+            B::L(vec![s("#"), B::from(ACTION_TYPE), B::L(vec![B::from(ACTION_TYPE), B::from(v)])]),
+        ]));
+    }
+    let reduction = kid(props, "TypeReductionByConfigurationExtensionMode").map_or(0, |e| code(&e.text, &["TransformValues", "DeleteData", "Deny"], 0));
+    body[0] = B::from("79");
+    body.push(B::from(check));
+    body.push(B::L(rows));
+    body.push(B::from(reduction));
+    body.push(B::from("1"));
 }
 
 /// The extension root as ibcmd 8.3.25 imports it: the record 67 (one cell less, the default role
@@ -1627,7 +1909,7 @@ fn deflate_streams(streams: Vec<(String, Vec<u8>)>) -> Vec<Entry> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
     let done: Vec<std::sync::Mutex<Vec<u8>>> = streams.iter().map(|_| std::sync::Mutex::new(Vec::new())).collect();
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
+    let threads = crate::common::threads(16);
     std::thread::scope(|sc| {
         for _ in 0..threads {
             sc.spawn(|| loop {
@@ -1688,4 +1970,117 @@ fn pack(ctx: &mut Ctx, root_id: &str) -> Result<(Vec<u8>, Vec<String>)> {
     out.sort_by(|a, b| a.name.cmp(&b.name));
     let bytes = Container { block_size: 0x200, revision: 8, entries: out }.serialize();
     Ok((bytes, std::mem::take(&mut ctx.notes)))
+}
+
+#[cfg(test)]
+mod ext_stream_tests {
+    use super::*;
+
+    fn norm(b: &B) -> String {
+        brace::write(b).replace("\r\n", "\n")
+    }
+
+    /// ED-8b: the stream of Aggregates.xml is byte for byte what ibcmd 8.5.4 saves (the demo configuration).
+    #[test]
+    fn aggregates_stream_as_ibcmd_saves_it() {
+        let el = xml::parse(r#"<AccumulationRegister uuid="2385e9b7-636d-421a-a491-100c7e78752e"><Properties><Name>Продажи</Name></Properties><ChildObjects><Resource uuid="5cfd157d-a3c0-4c43-a737-3404c1015e13"><Properties><Name>Сумма</Name></Properties></Resource><Dimension uuid="4b27c3c7-b8d1-42c8-9b69-b0a14ee343b9"><Properties><Name>Покупатель</Name></Properties></Dimension><Dimension uuid="2994e175-6c8a-41aa-9095-96a080fbf3af"><Properties><Name>Товар</Name></Properties></Dimension></ChildObjects></AccumulationRegister>"#).unwrap();
+        let src = r#"<AccumulationRegisterAggregates xmlns="http://v8.1c.ru/8.3/xcf/extrnprops">
+	<Aggregate id="b309b8a5-8fe5-4cc4-b1b6-4db218dbdb56"><Use>Auto</Use><Periodicity>Auto</Periodicity><Dimensions>
+		<Dimension ref="AccumulationRegister.Продажи.Dimension.Покупатель">true</Dimension>
+		<Dimension ref="AccumulationRegister.Продажи.Dimension.Товар">false</Dimension></Dimensions></Aggregate>
+	<Aggregate id="db2da9ec-4c6c-4ce4-be7a-cf1da89003c2"><Use>Auto</Use><Periodicity>Auto</Periodicity><Dimensions>
+		<Dimension ref="AccumulationRegister.Продажи.Dimension.Покупатель">false</Dimension>
+		<Dimension ref="AccumulationRegister.Продажи.Dimension.Товар">true</Dimension></Dimensions></Aggregate>
+</AccumulationRegisterAggregates>"#;
+        let v = aggregates_stream_of(&el, src).unwrap();
+        assert_eq!(norm(&v), AGG_IBCMD.trim_end());
+    }
+
+    /// ED-8b: the stream of AdditionalIndexes.xml of a catalog is what ibcmd 8.5.4 saves.
+    #[test]
+    fn additional_indexes_stream_as_ibcmd_saves_it() {
+        let el = xml::parse(r#"<Catalog uuid="5a77ed34-389a-45e7-85f4-1a2a7b95fd80"><Properties><Name>Товары</Name></Properties><ChildObjects><Attribute uuid="6a2dc040-b77f-467a-86c7-735fb825f1da"><Properties><Name>Артикул</Name></Properties></Attribute></ChildObjects></Catalog>"#).unwrap();
+        let src = r#"<AdditionalIndexes xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"><AdditionalIndex id="22220000-0000-0000-0000-000000000001"><Name>ПоАртикулу</Name><Table>Catalog.Товары</Table>
+<IndexedFields><Field>Артикул</Field><Field>Code</Field></IndexedFields><AdditionalFields><Field>Description</Field></AdditionalFields></AdditionalIndex></AdditionalIndexes>"#;
+        let v = additional_indexes_stream("Catalog", "5a77ed34-389a-45e7-85f4-1a2a7b95fd80", &el, src).unwrap();
+        assert_eq!(norm(&v), IDX_IBCMD.trim_end());
+    }
+
+    const AGG_IBCMD: &str = r##"{0,
+{9,
+{5,
+{0,"",
+{"Pattern",
+{"#",ae135932-4f94-44df-92c1-c91f15a92848}
+},"",0},
+{1,"",
+{"Pattern",
+{"N"}
+},"",0},
+{2,"",
+{"Pattern",
+{"N"}
+},"",0},
+{3,"{""#"",ae135932-4f94-44df-92c1-c91f15a92848,
+{1,4b27c3c7-b8d1-42c8-9b69-b0a14ee343b9}
+}",
+{"Pattern",
+{"B"}
+},"",0},
+{4,"{""#"",ae135932-4f94-44df-92c1-c91f15a92848,
+{1,2994e175-6c8a-41aa-9095-96a080fbf3af}
+}",
+{"Pattern",
+{"B"}
+},"",0}
+},
+{2,5,0,0,1,1,2,2,3,3,4,4,
+{1,2,
+{2,0,5,
+{"#",ae135932-4f94-44df-92c1-c91f15a92848,
+{1,b309b8a5-8fe5-4cc4-b1b6-4db218dbdb56}
+},
+{"N",0},
+{"N",1},
+{"B",1},
+{"B",0},0},
+{2,1,5,
+{"#",ae135932-4f94-44df-92c1-c91f15a92848,
+{1,db2da9ec-4c6c-4ce4-be7a-cf1da89003c2}
+},
+{"N",0},
+{"N",1},
+{"B",0},
+{"B",1},0}
+},-1,1},
+{0,0}
+}
+}"##;
+    const IDX_IBCMD: &str = r##"{1,
+{1,
+{"#",4b3b32e1-14f6-4ce8-b4c4-1bc85a74237e,
+{1,22220000-0000-0000-0000-000000000001,
+{2,
+{"#",07c5e7a4-56de-47f1-9895-724a499e8a8c,
+{1,
+{0,6a2dc040-b77f-467a-86c7-735fb825f1da}
+}
+},
+{"#",07c5e7a4-56de-47f1-9895-724a499e8a8c,
+{1,
+{-2}
+}
+}
+},
+{1,
+{"#",07c5e7a4-56de-47f1-9895-724a499e8a8c,
+{1,
+{-3}
+}
+}
+},"ПоАртикулу",
+{0,5a77ed34-389a-45e7-85f4-1a2a7b95fd80},1,00000000-0000-0000-0000-000000000000}
+}
+}
+}"##;
 }
