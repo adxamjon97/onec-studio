@@ -31,10 +31,12 @@ fn sections_in_menu_order_with_ids() {
 fn config_round_trip_and_defaults() {
     let d = tempfile::tempdir().unwrap();
     assert_eq!(Config::load_from(d.path()), Config::default());
-    let mut c = Config::default();
-    c.theme = "neon_cyber:light".into();
-    c.section = Section::Check;
-    c.launch = Launch { look: "light".into(), kiosk: false, user: "Админ".into(), bundled_libs: false };
+    let mut c = Config {
+        theme: "neon_cyber:light".into(),
+        section: Section::Check,
+        launch: Launch { look: "light".into(), kiosk: false, user: "Админ".into(), bundled_libs: false },
+        ..Config::default()
+    };
     c.base_platform.insert("demo".into(), "8.3.25.1394".into());
     c.save_to(d.path()).unwrap();
     assert_eq!(Config::load_from(d.path()), c);
@@ -48,8 +50,7 @@ fn config_round_trip_and_defaults() {
 
 #[test]
 fn ibases_path_setting_wins() {
-    let mut c = Config::default();
-    c.ibases = "/x/ibases.v8i".into();
+    let c = Config { ibases: "/x/ibases.v8i".into(), ..Config::default() };
     assert_eq!(c.ibases_path(), PathBuf::from("/x/ibases.v8i"));
 }
 

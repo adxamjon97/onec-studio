@@ -402,23 +402,21 @@ impl Studio {
             c.est = Some((key.clone(), None));
             c.est_task = Some(crate::task::Task::spawn("estimate", crate::task::repainter(&ctx), move |_| Ok(Estimate::of(&op, &src))));
         }
-        if let Some(t) = c.est_task.as_mut() {
-            if let Some(r) = t.poll() {
+        if let Some(t) = c.est_task.as_mut()
+            && let Some(r) = t.poll() {
                 c.est_task = None;
                 if let (Some((_, v)), Ok(e)) = (c.est.as_mut(), r) {
                     *v = Some(e);
                 }
             }
-        }
-        if let Some((k, Some(e))) = &c.est {
-            if *k == key && e.ok {
+        if let Some((k, Some(e))) = &c.est
+            && *k == key && e.ok {
                 u.add_space(6.0);
                 let r = range(e);
                 let range = if r.is_empty() { String::new() } else { format!(" ({r})") };
                 let how = if e.learned_runs > 0 { tr("по прошлым запускам") } else { tr("по замерам") };
                 u.label(egui::RichText::new(trf("Примерное время: {}{} · {}", &[&human(e.ms), &range, &how])).font(kit::sans(T_SMALL)).color(l.text2));
             }
-        }
         u.add_space(8.0);
         widgets::note(u, tr("Исходные файлы только читаются. Тот же конвертер без окна: 1studio convert <направление> ИСТОЧНИК РЕЗУЛЬТАТ (= edtconv)."));
         });

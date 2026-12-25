@@ -150,15 +150,14 @@ impl Studio {
             let on = exe.as_deref().is_some_and(config::portable_in);
             widgets::note(ui, tr("Настройки — в папке data рядом с программой (для флешки). Включается файлом 1studio.portable или папкой data."));
             let mut want = on;
-            if kit::toggle_row(ui, tr("Переносной режим"), None, &mut want) {
-                if let Some(d) = &exe {
+            if kit::toggle_row(ui, tr("Переносной режим"), None, &mut want)
+                && let Some(d) = &exe {
                     let r = if want { config::make_portable(d, &self.cfg).map(|p| p.display().to_string()) } else { config::leave_portable(d).map(|_| tr("выключен со следующего запуска").to_string()) };
                     match r {
                         Ok(t) => self.reader.toasts.push(&ctx, kit::Tone::Ok, tr("Переносной режим"), t),
                         Err(e) => self.reader.toasts.push(&ctx, kit::Tone::Bad, tr("Не получилось"), e.to_string()),
                     }
                 }
-            }
             ui.add_space(14.0);
             kit::section(ui, tr("О ПРОГРАММЕ"));
             widgets::kv(ui, tr("Версия"), env!("CARGO_PKG_VERSION"), 110.0);

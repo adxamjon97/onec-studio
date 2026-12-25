@@ -144,11 +144,10 @@ impl Bases {
 
     /// The platform `ib` starts with: the one chosen in the window, else by its mask.
     pub fn platform_for(&self, cfg: &Config, ib: &Infobase) -> Option<Platform> {
-        if let Some(v) = cfg.base_platform.get(&ib.name) {
-            if let Some(p) = self.platforms.iter().find(|p| &p.version_text() == v) {
+        if let Some(v) = cfg.base_platform.get(&ib.name)
+            && let Some(p) = self.platforms.iter().find(|p| &p.version_text() == v) {
                 return Some(p.clone());
             }
-        }
         onec_core::pick_platform(&self.platforms, &ib.version).cloned()
     }
 }
@@ -180,8 +179,8 @@ impl Studio {
             self.bases.form = None;
             self.toast_bad(ctx, tr("1С не запустилась"), format!("{name}: {first}"));
         }
-        if let Some((name, t)) = self.bases.info_task.as_mut() {
-            if let Some(r) = t.poll() {
+        if let Some((name, t)) = self.bases.info_task.as_mut()
+            && let Some(r) = t.poll() {
                 let name = name.clone();
                 if let Err(e) = &r {
                     self.toast_bad(ctx, tr("Сведения не прочитаны"), e.clone());
@@ -189,9 +188,8 @@ impl Studio {
                 self.bases.info.insert(name, r);
                 self.bases.info_task = None;
             }
-        }
-        if let Some(t) = self.bases.create_task.as_mut() {
-            if let Some(r) = t.poll() {
+        if let Some(t) = self.bases.create_task.as_mut()
+            && let Some(r) = t.poll() {
                 self.bases.create_task = None;
                 match r {
                     Ok(name) => {
@@ -203,7 +201,6 @@ impl Studio {
                     Err(e) => self.bases.form_error = Some(e),
                 }
             }
-        }
     }
 
     fn start_base(&mut self, ctx: &egui::Context, name: &str, start: Start) {
@@ -438,16 +435,14 @@ impl Studio {
             ui.horizontal_wrapped(|ui| {
                 let file = ib.connect.get("File").map(PathBuf::from);
                 let has_1cd = file.as_ref().is_some_and(|d| d.join("1Cv8.1CD").is_file());
-                if kit::btn(tr("Открыть в «Чтение базы»")).icon(icons::BOOK_OPEN).ghost().enabled(has_1cd).tip(tr("Таблицы и код базы без 1С, только чтение")).show(ui).clicked() {
-                    if let Some(d) = &file {
+                if kit::btn(tr("Открыть в «Чтение базы»")).icon(icons::BOOK_OPEN).ghost().enabled(has_1cd).tip(tr("Таблицы и код базы без 1С, только чтение")).show(ui).clicked()
+                    && let Some(d) = &file {
                         self.read_file(ctx, d.join("1Cv8.1CD"));
                     }
-                }
-                if kit::icon_btn(icons::FOLDER_OPEN, tr("Открыть каталог базы")).enabled(file.as_ref().is_some_and(|d| d.is_dir())).show(ui).clicked() {
-                    if let Some(d) = &file {
+                if kit::icon_btn(icons::FOLDER_OPEN, tr("Открыть каталог базы")).enabled(file.as_ref().is_some_and(|d| d.is_dir())).show(ui).clicked()
+                    && let Some(d) = &file {
                         widgets::open_path(d);
                     }
-                }
                 if kit::btn(tr("Изменить")).icon(icons::SLIDERS_HORIZONTAL).ghost().tip(tr("Имя, группа, расположение, версия платформы, клиент, параметры")).show(ui).clicked() {
                     self.bases.edit = Some(EditBase::of(&ib));
                     self.bases.edit_error = None;
@@ -561,15 +556,14 @@ impl Studio {
                         None => widgets::note(ui, tr("Имя, версия и состав конфигурации: выгрузка через ibcmd (база только читается; результат кэшируется).")),
                     }
                     let can = f.exists && platform.as_ref().is_some_and(|p| p.has_ibcmd());
-                    if kit::btn(tr("Прочитать сведения")).icon(icons::INFO).ghost().enabled(can && !self.bases.busy()).show(ui).clicked() {
-                        if let Some(p) = platform.clone() {
+                    if kit::btn(tr("Прочитать сведения")).icon(icons::INFO).ghost().enabled(can && !self.bases.busy()).show(ui).clicked()
+                        && let Some(p) = platform.clone() {
                             let ib2 = ib.clone();
                             let t = Task::spawn(tr("сведения о конфигурации"), repainter(ctx), move |_| {
                                 onec_core::inspect_file_base(&p, &ib2, &onec_core::cache_dir())
                             });
                             self.bases.info_task = Some((name.to_string(), t));
                         }
-                    }
                 }
             }
         });
@@ -721,14 +715,13 @@ impl Studio {
                 }
             }
         });
-        if let Some(f) = &failure {
-            if !f.log.trim().is_empty() {
+        if let Some(f) = &failure
+            && !f.log.trim().is_empty() {
                 egui::CollapsingHeader::new(tr("Журнал запуска")).id_salt(("start-log", name)).show(ui, |ui| {
                     let tail: String = f.log.lines().rev().take(40).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n");
                     ui.label(egui::RichText::new(tail).font(egui::FontId::monospace(11.0)).color(l.text2));
                 });
             }
-        }
         if let Some(fix) = apply {
             self.apply_fix(ctx, name, ib, fix);
         }

@@ -74,12 +74,11 @@ pub fn name_problem(name: &str, class: &str, existing: &[Obj]) -> Option<&'stati
 /// The configurations an extension can borrow from: the workspace's, the one named as its base first.
 pub fn bases_for(projects: &[Project], ext: &Project) -> Vec<(String, PathBuf)> {
     let mut v: Vec<(String, PathBuf)> = projects.iter().filter(|p| p.kind == Kind::Configuration).map(|p| (p.name.clone(), p.root.clone())).collect();
-    if let Some(b) = &ext.base {
-        if let Some(i) = v.iter().position(|(n, r)| n == b || r.file_name().is_some_and(|f| f.to_string_lossy() == *b)) {
+    if let Some(b) = &ext.base
+        && let Some(i) = v.iter().position(|(n, r)| n == b || r.file_name().is_some_and(|f| f.to_string_lossy() == *b)) {
             let x = v.remove(i);
             v.insert(0, x);
         }
-    }
     v
 }
 
@@ -236,11 +235,10 @@ impl Studio {
         let folder = objs::kind(class).map(|k| k.folder).unwrap_or("");
         self.editor.open_branch(pi, folder, name);
         self.editor.selected = Some(pi);
-        if let Some(m) = Module::of(&self.editor.projects[pi], module.to_path_buf()) {
-            if let Err(e) = self.editor.open_module(pi, &m) {
+        if let Some(m) = Module::of(&self.editor.projects[pi], module.to_path_buf())
+            && let Err(e) = self.editor.open_module(pi, &m) {
                 self.toast_bad(ctx, tr("Модуль не открылся"), e);
             }
-        }
         if self.editor.git.project.as_deref() == Some(root) {
             self.editor.git.load(root);
         }

@@ -458,11 +458,10 @@ pub fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
                     let m = dt::refs(&d)?;
                     for row in &mut r.rows {
                         for (c, v) in row.iter_mut().enumerate() {
-                            if r.fields.get(c).is_some_and(|f| f.kind == 'R') {
-                                if let Some((t, w)) = m.get(v.as_str()) {
+                            if r.fields.get(c).is_some_and(|f| f.kind == 'R')
+                                && let Some((t, w)) = m.get(v.as_str()) {
                                     *v = format!("{}: {w}", d.tables[*t].name);
                                 }
-                            }
                         }
                     }
                 }
@@ -480,7 +479,7 @@ pub fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
             println!("\nпапки:");
             for f in &d.folders {
                 let size: u64 = f.files.iter().map(|x| x.size).sum();
-                println!("  {:<14} файлов {:>6}  {}", f.name, f.files.len(), format!("{:.1} МБ", size as f64 / 1048576.0));
+                println!("  {:<14} файлов {:>6}  {:.1} МБ", f.name, f.files.len(), size as f64 / 1048576.0);
             }
             println!("пользователей: {}", d.users);
             let shown: Vec<_> = d.tables.iter().filter(|t| all || t.rows > 0).collect();

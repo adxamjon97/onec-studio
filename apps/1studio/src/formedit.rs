@@ -60,14 +60,13 @@ fn section_items(lines: &[&str], tag: &str) -> Vec<(usize, usize, String, i64)> 
     let mut out = Vec::new();
     let mut i = s + 1;
     while i < e {
-        if indent_of(lines[i]) == 2 {
-            if let Some((t, name, id, closed)) = item_head(lines[i]) {
+        if indent_of(lines[i]) == 2
+            && let Some((t, name, id, closed)) = item_head(lines[i]) {
                 let end = if closed { i } else { block_end(lines, i, &t, 2) };
                 out.push((i, end, name, id));
                 i = end + 1;
                 continue;
             }
-        }
         i += 1;
     }
     out
@@ -103,8 +102,8 @@ pub fn attributes(text: &str) -> Vec<Attr> {
         if table {
             let mut i = s + 1;
             while i < e {
-                if indent_of(lines[i]) == 4 {
-                    if let Some((t, col, _, closed)) = item_head(lines[i]) {
+                if indent_of(lines[i]) == 4
+                    && let Some((t, col, _, closed)) = item_head(lines[i]) {
                         let end = if closed { i } else { block_end(&lines, i, &t, 4) };
                         if t == "Column" {
                             cols.push(Attr { path: format!("{name}.{col}"), ty: first_type(&lines, i, end), main: false, table: false });
@@ -112,7 +111,6 @@ pub fn attributes(text: &str) -> Vec<Attr> {
                         i = end + 1;
                         continue;
                     }
-                }
                 i += 1;
             }
         }

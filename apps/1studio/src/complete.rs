@@ -101,7 +101,7 @@ pub fn vars_of(text: &str, upto: usize) -> Vec<(String, Option<String>)> {
         }
     };
     // the method the line is in: its parameters
-    if let Some(m) = methods_of(text).into_iter().filter(|m| m.line <= upto).last() {
+    if let Some(m) = methods_of(text).into_iter().rfind(|m| m.line <= upto) {
         for p in &m.params {
             let p = p.trim_start_matches("Знач ").trim_start_matches("Val ");
             let n: String = p.chars().take_while(|c| is_ident(*c)).collect();
@@ -284,7 +284,7 @@ fn code_part(line: &str) -> Option<&str> {
     if t.starts_with('|') {
         // a line of a text over several lines (a query): a string unless it is closed on it
         let q = t.matches('"').count();
-        if q % 2 == 0 {
+        if q.is_multiple_of(2) {
             return None;
         }
     }
@@ -464,12 +464,11 @@ fn type_at(chain: &[String], text: &str, line: usize, ix: Option<&ProjectIndex>,
         (if each { typing::item_of(&t)? } else { t }, &chain[1..])
     } else if let Some(t) = var_type(text, line, first) {
         (Ty::Help(t), &chain[1..])
-    } else if let Some(o) = owner.filter(|o| o.object_module()) {
+    } else {
+        let o = owner.filter(|o| o.object_module())?;
         // an attribute of the object, written bare in its module
         let me = Ty::Obj { folder: o.folder.clone(), name: o.name.clone(), form: Form::Object };
         (typing::member_ty(&me, first, objs)?, &chain[1..])
-    } else {
-        return None;
     };
     for m in rest {
         ty = typing::member_ty(&ty, m, objs)?;
@@ -493,16 +492,15 @@ fn members_of(ty: &Ty, ix: Option<&ProjectIndex>, help: Option<&Help>) -> Vec<Ca
         }
         Ty::Row { folder, name, section } => {
             out.push(prop("НомерСтроки", "Число"));
-            if let Some((_, meta)) = objs.get(folder, name) {
-                if let Some((_, fields)) = meta.sections.iter().find(|(s, _)| s == section) {
+            if let Some((_, meta)) = objs.get(folder, name)
+                && let Some((_, fields)) = meta.sections.iter().find(|(s, _)| s == section) {
                     out.extend(fields.iter().map(|f| prop(&f.name, &f.ty)));
                 }
-            }
         }
         _ => {}
     }
-    if let Some(h) = help {
-        if let Some(t) = typing::help_name(ty, h) {
+    if let Some(h) = help
+        && let Some(t) = typing::help_name(ty, h) {
             let own: std::collections::HashSet<String> = out.iter().map(|c| c.label.to_lowercase()).collect();
             out.extend(
                 h.members(&t)
@@ -512,7 +510,6 @@ fn members_of(ty: &Ty, ix: Option<&ProjectIndex>, help: Option<&Help>) -> Vec<Ca
                     .map(|it| help_cand(it, match it.kind { ItemKind::Method => CandKind::Global, ItemKind::Event => CandKind::Event, _ => CandKind::Property })),
             );
         }
-    }
     out
 }
 
@@ -520,11 +517,10 @@ fn members_of(ty: &Ty, ix: Option<&ProjectIndex>, help: Option<&Help>) -> Vec<Ca
 fn chain_members(ctx_chain: &[String], text: &str, line: usize, ix: Option<&ProjectIndex>, help: Option<&Help>, owner: Option<&Owner>) -> Option<Vec<Cand>> {
     let first = ctx_chain.first()?;
     // a common module
-    if ctx_chain.len() == 1 {
-        if let Some((_, (_, ms))) = ix.and_then(|ix| ix.common_module(first)) {
+    if ctx_chain.len() == 1
+        && let Some((_, (_, ms))) = ix.and_then(|ix| ix.common_module(first)) {
             return Some(ms.iter().map(method_cand).collect());
         }
-    }
     if let Some(c) = collection(first) {
         if ctx_chain.len() == 1 {
             return Some(ix.and_then(|ix| ix.meta.get(c.2)).map(|v| v.iter().map(|n| Cand { label: n.clone(), insert: n.clone(), kind: CandKind::Meta, detail: c.0.to_string() }).collect()).unwrap_or_default());
@@ -709,7 +705,7 @@ pub fn rank(all: Vec<Cand>, prefix: &str) -> Vec<Cand> {
             Some((s, c))
         })
         .collect();
-    scored.sort_by(|a, b| (a.0, a.1.kind, a.1.label.to_lowercase()).cmp(&(b.0, b.1.kind, b.1.label.to_lowercase())));
+    scored.sort_by_key(|a| (a.0, a.1.kind, a.1.label.to_lowercase()));
     let mut seen = std::collections::HashSet::new();
     scored.into_iter().map(|x| x.1).filter(|c| seen.insert(c.label.to_lowercase())).take(80).collect()
 }
