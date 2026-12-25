@@ -1,0 +1,4 @@
+# Test fixtures and sample sources are compared byte for byte: no line-ending conversion on checkout (Windows)
+crates/onec-convert/tests/fixtures/** -text
+crates/bsl-check/tests/** -text
+testdata/** -text

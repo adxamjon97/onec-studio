@@ -21,9 +21,12 @@
           <File Id="CommandLine" Source="$(Bin)\1studio-cli.exe" KeyPath="yes" />
           <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Part="last" System="yes" Action="set" Permanent="no" />
         </Component>
+        <!-- one file per component: WiX makes the component GUID itself only then -->
         <Component Id="Licence">
           <File Id="Licence" Source="$(Root)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
-          <File Id="Notice" Source="$(Root)\NOTICE.md" />
+        </Component>
+        <Component Id="Notice">
+          <File Id="Notice" Source="$(Root)\NOTICE.md" KeyPath="yes" />
         </Component>
       </Directory>
     </StandardDirectory>

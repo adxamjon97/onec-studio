@@ -1,4 +1,15 @@
-# CHANGELOG — 1C_Studio
+# CHANGELOG — 1Studio
+
+## 0.17.1 — 25.12.2026
+
+Fixes of the first GitHub Actions run of 0.17.0 (no 0.17.0 release files were published):
+- Windows `.msi`: the licence and the notice are now separate components (WiX 5 refused a component of two files
+  with an automatic GUID).
+- Static command line for Linux ARM64: built in an Alpine container started by `docker run`; GitHub runs no
+  JavaScript actions inside Alpine on ARM runners.
+- Nix: links SQLite of the system (`pkgs.sqlite`).
+- Windows tests: `edtconv` help shows `edtconv`, not `edtconv.exe`; test files are checked out without line-ending
+  conversion (`.gitattributes`).
 
 ## 0.17.0 — 25.12.2026
 

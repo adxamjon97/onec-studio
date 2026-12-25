@@ -422,7 +422,9 @@ fn parse(args: Vec<std::ffi::OsString>) -> clap::ArgMatches {
         .and_then(|a| Some(Path::new(a).file_stem()?.to_string_lossy().to_string()))
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| "1C_Converter_cli".into());
-    let cmd = with_version(russian(Cli::command().name(&*Box::leak(name.into_boxed_str())).subcommands(convert::commands())));
+    // the name also in «Usage:» lines: without it clap shows the file name as started (`edtconv.exe` on Windows)
+    let name: &'static str = Box::leak(name.into_boxed_str());
+    let cmd = with_version(russian(Cli::command().name(name).bin_name(name).subcommands(convert::commands())));
     match cmd.clone().try_get_matches_from(&args) {
         Ok(m) => m,
         Err(e) => {

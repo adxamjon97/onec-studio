@@ -31,6 +31,8 @@
           cargoBuildFlags = lib.concatMap (p: [ "-p" p ]) packages;
           # the tests run in CI (cargo test); here only the build
           doCheck = false;
+          # SQLite of the system for libsqlite3-sys when its bundled copy is not built (the Nix sandbox)
+          buildInputs = [ pkgs.sqlite ];
           nativeBuildInputs = [ pkgs.pkg-config ] ++ lib.optionals (wrapGui && pkgs.stdenv.isLinux) [ pkgs.makeWrapper ];
           postInstall = lib.optionalString (wrapGui && pkgs.stdenv.isLinux) ''
             wrapProgram $out/bin/1studio --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath guiLibs}
