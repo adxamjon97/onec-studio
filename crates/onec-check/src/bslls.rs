@@ -11,18 +11,14 @@ use crate::{FileMetrics, Issue, Kind, Report, Severity};
 
 pub const VERSION: &str = "1.0.7";
 
-/// Jar path: `$BSL_LS_JAR`, else `~/.cache/onec-mod/tools/bsl-ls/<VERSION>/bsl-language-server-<VERSION>-exec.jar`.
+/// Jar path: `$BSL_LS_JAR`, else `<1studio folder>/cache/tools/bsl-ls/<VERSION>/bsl-language-server-<VERSION>-exec.jar`
+/// ([`onec_core::paths`]; the one in the old `~/.cache/onec-mod` is copied there once).
 pub fn jar() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os("BSL_LS_JAR") {
         return Ok(PathBuf::from(p));
     }
-    let cache = std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
-        .unwrap_or_else(std::env::temp_dir);
-    let p = cache
-        .join("onec-mod/tools/bsl-ls")
+    let p = onec_core::paths::cache_dir()
+        .join("tools/bsl-ls")
         .join(VERSION)
         .join(format!("bsl-language-server-{VERSION}-exec.jar"));
     if !p.exists() {

@@ -1,4 +1,5 @@
-//! JSON storage in one folder (`$ONEC_LOADER_HOME`, else the OS data folder `.../1C_Loader`):
+//! JSON storage in one folder (`$ONEC_LOADER_HOME`, else `data/releases` in 1Studio's folder, [`onec_core::paths`];
+//! the files of 1C_Loader are copied there once on the first start):
 //!
 //! * `settings.json`  — login name (never the password), download folder, request pause,
 //!   extra search folders, nick aliases for configuration templates.
@@ -101,30 +102,12 @@ pub fn files_key(nick: &str, version: &str) -> String {
     format!("{nick}@{version}")
 }
 
-pub const PORTABLE_MARKER: &str = "1C_Loader.portable";
-/// The marker before the rename; still turns portable mode on.
-pub const OLD_PORTABLE_MARKER: &str = "1C_get.portable";
+/// The part of 1Studio's folder the releases keep their files in.
+pub const PART: &str = "releases";
 
-fn exe_dir() -> Option<PathBuf> {
-    std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
-}
-
-fn portable_dir() -> Option<PathBuf> {
-    exe_dir().map(|d| d.join("data"))
-}
-
-/// Portable mode: `1C_Loader.portable` or a `data/` folder next to the executable.
+/// Portable mode: a marker (`1studio.portable`, or 1C_Loader's) or a `data/` folder next to the program.
 pub fn portable() -> bool {
-    exe_dir().is_some_and(|d| d.join(PORTABLE_MARKER).is_file() || d.join(OLD_PORTABLE_MARKER).is_file() || d.join("data").is_dir())
-}
-
-/// `<data>/1C_Loader`; an old `<data>/1C_get` (from before the rename) is moved there once.
-pub fn migrate_data_dir(data: &Path) -> PathBuf {
-    let (new, old) = (data.join("1C_Loader"), data.join("1C_get"));
-    if !new.exists() && old.is_dir() && fs::rename(&old, &new).is_err() {
-        return old; // another disk or no rights: keep using the old folder
-    }
-    new
+    onec_core::paths::portable()
 }
 
 pub struct Store {
@@ -132,23 +115,24 @@ pub struct Store {
 }
 
 impl Store {
-    /// `$ONEC_LOADER_HOME`, else `<exe dir>/data` in portable mode, else the OS data folder.
+    /// `$ONEC_LOADER_HOME`, else `<1studio folder>/data/releases` (portable mode included).
     pub fn open_default() -> io::Result<Store> {
-        let dir = crate::env("HOME")
-            .map(PathBuf::from)
-            .or_else(|| portable_dir().filter(|_| portable()))
-            .or_else(|| dirs::data_dir().map(|d| migrate_data_dir(&d)))
-            .ok_or_else(|| io::Error::other("no data folder"))?;
+        let dir = crate::env("HOME").map(PathBuf::from).unwrap_or_else(|| onec_core::paths::data_dir(PART));
         Store::open(&dir)
     }
 
-    /// Turns portable mode on: creates the marker and `<exe dir>/data`, copying this store's
-    /// JSON files there when they are not there yet. Returns the new data folder.
+    /// Turns portable mode on: creates the marker and `<exe dir>/data/1studio/data/releases`, copying this
+    /// store's JSON files there when they are not there yet. Returns the new data folder.
     pub fn make_portable(&self) -> io::Result<PathBuf> {
-        let exe_dir = exe_dir().ok_or_else(|| io::Error::other("папка программы не найдена"))?;
-        let data = exe_dir.join("data");
+        let exe_dir = onec_core::paths::exe_dir().ok_or_else(|| io::Error::other("папка программы не найдена"))?;
+        self.make_portable_in(&exe_dir)
+    }
+
+    /// [`Store::make_portable`] next to the program `exe_dir`.
+    pub fn make_portable_in(&self, exe_dir: &Path) -> io::Result<PathBuf> {
+        let data = onec_core::paths::data_in(&onec_core::paths::portable_root(exe_dir), PART);
         fs::create_dir_all(&data)?;
-        fs::write(exe_dir.join(PORTABLE_MARKER), "1C_Loader: данные — в папке data рядом с программой\n")?;
+        fs::write(exe_dir.join(onec_core::paths::PORTABLE_MARKER), "1studio: данные — в папке data рядом с программой\n")?;
         if data != self.dir {
             for name in ["settings.json", "catalog.json", "downloads.json", crate::secret::AUTH_FILE] {
                 let (from, to) = (self.dir.join(name), data.join(name));
@@ -250,22 +234,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn old_data_dir_is_moved_once() {
+    fn portable_copies_the_files_next_to_the_program() {
         let tmp = tempfile::tempdir().unwrap();
-        let old = tmp.path().join("1C_get");
-        fs::create_dir(&old).unwrap();
-        fs::write(old.join("settings.json"), r#"{"login":"me"}"#).unwrap();
-        let dir = migrate_data_dir(tmp.path());
-        assert_eq!(dir, tmp.path().join("1C_Loader"));
-        assert!(!old.exists() && dir.join("settings.json").is_file());
+        let store = Store::open(&tmp.path().join("home")).unwrap();
+        store.save_settings(&Settings { login: "me".into(), ..Default::default() }).unwrap();
+        let exe = tmp.path().join("prog");
+        fs::create_dir(&exe).unwrap();
+        let dir = store.make_portable_in(&exe).unwrap();
+        assert_eq!(dir, exe.join("data/1studio/data/releases"));
+        assert!(exe.join("1studio.portable").is_file() && onec_core::paths::portable_in(&exe));
         assert_eq!(Store::open(&dir).unwrap().settings().login, "me");
-        // Both present (old came back): the new one wins, the old is left alone.
-        fs::create_dir(&old).unwrap();
-        assert_eq!(migrate_data_dir(tmp.path()), dir);
-        assert!(old.is_dir());
-        // Fresh machine: just the new name.
-        let fresh = tempfile::tempdir().unwrap();
-        assert_eq!(migrate_data_dir(fresh.path()), fresh.path().join("1C_Loader"));
+        assert!(store.dir().join("settings.json").is_file(), "the old files stay");
     }
 
     #[test]

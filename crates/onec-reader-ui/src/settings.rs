@@ -102,26 +102,15 @@ impl Settings {
     }
 
     /// `READER_CONFIG` (a folder) overrides the place; tests and screenshots use it to leave the real settings alone.
-    /// studio: the host sets its own folder with [`set_dir`]; the settings of 1C_Reader are read from there once.
+    /// studio: the host sets its own folder with [`set_dir`]; else `reader/` in 1Studio's folder
+    /// ([`onec_core::paths`], where the settings of 1C_Reader are copied once on the first start).
     fn file() -> Option<PathBuf> {
         if let Some(d) = DIR.get() {
             return Some(d.join("settings.txt"));
         }
-        Self::reader_file()
-    }
-
-    /// Where 1C_Reader itself keeps them.
-    fn reader_file() -> Option<PathBuf> {
-        let dir = if let Some(d) = std::env::var_os("READER_CONFIG") {
-            PathBuf::from(d)
-        } else if cfg!(windows) {
-            PathBuf::from(std::env::var_os("APPDATA")?).join("1C_Reader")
-        } else if let Some(d) = std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()) {
-            PathBuf::from(d).join("1C_Reader")
-        } else {
-            PathBuf::from(std::env::var_os("HOME")?)
-                .join(".config")
-                .join("1C_Reader")
+        let dir = match std::env::var_os("READER_CONFIG").filter(|d| !d.is_empty()) {
+            Some(d) => PathBuf::from(d),
+            None => onec_core::paths::root().join("reader"),
         };
         Some(dir.join("settings.txt"))
     }
@@ -129,8 +118,6 @@ impl Settings {
     pub fn load() -> Settings {
         Self::file()
             .and_then(|f| std::fs::read_to_string(f).ok())
-            // studio: first start: what 1C_Reader remembered (only read, its file is left as it is)
-            .or_else(|| DIR.get().and(Self::reader_file()).and_then(|f| std::fs::read_to_string(f).ok()))
             .map(|s| Self::parse(&s))
             .unwrap_or_default()
     }

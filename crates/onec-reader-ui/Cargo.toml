@@ -9,7 +9,7 @@ license.workspace = true
 onec-1cd = { path = "../onec-1cd" }
 onec-convert = { path = "../onec-convert" }
 anyhow = "1"
-dirs = "5"
+onec-core = { path = "../onec-core" }
 serde_json = "1"
 ui-kit.workspace = true
 eframe.workspace = true

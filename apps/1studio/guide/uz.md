@@ -117,3 +117,8 @@ Ilovaning barça sozlamalari bir joyda; özgarişlar darhol qöllanadi va saqlan
 - «Bazalar va platformalar» — bazalar röyxati fayli va platforma jildlari.
 - «Kod muharriri («Baza öqiş»)» — şrift, satr uzunligi, avtomatik tekşiruv.
 - «Relizlar», «Köçma rejim», «Dastur haqida».
+## Fayllar qayerda saqlanadi
+- 1Studio ning barça sozlamalari va maʼlumotlari bitta jildda: Linux `~/.config/1studio`, Windows `%APPDATA%\1studio`, macOS `~/Library/Application Support/1studio`.
+- Köçma rejimda — dastur yonidagi `data/1studio` jildi; rejimni `1studio.portable` fayli yoki `data` jildi yoqadi.
+- Içida: `settings.json` — oyna; `reader/` — «Baza öqiş»; `data/releases/` — relizlar (kiriş, katalog, yuklanganlar); `data/convert/` — konvertatsiya tezliklari; `cache/` — keş, öçirilsa qayta yaratiladi.
+- Birinçi işga tuşirişda oldingi dasturlarning fayllari (`1C_Loader`, `1C_Launcher`, `1C_Reader`, `1C_Converter`, `1C_Studio`) bu jildga bir marta nusxalanadi; eski fayllar özgarmaydi va öçirilmaydi.

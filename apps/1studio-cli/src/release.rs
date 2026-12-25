@@ -541,7 +541,7 @@ pub fn execute(app: &mut App, cmd: Cmd, as_json: bool, out: &mut dyn Write) -> R
                     "ibases_path" => s.ibases_path = v.into(),
                     "portable" => {
                         if v != "on" && v != "true" && v != "1" {
-                            return Err("portable=on (выключить: удалите 1C_Loader.portable и папку data рядом с программой)".into());
+                            return Err("portable=on (выключить: удалите 1studio.portable и папку data рядом с программой)".into());
                         }
                         let dir = app.store.make_portable().map_err(|e| e.to_string())?;
                         if onec_releases::env("HOME").is_none() {

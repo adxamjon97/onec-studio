@@ -29,6 +29,7 @@ uuid = { version = "1", features = ["v4"] }
 indicatif = "0.18"
 edtconv-xml = { path = "../xml-macro" }
 bsl-check = { path = "../bsl-check" }
+onec-core = { path = "../onec-core" }
 
 # musl's malloc is ~10x slower on edtconv's many small allocations (check, xml2edt): mimalloc instead.
 [target.'cfg(target_env = "musl")'.dependencies]

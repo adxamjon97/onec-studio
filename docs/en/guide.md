@@ -117,3 +117,8 @@ Every setting of the application in one place; changes apply at once and are sav
 - «Infobases and platforms» — the infobase list file and platform folders.
 - «Code editor (Read infobase)» — font, line length, automatic check.
 - «Releases», «Portable mode», «About».
+## Where the files are kept
+- All settings and data of 1Studio are in one folder: Linux `~/.config/1studio`, Windows `%APPDATA%\1studio`, macOS `~/Library/Application Support/1studio`.
+- In portable mode the folder is `data/1studio` next to the program; the folder is also turned on by `1studio.portable` or a `data` folder.
+- Inside: `settings.json` — the window; `reader/` — «Read infobase»; `data/releases/` — releases (login, catalog, downloads); `data/convert/` — conversion speeds; `cache/` — cache, made again when deleted.
+- On the first start the files of the older apps (`1C_Loader`, `1C_Launcher`, `1C_Reader`, `1C_Converter`, `1C_Studio`) are copied into this folder once; the old files are not changed or deleted.

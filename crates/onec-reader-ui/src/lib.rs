@@ -1254,9 +1254,7 @@ pub fn unpack_dir(path: &std::path::Path) -> PathBuf {
         m.modified().ok().hash(&mut h);
     }
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-    dirs::cache_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("1studio")
+    onec_core::paths::cache_dir()
         .join("sources")
         .join(format!("{stem}-{:016x}", h.finish()))
 }
