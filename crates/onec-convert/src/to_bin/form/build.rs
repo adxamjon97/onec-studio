@@ -46,7 +46,6 @@ pub struct Built {
     pub text: Option<String>,
     pub notes: Vec<String>,
     pub copy_paths: Vec<B>,
-    pub has_main_attribute: bool,
 }
 
 // ---------------------------------------------------------------- реквизиты и команды
@@ -719,10 +718,10 @@ fn form_ext(ver: &str, props: &[(String, &Element)], ctx: &mut Ctx) -> Option<Ve
 }
 
 fn command_interface_types(t: &str) -> Option<String> {
-    super::data::t("CI_TYPES").as_object()?.iter().filter(|(_, v)| v.as_str() == Some(t)).map(|(k, _)| k.clone()).last()
+    super::data::t("CI_TYPES").as_object()?.iter().filter(|(_, v)| v.as_str() == Some(t)).map(|(k, _)| k.clone()).next_back()
 }
 fn command_interface_group(g: &str) -> Option<String> {
-    super::data::t("CI_GROUPS").as_object()?.iter().filter(|(_, v)| v.as_str() == Some(g)).map(|(k, _)| k.clone()).last()
+    super::data::t("CI_GROUPS").as_object()?.iter().filter(|(_, v)| v.as_str() == Some(g)).map(|(k, _)| k.clone()).next_back()
 }
 fn command_interface_section(section: Option<&Element>, ctx: &mut Ctx) -> Option<B> {
     let section = section?;
@@ -837,10 +836,6 @@ pub fn colors85(x: &mut B, keep_legacy_auto_font: bool) {
 
 // ---------------------------------------------------------------- форма
 
-fn has_main_form_attribute(form: &Element) -> bool {
-    form.kid("Attributes").is_some_and(|a| a.kids_named("Attribute").any(|x| text(Some(x), "MainAttribute") == "true"))
-}
-
 fn replace_all_eq(x: &mut B, from: &B, to: &B) {
     if x == from {
         *x = to.clone();
@@ -861,7 +856,7 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
     // a borrowed form of an extension: its own form, then the flag 1 and the base configuration's form (BaseForm)
     // as a form stream of its own, built from the same names
     let Some((own, base)) = split_base_form(xml) else {
-        return Built { tree: None, text: None, notes: vec!["заимствованная форма: исходная форма (BaseForm) не разобрана".into()], copy_paths: vec![], has_main_attribute: false };
+        return Built { tree: None, text: None, notes: vec!["заимствованная форма: исходная форма (BaseForm) не разобрана".into()], copy_paths: vec![] };
     };
     // the base form has no module of its own: the extension's module is the form's
     let mut opts = opts;
@@ -883,7 +878,7 @@ pub fn build_form(xml: &str, opts: Opts) -> Built {
     }
     b.notes.extend(bb.notes.into_iter().map(|n| format!("BaseForm: {n}")));
     let (Some(B::L(mut items)), Some(base_tree)) = (b.tree.take(), bb.tree) else {
-        return Built { tree: None, text: None, notes: b.notes, copy_paths: vec![], has_main_attribute: false };
+        return Built { tree: None, text: None, notes: b.notes, copy_paths: vec![] };
     };
     if items.len() == 10 && items[8] == tk("0") {
         items[8] = tk("1");
@@ -927,7 +922,7 @@ fn mark_inherited(tree: &mut B, u: &str, only: Option<&HashSet<String>>, seen: &
             _ => None,
         };
         if let Some(id) = id {
-            if v.len() > 6 && v[2] == tk("0") && only.map_or(true, |o| o.contains(&id)) {
+            if v.len() > 6 && v[2] == tk("0") && only.is_none_or(|o| o.contains(&id)) {
                 v[2] = tk("3");
             }
             seen.insert(id);
@@ -974,7 +969,7 @@ fn split_base_form(xml: &str) -> Option<(String, String)> {
 }
 
 fn build_one<'a>(xml: &str, opts: Opts<'a>) -> (Built, Opts<'a>) {
-    let fail = |notes: Vec<String>| Built { tree: None, text: None, notes, copy_paths: vec![], has_main_attribute: false };
+    let fail = |notes: Vec<String>| Built { tree: None, text: None, notes, copy_paths: vec![] };
     let doc = match parse::parse_with_xmlns(xml.trim_start_matches('\u{feff}')) {
         Ok(d) => d,
         Err(e) => return (fail(vec![format!("не форма: {e}")]), opts),
@@ -994,7 +989,6 @@ fn build_one<'a>(xml: &str, opts: Opts<'a>) -> (Built, Opts<'a>) {
     let fmt = if ctx.opts.format == "85" { "85".to_string() } else { "83".to_string() };
     static SCHEMA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^2\.(\d+)$").unwrap());
     ctx.source_schema_minor = SCHEMA.captures(attr(form, "version").unwrap_or("")).map(|m| m[1].parse().unwrap()).unwrap_or(f64::INFINITY);
-    let has_main = has_main_form_attribute(form);
     ctx.attribute_scope.extend_attrs(&doc.attrs);
     ctx.attribute_scope.extend_attrs(&form.attrs);
     if let Some(ae) = form.kid("Attributes") {
@@ -1334,7 +1328,7 @@ fn build_one<'a>(xml: &str, opts: Opts<'a>) -> (Built, Opts<'a>) {
         items_825(&mut tree);
     }
     let text = format!("\u{feff}{}", brace(&tree));
-    (Built { tree: Some(tree), text: Some(text), notes: ctx.notes, copy_paths: ctx.copy_paths, has_main_attribute: has_main }, ctx.opts)
+    (Built { tree: Some(tree), text: Some(text), notes: ctx.notes, copy_paths: ctx.copy_paths }, ctx.opts)
 }
 
 /// Текст формы: перевод строки перед каждой вложенной скобкой и перед закрывающей после закрывающей,

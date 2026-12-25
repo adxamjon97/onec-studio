@@ -165,13 +165,12 @@ fn font_cell7(el: &Element, ctx: &Ctx, kind: i32) -> Option<Vec<B>> {
             out.push(l(vec![tk(rf)]));
         } else if rf.starts_with("0:") && is_uuid(&rf[2..].to_lowercase()) {
             out.push(l(vec![tk("0"), tk(rf[2..].to_lowercase())]));
-        } else if let Some(n) = rf.strip_prefix("style:") {
+        } else {
+            let n = rf.strip_prefix("style:")?;
             match STYLE_FONT_CODE.get(n) {
                 Some(code) => out.push(l(vec![tk(code.clone())])),
                 None => out.push(l(vec![tk("0"), tk(style_ref(n, ctx)?)])),
             }
-        } else {
-            return None;
         }
     }
     if a("height").is_some() {
@@ -516,7 +515,7 @@ pub fn assemble(
             inserts.push(Ins { at: f, set: "1".into(), add: vec![rec.clone()] });
         }
     }
-    inserts.sort_by(|a, b| b.at.cmp(&a.at));
+    inserts.sort_by_key(|i| std::cmp::Reverse(i.at));
     let mut out = c.list()?.clone();
     for x in inserts {
         out[x.at] = tk(x.set);

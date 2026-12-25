@@ -152,7 +152,7 @@ fn valid_comment(m: &Module, block: &[Node], e: Node, check_assignment: bool) ->
                 let name = m.src(x);
                 match block.first().filter(|s| s.kind() == "assignment_statement") {
                     Some(a) if a.child_by_field_name("left").is_some_and(|l| m.src(l).to_lowercase() == name.to_lowercase()) => {
-                        a.child_by_field_name("right").map_or(true, |r| valid_comment(m, block, r, false))
+                        a.child_by_field_name("right").is_none_or(|r| valid_comment(m, block, r, false))
                     }
                     _ => true,
                 }

@@ -68,8 +68,8 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
         let param = ancestors(s).find(|a| a.kind() == "parameter");
         // `Возврат "1.2.3.4"` in a function named like `Версия...`.
         let version_return = ancestors(s).any(|a| a.kind() == "return_statement")
-            && ancestors(s).find(|a| a.kind() == "function_definition").is_some_and(|f| excluded(f));
-        if statement.is_some_and(|n| excluded(n)) || param.is_some_and(|n| excluded(n)) || version_return {
+            && ancestors(s).find(|a| a.kind() == "function_definition").is_some_and(&excluded);
+        if statement.is_some_and(&excluded) || param.is_some_and(&excluded) || version_return {
             continue;
         }
         if re.version.is_match(content).unwrap_or(false) {

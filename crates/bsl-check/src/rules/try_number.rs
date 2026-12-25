@@ -11,7 +11,7 @@ pub fn in_try_part(n: tree_sitter::Node) -> bool {
     for a in ancestors(n) {
         if a.kind() == "try_statement" {
             let except = kids(a).into_iter().find(|k| k.kind() == "EXCEPT_KEYWORD");
-            if except.map_or(true, |e| child.start_byte() < e.start_byte()) {
+            if except.is_none_or(|e| child.start_byte() < e.start_byte()) {
                 return true;
             }
         }

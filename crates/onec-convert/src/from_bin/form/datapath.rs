@@ -134,11 +134,10 @@ pub fn list_tilde(ctx: &Ctx, owner: &Attr, field: &str) -> bool {
             }
         }
     }
-    if conf && field == "DefaultPicture" && list_has_main_table(&lp) {
-        if crate::re!(r"^(?:Enum|FilterCriterion)\.").is_match(&ctx.opts.ref_name(&main_id()).unwrap_or_default()) {
+    if conf && field == "DefaultPicture" && list_has_main_table(&lp)
+        && crate::re!(r"^(?:Enum|FilterCriterion)\.").is_match(&ctx.opts.ref_name(&main_id()).unwrap_or_default()) {
             return true;
         }
-    }
     if owner.manual {
         return owner.avail.as_ref().is_some_and(|a| !a.contains(field));
     }
@@ -309,8 +308,8 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
             }
         }
     }
-    if !owner.avail_fields && eng && !has_main {
-        if !qtext.is_empty() {
+    if !owner.avail_fields && eng && !has_main
+        && !qtext.is_empty() {
             let ru = std_ru(field).unwrap_or_default();
             let re = super::super::dyn_re(&format!(r"(?i)(?:НЕОПРЕДЕЛЕНО|UNDEFINED)\s+(?:КАК|AS)\s+{}(?:$|[^А-Яа-яЁё_0-9A-Za-z])", regex::escape(&ru)));
             if re.is_ok_and(|r| r.is_match(&projection())) {
@@ -318,7 +317,6 @@ fn manual_config_tilde(ctx: &Ctx, owner: &Attr, field: &str, lp: &std::collectio
             }
             return !query_fields(&qtext).contains(&ru);
         }
-    }
     if !owner.avail_fields && field == "Code" && !qtext.is_empty() && has_main && crate::re!(r"^(?:Catalog|Document)\.").is_match(&main_name) {
         let sel = query_fields(&qtext);
         if sel.contains("Ссылка") && !std_ru(field).is_some_and(|r| sel.contains(&r)) && !sel.contains(field) && !star(&qtext) {
@@ -537,6 +535,7 @@ pub fn foreign_member(ctx: &Ctx, owner: Option<&Attr>, id: &str) -> bool {
 }
 
 /// DataPath cells → the path the export writes; None when it cannot name it.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn data_path(ctx: &Ctx, v: Option<&B>) -> Option<String> {
     let v = list(v)?;
     let v1 = list(v.get(1))?;
@@ -788,8 +787,8 @@ pub fn data_path(ctx: &Ctx, v: Option<&B>) -> Option<String> {
                             parts.truncate(1);
                         }
                     }
-                    if (ctx.opts.hooks.is_none() || field_tilde) && (!o.manual || ((ctx.opts.hooks.is_some() || o.main_table) && std_field_english(stored))) && secondary.is_some() {
-                        second = format!("~{}.{}", o.name, secondary.unwrap());
+                    if let Some(secondary) = secondary.filter(|_| (ctx.opts.hooks.is_none() || field_tilde) && (!o.manual || ((ctx.opts.hooks.is_some() || o.main_table) && std_field_english(stored)))) {
+                        second = format!("~{}.{}", o.name, secondary);
                         second_at = parts.len() as i64 + 1;
                     }
                     parts.push(field_name);
@@ -838,6 +837,7 @@ fn tv_str(name: &str) -> &'static str {
 }
 
 /// A path the export cannot name, written as its cells (ibcmd: `1000001/0:uuid/-4`).
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn raw_data_path(ctx: &Ctx, v: Option<&B>) -> Option<String> {
     let v = list(v)?;
     let v1 = list(v.get(1));
@@ -887,10 +887,10 @@ pub fn raw_data_path(ctx: &Ctx, v: Option<&B>) -> Option<String> {
 /// A table over a value table attribute or a tabular section of the object: it has a row filter.
 pub fn filterable(ctx: &Ctx, v: &[B]) -> bool {
     match num(v.first()) {
-        Some(n) if n == 1.0 => ctx
+        Some(1.0) => ctx
             .attr(&js_opt(list(v.get(1)).and_then(|l| l.first())))
             .is_some_and(|a| holds(&a.rec[..a.rec.len().min(13)], "acf6192e-81ca-46ef-93a6-5a6968b78663")),
-        Some(n) if n == 2.0 => ctx.opts.tabular(v.get(2)),
+        Some(2.0) => ctx.opts.tabular(v.get(2)),
         _ => false,
     }
 }

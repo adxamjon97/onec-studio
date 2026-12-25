@@ -64,9 +64,7 @@ pub fn prop_lines(src: &str) -> HashMap<String, String> {
     while i < b.len() {
         let sep = if b[i] == b'\r' && b.get(i + 1) == Some(&b'\n') {
             2
-        } else if b[i] == b'\n' {
-            1
-        } else if b[i] == b'\r' && {
+        } else if b[i] == b'\n' || b[i] == b'\r' && {
             let mut j = i + 1;
             while j < b.len() && (b[j] == b' ' || b[j] == b'\t') {
                 j += 1;
@@ -114,8 +112,8 @@ pub fn prop_lines(src: &str) -> HashMap<String, String> {
         if depth < 0 && m.is_some() && indent.len() > pi.len() {
             depth = indent.len() as i64;
         }
-        if indent.len() as i64 == depth && m.is_some() {
-            let name = m.unwrap()[1].to_string();
+        if let Some(m) = m.as_ref().filter(|_| indent.len() as i64 == depth) {
+            let name = m[1].to_string();
             if !out.contains_key(&name) {
                 order.push(name.clone());
             }
@@ -213,11 +211,11 @@ pub fn present_of_pub(rule: &Value, rec: &Rec) -> bool {
     if present.contains(&key) {
         return true;
     }
-    pr.get("any").and_then(Value::as_array).map_or(false, |any| {
+    pr.get("any").and_then(Value::as_array).is_some_and(|any| {
         any.iter().any(|x| {
             let p = x.get(0).and_then(Value::as_str).unwrap_or("");
             let want = x.get(1).and_then(Value::as_str).unwrap_or("");
-            at_rec(rec, p).map_or(false, |w| sv(&w) != want)
+            at_rec(rec, p).is_some_and(|w| sv(&w) != want)
         })
     })
 }
@@ -367,8 +365,7 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
         let mut st = by_state.get(&state).cloned();
         let mut pid = if st.as_deref() == Some("4") { notify_by_name.get(&pname).cloned() } else { by_name.get(&pname).cloned() };
         let type_property = extended_type_property(kind, &pname);
-        if state == "MultiState" && type_property.is_some() {
-            let tp = type_property.unwrap();
+        if let Some(tp) = type_property.filter(|_| state == "MultiState") {
             let ep = kid(props, &pname);
             let pe = kid(ep, "ExtendValue");
             let notify = kid(ep, "NotifyValue");
@@ -398,7 +395,7 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
         if ctx.profile == "854"
             && adopted
             && type_property.is_some()
-            && value.map_or(false, |v| attr(v, "xsi:type") != Some("xr:ExtendedProperty"))
+            && value.is_some_and(|v| attr(v, "xsi:type") != Some("xr:ExtendedProperty"))
             && (state == "CheckedAuto" || state == "CheckedManual")
         {
             pid = type_property.map(str::to_string);
@@ -439,7 +436,7 @@ pub fn write_head(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, where_
     } else if adopted && adopted_type_needs_state(kind) {
         let type_el = kid(props, "Type");
         let has_type = has(&pairs, EXTENDED_TYPE_PROPERTY);
-        if type_el.map_or(false, |e| attr(e, "xsi:type") != Some("xr:ExtendedProperty")) && !has_type {
+        if type_el.is_some_and(|e| attr(e, "xsi:type") != Some("xr:ExtendedProperty")) && !has_type {
             pairs.push((B::from(EXTENDED_TYPE_PROPERTY), B::from("2")));
         }
         if type_el.is_none() && has_type {
@@ -668,8 +665,8 @@ fn infer_extended_files(ctx: &Ctx, kind: &str, base: Option<&str>, property_ids:
 pub fn derived_id(id: &str, suffix: &str) -> String {
     let mut block = [0u8; 64];
     let hex: String = id.chars().filter(|c| *c != '-').collect();
-    for i in 0..16 {
-        block[i] = u8::from_str_radix(hex.get(i * 2..i * 2 + 2).unwrap_or("00"), 16).unwrap_or(0);
+    for (i, b) in block.iter_mut().enumerate().take(16) {
+        *b = u8::from_str_radix(hex.get(i * 2..i * 2 + 2).unwrap_or("00"), 16).unwrap_or(0);
     }
     let sb: Vec<u16> = suffix.encode_utf16().collect();
     for (j, c) in sb.iter().enumerate() {
@@ -868,7 +865,7 @@ pub fn write_internal(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, sr
         }
     }
     let Some(tpl) = tpl else { return };
-    if ii.map_or(true, |i| i.children.is_empty()) || tpl == "-" || tpl == "<InternalInfo/>" {
+    if ii.is_none_or(|i| i.children.is_empty()) || tpl == "-" || tpl == "<InternalInfo/>" {
         return;
     }
     let tl: Vec<String> = tpl.replace("{name}", &rec.name).replace("{owner}", owner.unwrap_or("")).split('\n').map(str::to_string).collect();
@@ -881,13 +878,13 @@ pub fn write_internal(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, sr
     let Some(at) = body.iter().position(|l| l == "<InternalInfo>") else { return };
     let part = crate::re!(r"(\{@[^}]*\}|\{id\}|\{\?[^}]*\})");
     let uuid_src = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-    for i in 0..tl.len().saturating_sub(1) {
+    for (i, t) in tl.iter().enumerate().take(tl.len().saturating_sub(1)) {
         let Some(line) = body.get(at + i) else { break };
         let mut paths = Vec::new();
         let mut pat = String::from("^");
         let mut last = 0;
-        for m in part.find_iter(&tl[i]) {
-            pat.push_str(&regex::escape(&tl[i][last..m.start()]));
+        for m in part.find_iter(t) {
+            pat.push_str(&regex::escape(&t[last..m.start()]));
             let p = m.as_str();
             if let Some(x) = p.strip_prefix("{@") {
                 paths.push(x.trim_end_matches('}').to_string());
@@ -897,7 +894,7 @@ pub fn write_internal(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, sr
             }
             last = m.end();
         }
-        pat.push_str(&regex::escape(&tl[i][last..]));
+        pat.push_str(&regex::escape(&t[last..]));
         pat.push('$');
         let re = regex::Regex::new(&pat).unwrap();
         let Some(mm) = re.captures(line) else {

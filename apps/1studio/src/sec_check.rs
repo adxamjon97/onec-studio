@@ -117,8 +117,8 @@ impl Studio {
 
         let c = &mut self.check;
         let mut u = widgets::card(ui, &fx, list);
-        if let Some(j) = c.job.as_mut() {
-            if j.running() {
+        if let Some(j) = c.job.as_mut()
+            && j.running() {
                 let note = j.lines_from(j.line_count().saturating_sub(1)).pop().map(|l| l.text).unwrap_or_default();
                 let title = trf("Проверка · {}", &[&proc::duration_text(j.elapsed())]);
                 if widgets::progress_line(&mut u, id("check-p"), &title, &note, j.fraction()) {
@@ -126,7 +126,6 @@ impl Studio {
                 }
                 u.add_space(8.0);
             }
-        }
         if let Some(e) = &c.error {
             u.label(egui::RichText::new(e).font(kit::sans(T_SMALL)).color(l.bad));
         }

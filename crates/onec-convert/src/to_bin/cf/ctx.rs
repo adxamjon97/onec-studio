@@ -74,14 +74,12 @@ pub struct Ctx<'a> {
     pub config_compatibility: u32,
     pub row_number_compatibility: u32,
     pub declared_compatibility: u32,
-    pub configuration_id: Option<String>,
     pub default_extension_language: Option<String>,
     /// the object being written: kind and full name (exportCtx.cur)
     pub cur_kind: String,
     pub cur_full: String,
     pub form_catalog_hierarchy: Option<HashMap<String, bool>>,
     pub form_document_posting: Option<HashMap<String, String>>,
-    pub has_dynamic_list_server_state: bool,
     /// Help streams built at the end, when every name has its id: (stream, Ext/ folder).
     pub help_pending: Vec<(String, String)>,
     /// full name of a member (`Catalog.X.Form.Y`) -> id

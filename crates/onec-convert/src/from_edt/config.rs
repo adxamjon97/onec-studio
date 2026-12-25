@@ -1,5 +1,5 @@
-//! EDT -> XML для корня конфигурации: Configuration.mdo -> Configuration.xml + Languages/*.xml
-//! + Ext/MainSectionPicture.xml, Splash.xml, Logo.xml, Help.xml. Перенос config-rev.mjs (v8conv, MIT).
+//! EDT -> XML для корня конфигурации: Configuration.mdo -> Configuration.xml + Languages/*.xml +
+//! Ext/MainSectionPicture.xml, Splash.xml, Logo.xml, Help.xml. Перенос config-rev.mjs (v8conv, MIT).
 //! Значения, которые EDT опускает (false, пусто, по умолчанию), восстанавливаются по таблицам свойств.
 use super::object::format_of_project;
 use crate::common::fs::{read_file, strip_bom};

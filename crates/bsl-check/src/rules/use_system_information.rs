@@ -6,7 +6,7 @@ use crate::{Diagnostic, Module};
 pub static RULE: Rule = Rule { key: "UseSystemInformation", kind: "SECURITY_HOTSPOT", severity: "CRITICAL", default_on: false, check };
 
 /// The type name of `Новый Тип(...)` or `Новый("Тип", ...)`.
-pub fn new_type<'a>(m: &'a Module, n: tree_sitter::Node) -> Option<String> {
+pub fn new_type(m: &Module, n: tree_sitter::Node) -> Option<String> {
     if let Some(t) = n.child_by_field_name("type") {
         let s = m.src(t);
         return Some(s.trim_matches('"').to_string());

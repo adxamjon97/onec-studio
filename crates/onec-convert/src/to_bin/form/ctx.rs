@@ -20,6 +20,8 @@ pub type TableTypeFn<'a> = dyn Fn(&str) -> Option<String> + 'a;
 
 /// Id по имени.
 pub type NameFn<'a> = dyn Fn(&str) -> Option<String> + 'a;
+/// Ячейка по имени.
+pub type CellFn<'a> = dyn Fn(&str) -> Option<B> + 'a;
 
 /// The options of a form build.
 pub struct Opts<'a> {
@@ -51,7 +53,7 @@ pub struct Opts<'a> {
     pub parent_command_ids: Option<HashMap<String, String>>,
     pub parent_main_type: Option<String>,
     /// команда интерфейса (регистра и т.п.) по имени -> ячейка
-    pub interface_command: Option<Box<dyn Fn(&str) -> Option<B> + 'a>>,
+    pub interface_command: Option<Box<CellFn<'a>>>,
     /// id типа по имени (cfg:CatalogRef.X)
     pub type_id: Option<Box<NameFn<'a>>>,
     /// форма заимствована расширением

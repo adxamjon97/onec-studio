@@ -281,8 +281,11 @@ fn xml_text(b: &[u8], lf: &Lf) -> Vec<u8> {
     }
 }
 
+/// Files of the export: (relative path, bytes).
+pub type OutFiles = Vec<(String, Vec<u8>)>;
+
 pub enum Produced {
-    Files(Vec<(String, Vec<u8>)>),
+    Files(OutFiles),
     Pending(&'static str),
 }
 
@@ -321,7 +324,7 @@ pub fn produce(src: &Path, p: &Plan) -> Result<Produced> {
 }
 
 /// Обратные конвертеры форматов: None - формат ещё не переносится.
-fn convert(src: &Path, converter: &str, rel: &str) -> Result<Option<Vec<(String, Vec<u8>)>>> {
+fn convert(src: &Path, converter: &str, rel: &str) -> Result<Option<OutFiles>> {
     use super::misc;
     Ok(Some(match converter {
         "configuration" => super::config::configuration(src, rel)?,
@@ -357,8 +360,8 @@ pub fn edt2xml(project: &Path, out: &Path) -> Result<Stats> {
         Failed(String),
     }
     let next = AtomicUsize::new(0);
-    let results: Vec<Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>> =
-        items.iter().map(|_| Mutex::new(None)).collect();
+    type Slot = Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>;
+    let results: Vec<Slot> = items.iter().map(|_| Mutex::new(None)).collect();
     let threads = crate::common::threads(16);
     std::thread::scope(|sc| {
         for _ in 0..threads {

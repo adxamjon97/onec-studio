@@ -91,7 +91,8 @@ pub fn read_files_filtered(
     );
     let fpart = t.desc.field_index("PARTNO");
     // name -> (created, modified, parts)
-    let mut files: BTreeMap<String, ([u16; 6], [u16; 6], BTreeMap<u32, Vec<u8>>)> = BTreeMap::new();
+    type Parts = ([u16; 6], [u16; 6], BTreeMap<u32, Vec<u8>>);
+    let mut files: BTreeMap<String, Parts> = BTreeMap::new();
     let mut buf = Vec::new();
     let total = t.slots();
     for s in 1..total {

@@ -217,7 +217,7 @@ impl Module {
                 .into_iter()
                 .flatten()
                 .filter_map(|(_, c)| {
-                    c.child_by_field_name("name").map(|n| (n, c.prev_sibling().map_or(true, |p| p.kind() != ".")))
+                    c.child_by_field_name("name").map(|n| (n, c.prev_sibling().is_none_or(|p| p.kind() != ".")))
                 })
                 .collect()
         })

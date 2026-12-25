@@ -95,13 +95,12 @@ fn children(lines: &[&str], from: usize, to: usize, indent: usize) -> Vec<Node> 
     let mut out = Vec::new();
     let mut i = from;
     while i < to {
-        if indent_of(lines[i]) == indent {
-            if let Some(n) = node(lines, i) {
+        if indent_of(lines[i]) == indent
+            && let Some(n) = node(lines, i) {
                 i = n.end + 1;
                 out.push(n);
                 continue;
             }
-        }
         i += 1;
     }
     out

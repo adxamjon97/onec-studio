@@ -106,7 +106,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
             }
         };
         if let Some(info) = info {
-            out.push(r.node(m, name, &message(m.src(name), &info_hint(&info))));
+            out.push(r.node(m, name, message(m.src(name), &info_hint(&info))));
         }
     }
     // the platform

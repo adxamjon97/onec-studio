@@ -215,7 +215,7 @@ fn parse_root(r: &[u8]) -> Result<(String, Vec<u32>)> {
 /// Table descriptions: UTF-16LE in 8.2.14, UTF-8 in 8.3.8 (both detected by content).
 pub(crate) fn decode_text(b: &[u8]) -> String {
     if b.len() >= 2 && b[1] == 0 {
-        let u: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
         String::from_utf16_lossy(&u)
     } else {
         brace::utf8_text(b)

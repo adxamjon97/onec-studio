@@ -156,6 +156,7 @@ impl Fx {
 
     /// A liquid-glass pane: blurs and refracts what is already painted under `rect`, lays tint, rim and border.
     /// The content of the pane is painted by the caller afterwards with ordinary egui calls.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)] // `!(x > 0.0)` on purpose: a NaN opacity draws nothing too
     pub fn glass(&self, painter: &egui::Painter, rect: egui::Rect, radius: f32, glass: &Glass) {
         let mut glass = *glass;
         glass.opacity = (glass.opacity * painter.opacity()).min(1.0); // a callback is not faded by egui itself
@@ -743,6 +744,7 @@ impl Gl {
     }
 
     /// One blur pass: region `to` of level `dst` from region `from` of level `src`.
+    #[allow(clippy::too_many_arguments)] // one GL draw call: its inputs, kept flat
     unsafe fn pass(
         &mut self,
         gl: &glow::Context,
@@ -803,7 +805,7 @@ impl Gl {
             return Ok(());
         }
         let size = (w.min(MAX_BACK), h.min(MAX_BACK));
-        if self.back.as_ref().map_or(true, |(t, _)| (t.w, t.h) != size) {
+        if self.back.as_ref().is_none_or(|(t, _)| (t.w, t.h) != size) {
             if let Some((old, _)) = self.back.take() {
                 old.delete(gl);
             }
@@ -857,6 +859,7 @@ impl Gl {
         Ok(())
     }
 
+    #[allow(clippy::manual_clamp)] // max().min() turns NaN into a bound; clamp() would pass NaN on to the GPU
     unsafe fn glass(
         &mut self,
         gl: &glow::Context,

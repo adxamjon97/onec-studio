@@ -309,13 +309,11 @@ impl Studio {
 
     pub fn poll_releases(&mut self, ctx: &egui::Context) {
         // a product asked for on the command line: opened from the cache once the window is up
-        if self.releases.statuses.is_empty() && self.releases.status_task.is_none() && self.releases.error.is_none() {
-            if let Some(p) = self.releases.product.clone() {
-                if self.releases.version.is_none() {
+        if self.releases.statuses.is_empty() && self.releases.status_task.is_none() && self.releases.error.is_none()
+            && let Some(p) = self.releases.product.clone()
+                && self.releases.version.is_none() {
                     self.open_product(ctx, &p, false);
                 }
-            }
-        }
         let r = &mut self.releases;
         let mut bad: Option<(&str, String)> = None;
         if let Some(res) = r.status_task.as_mut().and_then(Task::poll) {
@@ -360,11 +358,10 @@ impl Studio {
                     if title == tr("вход") {
                         r.login = None;
                         r.error = None;
-                        if let Some(l) = &r.loader {
-                            if let Ok(a) = l.lock() {
+                        if let Some(l) = &r.loader
+                            && let Ok(a) = l.lock() {
                                 r.login_name = a.settings.login.clone();
                             }
-                        }
                     }
                     let nick = r.product.clone();
                     self.toast_ok(ctx, tr("Готово"), msg);
@@ -375,11 +372,10 @@ impl Studio {
                     return;
                 }
                 Err(e) => {
-                    if title == tr("вход") {
-                        if let Some(l) = r.login.as_mut() {
+                    if title == tr("вход")
+                        && let Some(l) = r.login.as_mut() {
                             l.error = Some(e.clone());
                         }
-                    }
                     bad = Some((tr("Не получилось"), e));
                 }
             }
@@ -588,11 +584,10 @@ impl Studio {
                 }
             }
         });
-        if let Some(k) = toggle {
-            if !self.releases.tree_open.remove(&k) {
+        if let Some(k) = toggle
+            && !self.releases.tree_open.remove(&k) {
                 self.releases.tree_open.insert(k);
             }
-        }
         if let Some(n) = open_p {
             let key = format!("p:{n}");
             if self.releases.product.as_deref() == Some(n.as_str()) {
@@ -636,15 +631,14 @@ impl Studio {
             widgets::progress_line(&mut u, id("files-p"), tr("Файлы"), "", None);
         }
         let work_running = self.releases.work.is_some();
-        if let Some(t) = &self.releases.work {
-            if t.title != tr("вход") {
+        if let Some(t) = &self.releases.work
+            && t.title != tr("вход") {
                 let f = t.fraction();
                 if widgets::progress_line(&mut u, id("work-p"), &t.title, &t.note(), (f > 0.0).then_some(f)) {
                     t.cancel();
                 }
                 u.add_space(6.0);
             }
-        }
         let status = self.releases.statuses.iter().find(|s| s.release.version == version).cloned();
         let kind = self.releases.product_kind(&nick);
         let n_chosen = self.releases.chosen.iter().filter(|c| **c).count();
@@ -673,15 +667,14 @@ impl Studio {
                     Ok(trf("{} ({}) установлена в {}", &[&i.name, &kind_label(kind), &i.templates]))
                 });
             }
-            if matches!(kind, Kind::Platform | Kind::Edt) {
-                if let Some(dir) = self.releases.loader.as_ref().and_then(|l| l.try_lock().ok()).and_then(|a| onec_releases::install::release_dir(&a.store, &a.settings, &nick, &version)) {
+            if matches!(kind, Kind::Platform | Kind::Edt)
+                && let Some(dir) = self.releases.loader.as_ref().and_then(|l| l.try_lock().ok()).and_then(|a| onec_releases::install::release_dir(&a.store, &a.settings, &nick, &version)) {
                     if kit::icon_btn(icons::FOLDER_OPEN, tr("Открыть папку загрузки")).show(ui).clicked() {
                         widgets::open_path(&dir);
                     }
                     let hint = onec_releases::install::hint(kind, &dir);
                     kit::tip(ui.label(egui::RichText::new(tr("как установить?")).font(kit::sans(T_META)).color(l.text3)), &hint);
                 }
-            }
         });
         u.add_space(6.0);
         let mut section = String::new();

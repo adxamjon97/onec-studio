@@ -928,11 +928,10 @@ pub fn build_item(el: &Element, ctx: &mut Ctx) -> Option<Child> {
             }
         }
     }
-    if was_moved && el.kid("DataPath").is_none() && (field_cls || tag == "Table") {
-        if lst(&c).get(11).and_then(|x| x.list()).is_some_and(|x| x.first().and_then(|y| y.token()) != Some("0")) {
+    if was_moved && el.kid("DataPath").is_none() && (field_cls || tag == "Table")
+        && lst(&c).get(11).and_then(|x| x.list()).is_some_and(|x| x.first().and_then(|y| y.token()) != Some("0")) {
             lst_mut(&mut c)[11] = ts(&["0"]);
         }
-    }
     if tag == "GanttChartField" && head(&c) == "48" && comps.iter().any(|(k, _)| k == "companion?") {
         sk.flags.retain(|(k, _)| k != "companion?");
         sk.flags.push(("companion?".into(), 56));
@@ -952,8 +951,8 @@ pub fn build_item(el: &Element, ctx: &mut Ctx) -> Option<Child> {
         return None;
     };
     let inline = comps.iter().find(|(k, _)| k == "__inline").map(|x| x.1.clone());
-    if tag == "Table" && inline.is_some() && head(&rec) == "73" {
-        table_row_actions(&mut rec, inline.as_ref().unwrap(), el, ctx, &comps);
+    if let Some(inline) = inline.as_ref().filter(|_| tag == "Table" && head(&rec) == "73") {
+        table_row_actions(&mut rec, inline, el, ctx, &comps);
     }
     let mut extra = table_extra;
     if !list_props.is_empty() {

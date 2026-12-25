@@ -508,7 +508,6 @@ fn list_form_back(tag: &str, query: &str, main: &str, always: &str) -> String {
     let (a, b) = (t.find("<Resource uuid=").unwrap(), t.find("</Resource>").unwrap() + "</Resource>".len());
     let dim = t[a..b]
         .replace("<Resource uuid=\"", "<Dimension uuid=\"1")
-        .replacen("\"", "\"", 1)
         .replace("</Resource>", "</Dimension>")
         .replace("<Name>Значение</Name>", "<Name>Документ</Name>")
         .replace("<v8:content>Значение</v8:content>", "<v8:content>Документ</v8:content>")

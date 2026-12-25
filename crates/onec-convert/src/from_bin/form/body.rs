@@ -190,8 +190,7 @@ fn form_body(tree: Vec<B>, opts: Opts, w: &mut W) -> Ctx {
     if ctx.opts.v85 {
         ctx.row_action_panels = Some(Vec::new());
     }
-    let mut d = Done::default();
-    d.raw = Some(k.c.clone());
+    let mut d = Done { raw: Some(k.c.clone()), ..Default::default() };
     {
         let kc = k.c.clone();
         d.set("MobileDeviceCommandBarContent", move |ctx, w| mobile_command_bar_xml(ctx, w, &kc));
@@ -229,7 +228,7 @@ fn form_body(tree: Vec<B>, opts: Opts, w: &mut W) -> Ctx {
         });
         let kids = k.children.clone();
         d.set("ChildItems", move |ctx, w| children(ctx, w, &kids));
-        d.set("Attributes", |ctx, w| attributes_xml(ctx, w));
+        d.set("Attributes", attributes_xml);
         for (tag, code) in [("ReportResult", "5"), ("DetailsData", "6"), ("VariantAppearance", "20")] {
             let (v, n) = (k.ext(code).cloned(), k.ext_num(code).map(String::from));
             d.set(tag, move |ctx, w| form_attr_ref(ctx, w, tag, v.as_ref(), n.as_deref()));
@@ -250,9 +249,9 @@ fn form_body(tree: Vec<B>, opts: Opts, w: &mut W) -> Ctx {
                 w.leaf("CustomSettingsFolder", &x);
             }
         });
-        d.set("Commands", |ctx, w| commands_xml(ctx, w));
-        d.set("Parameters", |ctx, w| parameters_xml(ctx, w));
-        d.set("CommandInterface", |ctx, w| command_interface_xml(ctx, w));
+        d.set("Commands", commands_xml);
+        d.set("Parameters", parameters_xml);
+        d.set("CommandInterface", command_interface_xml);
         let cc = c.clone();
         d.set("Events", move |ctx, w| events_xml(ctx, w, "Form", &cc, Unknown::No));
         let cc = c.clone();
@@ -372,8 +371,7 @@ fn form_command_set(ctx: &mut Ctx, w: &mut W, c: &[B]) {
         let first = main_type.as_ref().and_then(|t| t.first().cloned().flatten());
         if ctx.main_attr.is_none() || plain_only {
             names.retain(|n| PLAIN_FORM_COMMANDS.contains(&n.as_str()));
-        } else if first.as_deref() == Some("cfg:DynamicList") {
-            let mi = ctx.main_attr.unwrap();
+        } else if let Some(mi) = ctx.main_attr.filter(|_| first.as_deref() == Some("cfg:DynamicList")) {
             let mut tables: Vec<(&String, &Vec<B>)> = ctx
                 .item_cells
                 .iter()
@@ -509,6 +507,7 @@ fn roles_xml(ctx: &mut Ctx, w: &mut W, tag: &str, cell: Option<&B>) {
     w.close(tag);
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 fn functional_options_xml(ctx: &mut Ctx, w: &mut W, cell: Option<&B>) {
     let Some(c) = list(cell) else { return };
     if !is(c.first(), "0") || !(num(c.get(1)).unwrap_or(0.0) > 0.0) {
@@ -557,6 +556,7 @@ fn attr_type_name(ctx: &Ctx, rec: &[B]) -> String {
     }
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 fn use_always_xml(ctx: &mut Ctx, w: &mut W, r: &[B]) {
     let id = js_opt(at_c(r, &[1, 0]));
     if ctx.attr(&id).is_none() {
@@ -635,6 +635,7 @@ fn use_always_xml(ctx: &mut Ctx, w: &mut W, r: &[B]) {
     w.close("UseAlways");
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 fn save_xml(ctx: &mut Ctx, w: &mut W, r: &[B]) {
     let Some(v) = list(r.get(9)) else { return };
     let n = num(v.get(1)).unwrap_or(0.0);
@@ -758,10 +759,10 @@ fn attribute_columns_xml(ctx: &mut Ctx, w: &mut W, item: Option<Attr>, is_list: 
         let p = g.path.list().cloned().unwrap_or_default();
         let last = list(p.get(num(p.first()).unwrap_or(0.0) as usize)).cloned();
         let table = data_path(ctx, Some(&g.path));
-        if table.is_none() && is_list && item.fields.is_some() && is(p.first(), "2") {
+        if let Some(fields) = item.fields.as_ref().filter(|_| table.is_none() && is_list && is(p.first(), "2")) {
             if let Some(l) = last.as_ref().filter(|l| l.len() == 1) {
                 let f = js(&l[0]);
-                if !f.starts_with('0') && digits(&f) && item.fields.as_ref().unwrap().get(&f).is_none() {
+                if !f.starts_with('0') && digits(&f) && fields.get(&f).is_none() {
                     return false;
                 }
             }
@@ -1163,6 +1164,7 @@ struct CiItem {
     visible: B,
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 fn command_interface_xml(ctx: &mut Ctx, w: &mut W) {
     let mut out: Vec<(&str, Vec<CiItem>)> = Vec::new();
     for (at, sec) in [(6, "NavigationPanel"), (7, "CommandBar")] {
@@ -1215,8 +1217,8 @@ fn command_interface_xml(ctx: &mut Ctx, w: &mut W) {
             let g = list(r.get(5));
             let g1 = g.and_then(|g| g.get(1)).map(js).filter(|s| !s.is_empty() && s != "0");
             let grp = g1.as_ref().and_then(|u| tstr("CI_GROUPS", u).map(String::from).or_else(|| ctx.opts.ref_name(u)).or_else(|| is_uuid(u).then(|| u.clone())));
-            if g1.is_some() && grp.is_none() {
-                return ctx.note(format!("CommandInterface: группа {}", g1.unwrap()));
+            if let (Some(g1), None) = (&g1, &grp) {
+                return ctx.note(format!("CommandInterface: группа {g1}"));
             }
             let ty = match tok(r.get(4)) {
                 "0" => Some("Auto"),

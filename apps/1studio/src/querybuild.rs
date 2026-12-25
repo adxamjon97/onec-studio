@@ -535,12 +535,11 @@ pub fn parse(text: &str) -> Option<Query> {
                         if let Some(inner) = strip_kw(&e, a.word()).and_then(|x| x.strip_prefix('(')).and_then(|x| x.strip_suffix(')')) {
                             sel.agg = a;
                             sel.expr = inner.trim().to_string();
-                            if a == Agg::Count {
-                                if let Some(d) = strip_kw(inner.trim(), "РАЗЛИЧНЫЕ") {
+                            if a == Agg::Count
+                                && let Some(d) = strip_kw(inner.trim(), "РАЗЛИЧНЫЕ") {
                                     sel.agg = Agg::CountDistinct;
                                     sel.expr = d.trim().to_string();
                                 }
-                            }
                         }
                     }
                     if sel.expr.to_lowercase().starts_with("выбрать") {

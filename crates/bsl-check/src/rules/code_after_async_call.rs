@@ -72,7 +72,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
         }
         if let Some(stmt) = ancestors(c).find(|a| is_statement(a.kind())) {
             if code_after(stmt) {
-                out.push(r.node(m, c, &format!("Проверьте корректность выполнения кода после асинхронного метода <{name}>")));
+                out.push(r.node(m, c, format!("Проверьте корректность выполнения кода после асинхронного метода <{name}>")));
             }
         }
     }

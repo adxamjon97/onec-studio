@@ -352,7 +352,7 @@ fn pretty_sexp(root: &bsl_check::tree_sitter::Node, text: &str) -> String {
         out.push('(');
         out.push_str(n.kind());
         let mut c = n.walk();
-        let kids: Vec<_> = n.children(&mut c).map(|k| k).collect();
+        let kids: Vec<_> = n.children(&mut c).collect();
         if kids.iter().all(|k| !k.is_named()) {
             let t = &text[n.byte_range()];
             if t.chars().count() <= 80 && !t.contains('\n') {
@@ -573,11 +573,13 @@ fn run_tool(matches: clap::ArgMatches) -> Result<()> {
     match cli.cmd {
         Cmd::FormBuild { input, format, fake_refs } => {
             let xml = std::fs::read_to_string(&input)?;
-            let mut o = to_bin::form::ctx::Opts::default();
-            o.format = format;
-            o.pattern = Some(Box::new(|_: &crate::tree::parse::Element, _: &mut dyn FnMut(String)| {
-                to_bin::brace::B::L(vec![to_bin::brace::B::S("Pattern".into())])
-            }));
+            let mut o = to_bin::form::ctx::Opts {
+                format,
+                pattern: Some(Box::new(|_: &crate::tree::parse::Element, _: &mut dyn FnMut(String)| {
+                    to_bin::brace::B::L(vec![to_bin::brace::B::S("Pattern".into())])
+                })),
+                ..Default::default()
+            };
             if fake_refs {
                 o.ref_id = Some(Box::new(|n: &str| {
                     let mut h: u64 = 0;

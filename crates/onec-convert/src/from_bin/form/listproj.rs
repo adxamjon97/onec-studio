@@ -18,7 +18,7 @@ pub fn std_en(ru: &str) -> Option<&'static str> {
 }
 /// STD_FIELD_RUSSIAN: a standard field's Russian name by its English one.
 pub fn std_ru(en: &str) -> Option<&'static str> {
-    t("STD_FIELD_NAMES").as_object().and_then(|m| m.iter().filter(|(_, v)| v.as_str() == Some(en)).map(|(k, _)| k.as_str()).last())
+    t("STD_FIELD_NAMES").as_object().and_then(|m| m.iter().filter(|(_, v)| v.as_str() == Some(en)).map(|(k, _)| k.as_str()).next_back())
 }
 /// STD_FIELD_ENGLISH: the English name of a standard field.
 pub fn is_std_en(en: &str) -> bool {
@@ -356,7 +356,7 @@ pub fn projected_list_field_case(ctx: &Ctx, owner: &Attr, field: &str, secondary
             return None;
         }
         let selected = cache.cases.get(&field.to_lowercase()).cloned().flatten();
-        let Some(sel) = selected else { return None };
+        let sel = selected?;
         if cache.union || sel.alias || cache.cases.contains_key(&standard.to_lowercase()) {
             return None;
         }
@@ -449,7 +449,7 @@ pub fn required_list_field_unavailable(ctx: &Ctx, owner: Option<&Attr>, p: &Prop
             && ctx.opts.ref_name(&p.main_id()).is_some_and(|n| crate::re!(r"^InformationRegister\.[^.]+$").is_match(&n))
         {
             let sf = query_fields_full(&qt);
-            if sf.has(field) || sf.has(secondary.unwrap()) {
+            if sf.has(field) || secondary.is_some_and(|s| sf.has(s)) {
                 return false;
             }
         }

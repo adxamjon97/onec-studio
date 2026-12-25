@@ -191,9 +191,12 @@ impl Module {
     }
 }
 
+/// Class → object → indexes into the module list.
+pub type ModuleTree = Vec<(String, Vec<(String, Vec<usize>)>)>;
+
 /// The modules grouped as the tree shows them: class → object → indexes into `mods`.
-pub fn tree(mods: &[Module]) -> Vec<(String, Vec<(String, Vec<usize>)>)> {
-    let mut out: Vec<(String, Vec<(String, Vec<usize>)>)> = Vec::new();
+pub fn tree(mods: &[Module]) -> ModuleTree {
+    let mut out: ModuleTree = Vec::new();
     for (i, m) in mods.iter().enumerate() {
         if out.last().is_none_or(|(c, _)| *c != m.class) {
             out.push((m.class.clone(), Vec::new()));
@@ -250,10 +253,9 @@ pub fn detect(dir: &Path) -> Option<Project> {
             (if ext { Kind::Extension } else { Kind::Configuration }, folder_name.clone())
         } else if let Some(n) = first_dir(&src.join("ExternalDataProcessors")) {
             (Kind::Processor, n)
-        } else if let Some(n) = first_dir(&src.join("ExternalReports")) {
-            (Kind::Report, n)
         } else {
-            return None;
+            let n = first_dir(&src.join("ExternalReports"))?;
+            (Kind::Report, n)
         };
         let name = if matches!(kind, Kind::Processor | Kind::Report) { name } else { folder_name };
         return Some(Project { name, root: dir.to_path_buf(), kind, format: Format::Edt, base, platform });
@@ -347,7 +349,7 @@ pub fn scan(workspace: &Path) -> Vec<Project> {
             add(p, &mut out);
         }
     }
-    out.sort_by(|a, b| (a.kind, a.name.to_lowercase()).cmp(&(b.kind, b.name.to_lowercase())));
+    out.sort_by_key(|a| (a.kind, a.name.to_lowercase()));
     out
 }
 

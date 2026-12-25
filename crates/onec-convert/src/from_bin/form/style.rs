@@ -98,8 +98,8 @@ fn font_attrs(f: &[B], names: &dyn Fn(&str) -> Option<String>, compatibility: f6
     let kind = n(f.get(1));
     if kind == 0.0 {
         let (mut face, mut at) = (String::new(), 0usize);
-        for k in 3..f.len() {
-            if let B::S(s) = &f[k] {
+        for (k, x) in f.iter().enumerate().skip(3) {
+            if let B::S(s) = x {
                 face = s.clone();
                 at = k;
                 break;

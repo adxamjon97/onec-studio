@@ -412,10 +412,10 @@ pub fn main_table_select_all(query: &str, table: &str) -> Option<bool> {
     let q = strings_and_comments(query);
     let q = crate::re!(r"\{[^{}]*\}").replace_all(&q, " ").into_owned();
     let sel = words(&q, &["ВЫБРАТЬ", "SELECT"]);
-    let Some(&(_, start, _)) = sel.last() else { return None };
+    let &(_, start, _) = sel.last()?;
     let body = &q[start..];
     let from = words(body, &["ИЗ", "FROM"]);
-    let Some(&(fat, fend, _)) = from.first() else { return None };
+    let &(fat, fend, _) = from.first()?;
     let list = &body[..fat];
     let all = crate::re!(r"(?:^|,)\s*(?:(?i:РАЗЛИЧНЫЕ|DISTINCT|ПЕРВЫЕ\s+\d+|TOP\s+\d+|РАЗРЕШЕННЫЕ|ALLOWED)\s+)*\*\s*(?:,|$)").is_match(list.trim());
     let mut qualified: HashSet<String> = HashSet::new();
@@ -482,8 +482,8 @@ pub fn query_list_unavailable_main(main: Option<&str>, category: &str, query: &s
     }
     let tk = |i: usize| tokens.get(i).map(String::as_str).unwrap_or("");
     let (mut depth, mut from, mut source, mut found, mut union) = (0i32, false, false, false, false);
-    for i in 0..tokens.len() {
-        let token = tokens[i].to_lowercase();
+    for (i, token) in tokens.iter().enumerate() {
+        let token = token.to_lowercase();
         if source {
             source = false;
             if let Some(k) = kind_by_name(&token) {

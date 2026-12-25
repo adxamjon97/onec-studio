@@ -11,9 +11,9 @@ pub struct Warning {
 }
 
 thread_local! {
-    static CURRENT: RefCell<String> = RefCell::new(String::new());
+    static CURRENT: RefCell<String> = const { RefCell::new(String::new()) };
     static SEEN: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
-    static LIST: RefCell<Vec<Warning>> = RefCell::new(Vec::new());
+    static LIST: RefCell<Vec<Warning>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn warn_file(rel: &str) {
@@ -58,7 +58,7 @@ pub fn format(ws: &[Warning], samples: usize) -> Vec<String> {
             None => groups.push((k, vec![w])),
         }
     }
-    groups.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
     let files: HashSet<&str> = ws.iter().map(|w| w.file.as_str()).collect();
     let mut out = vec![format!("предупреждений: {} (файлов {})", ws.len(), files.len())];
     for (k, g) in groups {

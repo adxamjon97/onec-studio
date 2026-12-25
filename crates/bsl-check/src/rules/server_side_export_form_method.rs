@@ -15,7 +15,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
         .filter(|f| f.is_export())
         .filter(|f| {
             // The last directive wins in BSL LS's symbol tree; none means "on the server".
-            let d = f.annotations().into_iter().filter(|a| is_directive(m, *a)).next_back();
+            let d = f.annotations().into_iter().rfind(|a| is_directive(m, *a));
             !d.is_some_and(|a| {
                 let t = m.src(a).trim_start_matches('&').trim().to_lowercase();
                 t == "наклиенте" || t == "atclient"

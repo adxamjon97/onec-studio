@@ -322,11 +322,10 @@ impl eframe::App for Studio {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // STUDIO_FRAMES=1: frames whose UI code took longer than 8 ms, to stderr (for performance checks)
         let _slow = std::env::var_os("STUDIO_FRAMES").map(|_| SlowFrame(std::time::Instant::now(), self.cfg.section.id()));
-        if _slow.is_some() && ui.ctx().cumulative_frame_nr() == 0 {
-            if let Some(t) = STARTED.get() {
+        if _slow.is_some() && ui.ctx().cumulative_frame_nr() == 0
+            && let Some(t) = STARTED.get() {
                 eprintln!("first frame: {:.0} ms after start", t.elapsed().as_secs_f64() * 1000.0);
             }
-        }
         let ctx = ui.ctx().clone();
         self.sync_theme(&ctx);
         let l = self.reader.look.clone();
@@ -346,7 +345,7 @@ impl eframe::App for Studio {
         let window = full;
         let full = if own_frame {
             let strip = Rect::from_min_max(full.min, pos2(full.right(), full.top() + TITLE_H));
-            onec_reader_ui::frame::drag_area(ui, strip, Id::new("studio-drag"));
+            onec_reader_ui::frame::drag_area(ui, strip, Id::unique("studio-drag"));
             let mut b = ui.new_child(
                 UiBuilder::new()
                     .max_rect(strip.shrink2(vec2(GAP, 2.0)))

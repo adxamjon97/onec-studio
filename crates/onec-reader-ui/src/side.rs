@@ -121,9 +121,7 @@ impl App {
         let mut filter_btn = Rect::NOTHING;
         let mut search_rect = Rect::NOTHING;
         ui.horizontal(|ui| {
-            let w = if style == 'b' {
-                ui.available_width() - theme::CTRL - 6.0
-            } else if style == 'c' {
+            let w = if style == 'b' || style == 'c' {
                 ui.available_width() - theme::CTRL - 6.0
             } else {
                 ui.available_width()

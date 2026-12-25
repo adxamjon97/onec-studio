@@ -234,7 +234,7 @@ pub fn container_entries(d: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
     };
     let toc = doc(16)?;
     let mut out = Vec::new();
-    for c in toc.chunks_exact(12) {
+    for c in toc.as_chunks::<12>().0 {
         let ha = u32::from_le_bytes(c[0..4].try_into().unwrap());
         let da = u32::from_le_bytes(c[4..8].try_into().unwrap());
         if ha == 0 && da == 0 {
@@ -245,7 +245,9 @@ pub fn container_entries(d: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
             continue;
         }
         let name: Vec<u16> = h[20..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .take_while(|&u| u != 0)
             .collect();

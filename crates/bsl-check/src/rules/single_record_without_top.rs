@@ -103,9 +103,9 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
                 continue;
             }
             let Some((a, z)) = query_of(m, &f, &query_var) else { continue };
-            let Some(q) = qs.iter().filter(|q| !q.template && q.of_kind(&["query"]).first().is_some_and(|n| { let at = q.base + n.start_byte(); at >= a && at < z })).last() else { continue };
+            let Some(q) = qs.iter().rfind(|q| !q.template && q.of_kind(&["query"]).first().is_some_and(|n| { let at = q.base + n.start_byte(); at >= a && at < z })) else { continue };
             let pkg = q.of_kind(&["query_package"]).into_iter().next().unwrap_or(q.tree.root_node());
-            let Some(last) = kids(pkg).into_iter().filter(|k| k.kind() == "query").last() else { continue };
+            let Some(last) = kids(pkg).into_iter().rfind(|k| k.kind() == "query") else { continue };
             // the result: one SELECT, without ПЕРВЫЕ, not a total over the whole table
             if kids(last).iter().any(|k| k.kind() == "union_clause") {
                 continue;

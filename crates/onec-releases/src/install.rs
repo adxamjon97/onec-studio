@@ -137,6 +137,7 @@ pub fn hint(kind: Kind, dir: &Path) -> String {
 
 /// Unpacks a downloaded configuration release into the templates folder (`into`, else
 /// [`templates_dir`]).
+#[allow(clippy::too_many_arguments)] // public API used by the app and CLI; a struct would only rename the list
 pub fn install(store: &Store, s: &Settings, kind: Kind, nick: &str, version: &str, into: Option<&Path>, progress: efd::Progress, cancel: &AtomicBool) -> Result<Installed, String> {
     let dir = release_dir(store, s, nick, version).ok_or_else(|| format!("{nick} {version} не скачан — сначала скачайте дистрибутив"))?;
     if matches!(kind, Kind::Platform | Kind::Edt) {
@@ -221,7 +222,7 @@ mod tests {
         assert_eq!(r.folders, vec![t.join("1c/Trade/11_5_20_84").display().to_string()]);
         assert!(t.join("1c/Trade/11_5_20_84/1cv8.cf").is_file());
         // And the template is now found as local: the release shows as installed.
-        let local = crate::local::templates(&[t.clone()]);
+        let local = crate::local::templates(std::slice::from_ref(&t));
         assert_eq!((local[0].name.as_str(), local[0].version.as_str()), ("Trade", "11.5.20.84"));
     }
 

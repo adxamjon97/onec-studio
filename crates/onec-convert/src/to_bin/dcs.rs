@@ -6,15 +6,18 @@ use crate::tree::parse::{self, Attr, Element};
 use base64::Engine;
 use std::collections::HashMap;
 
+/// A lookup by name.
+pub type Lookup<'a, T> = &'a dyn Fn(&str) -> Option<T>;
+
 /// What the stored schema refers to by id instead of by name.
 #[derive(Default)]
 pub struct DcsRefs<'a> {
     /// a configuration type name (CatalogRef.X) → its id
     pub types: Option<&'a HashMap<String, String>>,
-    pub style_id: Option<&'a dyn Fn(&str) -> Option<String>>,
-    pub common_picture_id: Option<&'a dyn Fn(&str) -> Option<String>>,
+    pub style_id: Option<Lookup<'a, String>>,
+    pub common_picture_id: Option<Lookup<'a, String>>,
     /// the picture file beside the schema (Ext/Template/<abs>)
-    pub picture_file: Option<&'a dyn Fn(&str) -> Option<Vec<u8>>>,
+    pub picture_file: Option<Lookup<'a, Vec<u8>>>,
     pub v85: bool,
     /// write the documents as the platform's own serializer does (ibcmd 8.3.25 re-serializes the schema
     /// it imports): namespaces declared where first needed, generated prefixes d<depth>p<n>

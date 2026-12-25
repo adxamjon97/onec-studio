@@ -18,8 +18,11 @@ fn expected() -> Value {
     .unwrap()
 }
 
+/// (expected count, expected ranges, found ranges, found related ranges).
+pub type Compared = (Option<usize>, BTreeSet<R>, Vec<R>, Vec<R>);
+
 /// (expected count, expected ranges, found ranges) for a rule, if BSL LS has a test for it.
-pub fn compare(key: &str) -> Option<(Option<usize>, BTreeSet<R>, Vec<R>, Vec<R>)> {
+pub fn compare(key: &str) -> Option<Compared> {
     let e = expected();
     let e = e.get(key)?;
     let path = format!(
@@ -107,7 +110,7 @@ fn rules_match_bsl_ls_tests() {
         } else {
             vec![]
         };
-        let count_ok = size.map_or(true, |s| s == got.len());
+        let count_ok = size.is_none_or(|s| s == got.len());
         let ok = missing.is_empty() && extra.is_empty() && count_ok;
         if ok {
             exact += 1;

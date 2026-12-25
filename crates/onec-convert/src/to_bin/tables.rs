@@ -44,14 +44,12 @@ pub fn canonical_prefix(ns: &str) -> Option<&'static str> {
 /// The platform's types by their XML names (and by "namespace local" for scoped ones).
 pub struct PlatformTypes {
     pub by_name: HashMap<String, String>,
-    pub namespaces: HashSet<String>,
     pub scoped: HashSet<String>,
 }
 
 pub static PLATFORM: LazyLock<PlatformTypes> = LazyLock::new(|| {
     let tt = table("typeTables");
     let mut by_name = HashMap::new();
-    let mut namespaces = HashSet::new();
     let mut scoped = HashSet::new();
     let ns_re = crate::re!(r#"^ xmlns:[^=]+="([^"]+)"$"#);
     for part in ["platform", "sets"] {
@@ -71,7 +69,6 @@ pub static PLATFORM: LazyLock<PlatformTypes> = LazyLock::new(|| {
             if let Some(c) = ns_re.captures(decl) {
                 let local = &name[name.find(':').map(|i| i + 1).unwrap_or(0)..];
                 by_name.insert(format!("{} {}", &c[1], local), id.clone());
-                namespaces.insert(c[1].to_string());
                 scoped.insert(name.to_string());
             }
         }
@@ -81,7 +78,6 @@ pub static PLATFORM: LazyLock<PlatformTypes> = LazyLock::new(|| {
     }
     PlatformTypes {
         by_name,
-        namespaces,
         scoped,
     }
 });

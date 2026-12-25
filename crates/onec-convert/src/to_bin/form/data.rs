@@ -53,10 +53,9 @@ pub fn item_uuid() -> &'static str {
     ALL.get("ITEM").and_then(|v| v.as_str()).unwrap_or("")
 }
 
-/// The kind of an element by its tag: class uuid and kind cell.
+/// The kind of an element by its tag: class uuid.
 pub struct Kind {
     pub cls: String,
-    pub kind: Option<String>,
 }
 pub static KIND: LazyLock<HashMap<String, Kind>> = LazyLock::new(|| {
     let mut out = HashMap::new();
@@ -66,22 +65,13 @@ pub static KIND: LazyLock<HashMap<String, Kind>> = LazyLock::new(|| {
                 Value::String(tag) => {
                     out.insert(
                         tag.clone(),
-                        Kind {
-                            cls: cls.clone(),
-                            kind: None,
-                        },
+                        Kind { cls: cls.clone() },
                     );
                 }
                 Value::Object(m) => {
-                    for (code, tag) in m {
+                    for tag in m.values() {
                         if let Some(tag) = tag.as_str() {
-                            out.insert(
-                                tag.into(),
-                                Kind {
-                                    cls: cls.clone(),
-                                    kind: Some(code.clone()),
-                                },
-                            );
+                            out.insert(tag.into(), Kind { cls: cls.clone() });
                         }
                     }
                 }
@@ -112,9 +102,3 @@ pub fn cell(v: &Value) -> B {
     }
 }
 
-pub fn str_of(v: &Value) -> Option<&str> {
-    v.as_str()
-}
-pub fn obj(v: &Value) -> Option<&Map<String, Value>> {
-    v.as_object()
-}

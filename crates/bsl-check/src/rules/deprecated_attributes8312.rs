@@ -6,8 +6,11 @@ use tree_sitter::Node;
 
 pub static RULE: Rule = Rule { key: "DeprecatedAttributes8312", kind: "CODE_SMELL", severity: "INFO", default_on: true, check };
 
+/// (deprecated property, what to use instead).
+type Renames = &'static [(&'static str, &'static str)];
+
 /// (object names, (deprecated property, what to use instead)).
-const GROUPS: &[(&[&str], &[(&str, &str)])] = &[
+const GROUPS: &[(&[&str], Renames)] = &[
     (
         &["ОбластьПостроенияДиаграммы", "ChartPlotArea"],
         &[

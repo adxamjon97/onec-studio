@@ -193,6 +193,7 @@ pub const GOODS_DESC: &str = "{\"_Reference7\",0,\n{\"Fields\",\n{\"_IDRREF\",\"
 pub const GOODS_LEN: usize = 1 + 16 + 16 + 42 + 7 + 7 + 1 + 8;
 
 /// One record of the `_Reference7` table. `qty`: None = NULL, else sign + 10 digits (2 after the point).
+#[allow(clippy::too_many_arguments)] // test fixture: one argument per column of the record
 pub fn goods_record(
     blob: &mut Vec<u8>,
     n: u32,

@@ -90,7 +90,7 @@ impl Pages {
 pub fn check(db: &Db, deep: bool, p: &dyn Progress) -> Result<Report> {
     let mut r = Report { tables: db.tables.len(), pages_total: db.pages_in_file(), ..Default::default() };
     let ps = db.page_size as u64;
-    if db.file_len % ps != 0 {
+    if !db.file_len.is_multiple_of(ps) {
         r.add(Severity::Warning, "", format!("длина файла {} не кратна размеру страницы {ps}", db.file_len));
     }
     if db.page_count != db.pages_in_file() {

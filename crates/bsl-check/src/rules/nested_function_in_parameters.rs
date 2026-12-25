@@ -8,13 +8,13 @@ pub static RULE: Rule = Rule { key: "NestedFunctionInParameters", kind: "CODE_SM
 const ALLOWED: &[&str] = &["НСтр", "NStr", "ПредопределенноеЗначение", "PredefinedValue"];
 
 fn empty_args(args: Option<Node>) -> bool {
-    args.map_or(true, |a| named(a).is_empty() && !kids(a).iter().any(|k| k.kind() == "," || k.kind() == "omitted_argument"))
+    args.is_none_or(|a| named(a).is_empty() && !kids(a).iter().any(|k| k.kind() == "," || k.kind() == "omitted_argument"))
 }
 
 fn forbidden(m: &Module, n: Node) -> bool {
     match n.kind() {
         "method_call" => {
-            let global = n.prev_sibling().map_or(true, |p| p.kind() != ".");
+            let global = n.prev_sibling().is_none_or(|p| p.kind() != ".");
             let name = n.child_by_field_name("name").map_or("", |x| m.src(x));
             if !global || !ALLOWED.iter().any(|a| name.to_lowercase().starts_with(&a.to_lowercase())) {
                 return true;

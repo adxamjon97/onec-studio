@@ -997,8 +997,8 @@ impl App {
                 }
                 ui.data_mut(|d| d.insert_temp(Id::NULL.with("style-anchor"), style_btn.rect));
             }
-            if self.embedded && self.source_file.is_some() {
-                if kit::btn(tr("Создать проект"))
+            if self.embedded && self.source_file.is_some()
+                && kit::btn(tr("Создать проект"))
                     .icon(icons::FILE_DOWN)
                     .ghost()
                     .tip(tr("Распаковать файл в рабочую область «Редактора» и править его там"))
@@ -1007,7 +1007,6 @@ impl App {
                 {
                     self.want_project = self.source_file.clone();
                 }
-            }
             if kit::btn(tr("Открыть"))
                 .icon(icons::FOLDER_OPEN)
                 .ghost()

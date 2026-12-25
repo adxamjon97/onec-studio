@@ -65,6 +65,7 @@ impl Val for B {
     }
 }
 /// Reading an optional brace value (a step of [`at!`] that may be missing): empty when absent.
+#[allow(clippy::wrong_self_convention)] // `self` is an `Option<&B>`: Copy, taken by value
 pub trait OptVal<'a> {
     fn s(self) -> &'a str;
     fn t(self) -> &'a str;
@@ -243,6 +244,27 @@ pub fn first_base64(bytes: &[u8]) -> Option<Vec<u8>> {
     })
 }
 
+/// A regex built from a runtime pattern, compiled once per pattern.
+pub fn dyn_re(pat: &str) -> Result<regex::Regex, regex::Error> {
+    thread_local! {
+        static CACHE: std::cell::RefCell<std::collections::HashMap<String, regex::Regex>> = Default::default();
+    }
+    CACHE.with(|c| {
+        if let Some(r) = c.borrow().get(pat) {
+            return Ok(r.clone());
+        }
+        let r = regex::Regex::new(pat)?;
+        let mut c = c.borrow_mut();
+        // many patterns are made of a query's own names: kept without a bound, the regexes of a large configuration
+        // took hundreds of MB a thread (ST-38)
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(pat.to_string(), r.clone());
+        Ok(r)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -300,25 +322,4 @@ mod tests {
         x.open("A", &[("uuid", "1")]).leaf("B", "").leaf("C", "a<b").local("S", &[]).close("A");
         assert_eq!(x.text(), "<A uuid=\"1\">\r\n\t<B/>\r\n\t<C>a&lt;b</C>\r\n\t<S/>\r\n</A>");
     }
-}
-
-/// A regex built from a runtime pattern, compiled once per pattern.
-pub fn dyn_re(pat: &str) -> Result<regex::Regex, regex::Error> {
-    thread_local! {
-        static CACHE: std::cell::RefCell<std::collections::HashMap<String, regex::Regex>> = Default::default();
-    }
-    CACHE.with(|c| {
-        if let Some(r) = c.borrow().get(pat) {
-            return Ok(r.clone());
-        }
-        let r = regex::Regex::new(pat)?;
-        let mut c = c.borrow_mut();
-        // many patterns are made of a query's own names: kept without a bound, the regexes of a large configuration
-        // took hundreds of MB a thread (ST-38)
-        if c.len() >= 512 {
-            c.clear();
-        }
-        c.insert(pat.to_string(), r.clone());
-        Ok(r)
-    })
 }

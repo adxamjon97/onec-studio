@@ -734,8 +734,8 @@ impl<'s> Run<'s> {
             let rk = rules_of(&self.ctx.fmt, &m.kind, &mr.sig, false);
             let props = rk.and_then(|r| r.get("props"));
             let tx = props.and_then(|p| p.get("Type")).and_then(|q| property("Type", q, &mr, &self.ctx));
-            if crate::re!(r"^(?:Catalog/Attribute|InformationRegister/(?:Attribute|Resource))$").is_match(&m.kind) {
-                if props.and_then(|p| p.get("PasswordMode")).and_then(|q| property("PasswordMode", q, &mr, &self.ctx)).as_deref() == Some("<PasswordMode>true</PasswordMode>") {
+            if crate::re!(r"^(?:Catalog/Attribute|InformationRegister/(?:Attribute|Resource))$").is_match(&m.kind)
+                && props.and_then(|p| p.get("PasswordMode")).and_then(|q| property("PasswordMode", q, &mr, &self.ctx)).as_deref() == Some("<PasswordMode>true</PasswordMode>") {
                     if let Some(n) = self.ctx.names.get(&m.id) {
                         let n: Vec<&str> = n.split('.').collect();
                         if n.len() == 4 {
@@ -743,7 +743,6 @@ impl<'s> Run<'s> {
                         }
                     }
                 }
-            }
             if !self.ctx.ext || self.ctx.with_parent {
                 if let Some(t) = closed_reference_targets(tx.as_deref()) {
                     query_references.push((m.id.clone(), t));
@@ -770,11 +769,10 @@ impl<'s> Run<'s> {
                     self.ctx.composers.insert(m.id.clone());
                 }
             }
-            if m.kind.ends_with("/Dimension") && props.and_then(|p| p.get("Master")).and_then(|q| property("Master", q, &mr, &self.ctx)).as_deref() == Some("<Master>true</Master>") {
-                if self.ctx.masters.insert(m.id.clone()) {
+            if m.kind.ends_with("/Dimension") && props.and_then(|p| p.get("Master")).and_then(|q| property("Master", q, &mr, &self.ctx)).as_deref() == Some("<Master>true</Master>")
+                && self.ctx.masters.insert(m.id.clone()) {
                     self.ctx.masters_order.push(m.id.clone());
                 }
-            }
             if m.kind == "DocumentJournal/Column" {
                 if let Some(c) = mr.root.items().first().and_then(|c| c.list()) {
                     if c.get(2).and_then(|x| x.list()).is_some_and(|x| tok(x.first()) == Some("0")) {
@@ -1289,7 +1287,7 @@ impl<'s> Run<'s> {
     // ------------------------------------------------------------ the root
 
     fn config_record(&self, cfg: &Rc<B>) -> Option<(String, String, String)> {
-        let sec = cfg.items().iter().filter(|s| s.list().is_some_and(|l| tok(l.first()) == Some(CONFIG_PROPS))).last()?;
+        let sec = cfg.items().iter().rfind(|s| s.list().is_some_and(|l| tok(l.first()) == Some(CONFIG_PROPS)))?;
         let hp = head_path(sec, None)?;
         let nb = hp[hp.len() - 1].items();
         let pid = nb.get(1).and_then(|h| h.items().get(2)).map(js_str)?;

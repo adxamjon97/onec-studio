@@ -46,7 +46,7 @@ fn build(input: Ts) -> syn::Result<Ts> {
         })
         .collect();
     match roots.as_slice() {
-        [one] => element(*one),
+        [one] => element(one),
         _ => Err(syn::Error::new(
             proc_macro2::Span::call_site(),
             "xml! must hold exactly one root element",

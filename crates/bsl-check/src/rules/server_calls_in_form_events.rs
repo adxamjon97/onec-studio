@@ -11,7 +11,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
     // First method of a name wins, as in BSL LS's symbol tree.
     let mut server: HashMap<String, bool> = HashMap::new();
     for f in m.methods() {
-        let d = f.annotations().into_iter().filter(|a| is_directive(m, *a)).next_back();
+        let d = f.annotations().into_iter().rfind(|a| is_directive(m, *a));
         let at_server = d.is_some_and(|a| is_name(m.src(a).trim_start_matches('&').trim(), &["НаСервере", "AtServer"]));
         server.entry(m.src(f.name()).to_lowercase()).or_insert(at_server);
     }

@@ -191,7 +191,7 @@ pub fn canonical_wsdl_namespaces(xml: &str) -> String {
                 let b: Vec<(String, String)> = POLICY.iter().map(|(p, u)| (p.to_string(), u.to_string())).collect();
                 tag = insert_declarations(&tag, &at, &b);
             }
-        } else if schema && !parent.unwrap().schema {
+        } else if schema && parent.is_some_and(|p| !p.schema) {
             tag = insert_declarations(&tag, &at, &previous);
         } else if schema {
             if let Some(t) = tns.as_ref().filter(|_| local == "element" && el_ns.as_deref() == Some(XSD_NS)) {

@@ -114,7 +114,7 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
     let mut reports = Vec::new();
     // Object files: not listed, and uuids.
     let mut uuids: HashMap<String, PathBuf> = HashMap::new();
-    if let Some(u) = uuid_of(&l.config, &uuid_re) {
+    if let Some(u) = uuid_of(&l.config, uuid_re) {
         uuids.insert(u, l.config.clone());
     }
     for dir in folders {
@@ -147,7 +147,7 @@ pub fn check(input: &Path) -> Result<Vec<FileReport>> {
                     related: vec![],
                 });
             }
-            if let Some(u) = uuid_of(&f, &uuid_re) {
+            if let Some(u) = uuid_of(&f, uuid_re) {
                 if let Some(first) = uuids.get(&u) {
                     issues.push(Issue {
                         key: "MetadataDuplicateUuid",

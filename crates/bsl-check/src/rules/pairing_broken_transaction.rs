@@ -34,11 +34,10 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
                 let name = m.src(*n);
                 if is_name(name, BEGIN) {
                     begins.push_back(*n);
-                } else if is_name(name, &[other, other_en]) {
-                    if begins.pop_front().is_none() {
+                } else if is_name(name, &[other, other_en])
+                    && begins.pop_front().is_none() {
                         out.push(r.node(m, n.parent().unwrap(), format!("Отсутствует парный вызов \"{}\" для метода \"{name}\"", pair(name))));
                     }
-                }
             }
             for b in begins {
                 let name = m.src(b);

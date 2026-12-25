@@ -14,19 +14,8 @@ const SERIES: &str = "color line marker text strIsChanged expand indicator id va
 const POINT: &str = "text strIsChanged id color line marker expand indicator valInfo key colorPriority";
 const VERSIONS: [&str; 12] = ["75", "74", "73", "71", "65", "64", "54", "47", "40", "38", "24", "22"];
 
-/// Is a chart stream of a version the export writes?
-pub fn known_version(stream: Option<&B>) -> bool {
-    matches!(stream, Some(B::L(l)) if l.first().and_then(tok).is_some_and(|v| VERSIONS.contains(&v)))
-}
-
 // ------------------------------------------------------------------ values
 
-fn tok(v: &B) -> Option<&str> {
-    match v {
-        B::T(t) => Some(t),
-        _ => None,
-    }
-}
 /// JS String(x) of a cell.
 fn st(v: Option<&B>) -> String {
     match v {
@@ -915,7 +904,7 @@ fn scale(w: &mut W, c: &Cx, k: &str) {
         };
         let mut ok = true;
         line(&mut props, &mut cursor, "gridLine", &mut ok);
-        let ac = format!("{}", c.auto_color);
+        let ac = c.auto_color.to_string();
         let af = c.auto_font.clone();
         for (name, ty, def) in [("gridLineColor", "Color", ac.as_str()), ("labelFont", "Font", af.as_str()), ("labelColor", "Color", ac.as_str()), ("labelOrientation", "LabelsOrientation", "\"2\"")] {
             let x = sl.get(cursor);
@@ -1589,6 +1578,7 @@ fn gantt_enum(name: &str, x: &str) -> Option<&'static str> {
     })
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 fn gantt_xml(g: &B, w: &mut W, show_default_edit_step: bool) -> bool {
     let mut g: Vec<B> = list(Some(g)).cloned().unwrap_or_default();
     let mut ok = true;

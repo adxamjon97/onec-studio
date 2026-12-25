@@ -81,11 +81,10 @@ impl Objects {
                     if let Ok(t) = std::fs::read_to_string(e.path().join(format!("{n}.mdo"))) {
                         out.insert(folder, &n, mdo_meta(&t));
                     }
-                } else if let Some(name) = n.strip_suffix(".xml") {
-                    if let Ok(t) = std::fs::read_to_string(e.path()) {
+                } else if let Some(name) = n.strip_suffix(".xml")
+                    && let Ok(t) = std::fs::read_to_string(e.path()) {
                         out.insert(folder, name, qb::object_meta(&t));
                     }
-                }
             }
         }
         out
@@ -217,7 +216,7 @@ pub fn object_fields(folder: &str, name: &str, m: &ObjectMeta) -> Vec<Field> {
 }
 
 fn is(m: &str, any: &[&str]) -> bool {
-    any.iter().any(|x| m == *x)
+    any.contains(&m)
 }
 
 /// The type of `member` of a value of type `ty` (`Имя` or `Имя()` for a call).

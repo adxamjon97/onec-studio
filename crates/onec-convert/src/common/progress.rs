@@ -55,11 +55,7 @@ impl Progress {
 
     /// Text for scripts: `xml2edt 52% 18340/35625 ~9 с`.
     pub fn line(&self) -> String {
-        let pct = if self.total == 0 {
-            100
-        } else {
-            self.done * 100 / self.total
-        };
+        let pct = (self.done * 100).checked_div(self.total).unwrap_or(100);
         let left = if self.done == 0 {
             String::from("?")
         } else {

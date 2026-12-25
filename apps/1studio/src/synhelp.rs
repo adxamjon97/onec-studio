@@ -121,14 +121,14 @@ pub fn container_entry(d: &[u8], name: &str) -> Option<Vec<u8>> {
         return None;
     }
     let toc = read_doc(d, 16)?;
-    for c in toc.chunks_exact(12) {
+    for c in toc.as_chunks::<12>().0 {
         let head = u32::from_le_bytes(c[0..4].try_into().ok()?) as usize;
         let data = u32::from_le_bytes(c[4..8].try_into().ok()?) as usize;
         if head == 0x7fff_ffff {
             break;
         }
         let h = read_doc(d, head)?;
-        let n: Vec<u16> = h.get(20..)?.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        let n: Vec<u16> = h.get(20..)?.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
         let entry = String::from_utf16_lossy(&n);
         if entry.trim_end_matches('\0') == name {
             return read_doc(d, data);

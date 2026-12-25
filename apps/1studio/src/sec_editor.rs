@@ -240,13 +240,13 @@ impl Doc {
     }
 
     fn edit_id(&self) -> egui::Id {
-        egui::Id::new(("editor-text", &self.path))
+        egui::Id::unique(("editor-text", &self.path))
     }
 
     /// Starts the check when the text has rested for a moment; takes its result.
     fn poll_check(&mut self, ctx: &egui::Context) {
-        if let Some((n, t)) = self.check.as_mut() {
-            if let Some(r) = t.poll() {
+        if let Some((n, t)) = self.check.as_mut()
+            && let Some(r) = t.poll() {
                 if let Ok(mut f) = r {
                     // errors first, then by place
                     f.sort_by_key(|x| (!x.error, x.line, x.col));
@@ -255,7 +255,6 @@ impl Doc {
                 self.checked = *n;
                 self.check = None;
             }
-        }
         if self.check.is_none() && self.edits != self.checked {
             let now = ctx.input(|i| i.time);
             if now - self.edited_at >= CHECK_PAUSE {
@@ -406,11 +405,10 @@ impl Editor {
 
     /// The project of the open tab, else the one chosen in the tree.
     pub fn current_project(&self) -> Option<usize> {
-        if let Some(d) = self.tabs.get() {
-            if let Some(i) = self.projects.iter().position(|p| p.root == d.project) {
+        if let Some(d) = self.tabs.get()
+            && let Some(i) = self.projects.iter().position(|p| p.root == d.project) {
                 return Some(i);
             }
-        }
         self.selected
     }
 
@@ -592,12 +590,11 @@ impl Studio {
                 _ => {}
             }
         }
-        if let Some((root, t)) = e.index_job.as_mut() {
-            if let Some(r) = t.poll() {
+        if let Some((root, t)) = e.index_job.as_mut()
+            && let Some(r) = t.poll() {
                 e.index.insert(root.clone(), Arc::new(r.unwrap_or_default()));
                 e.index_job = None;
             }
-        }
         if e.index_job.is_none() {
             let want = e.tabs.get().map(|d| d.project.clone()).filter(|r| !e.index.contains_key(r));
             if let Some(p) = want.and_then(|r| e.projects.iter().find(|p| p.root == r).cloned()) {
@@ -608,8 +605,8 @@ impl Studio {
         for d in e.tabs.items.iter_mut() {
             d.poll_check(ctx);
         }
-        if let Some(b) = e.build.as_mut() {
-            if let Some(code) = b.job.end_once() {
+        if let Some(b) = e.build.as_mut()
+            && let Some(code) = b.job.end_once() {
                 let took = proc::duration_text(b.job.elapsed());
                 let ok = code == 0 && b.out.is_file();
                 let text = if ok {
@@ -627,10 +624,9 @@ impl Studio {
                     self.toast_bad(ctx, &trf("Проект «{}» не собрался", &[&name]), text);
                 }
             }
-        }
         let e = &mut self.editor;
-        if let Some((dst, j)) = e.import.as_mut() {
-            if let Some(code) = j.end_once() {
+        if let Some((dst, j)) = e.import.as_mut()
+            && let Some(code) = j.end_once() {
                 let dst = dst.clone();
                 if code == 0 {
                     e.import = None;
@@ -646,7 +642,6 @@ impl Studio {
                     self.toast_bad(ctx, tr("Проект не создан"), trf("код {}: {}", &[&code, &last]));
                 }
             }
-        }
     }
 
     /// «Создать проект из файла» from elsewhere (the Reader): unpack and show the section.
@@ -1031,11 +1026,10 @@ impl Studio {
         }
         // git of the project: the panel «Изменения» instead of the module
         let cur_root = cur.map(|i| self.editor.projects[i].root.clone());
-        if let Some(r) = &cur_root {
-            if self.editor.git.project.as_ref() != Some(r) {
+        if let Some(r) = &cur_root
+            && self.editor.git.project.as_ref() != Some(r) {
                 self.editor.git.load(r);
             }
-        }
         if self.editor.git.root.is_some() {
             let n = self.editor.git.changes.len();
             let label = if n > 0 { trf("Изменения {}", &[&n]) } else { tr("Изменения").to_string() };
@@ -1116,17 +1110,15 @@ impl Studio {
                     self.objects_open(&ctx, adopt);
                 }
                 let importing = self.editor.import.as_mut().is_some_and(|(_, j)| j.running());
-                if kit::icon_btn(icons::FILE_DOWN, tr("Создать проект из файла .cf/.cfe/.epf/.erf")).small().enabled(!importing).show(ui).clicked() {
-                    if let Some(f) = rfd::FileDialog::new().add_filter("1C", &["cf", "cfe", "epf", "erf"]).pick_file() {
+                if kit::icon_btn(icons::FILE_DOWN, tr("Создать проект из файла .cf/.cfe/.epf/.erf")).small().enabled(!importing).show(ui).clicked()
+                    && let Some(f) = rfd::FileDialog::new().add_filter("1C", &["cf", "cfe", "epf", "erf"]).pick_file() {
                         self.import_project(&ctx, f);
                     }
-                }
-                if kit::icon_btn(icons::FOLDER_OPEN, tr("Выбрать папку рабочей области")).small().show(ui).clicked() {
-                    if let Some(d) = rfd::FileDialog::new().set_directory(self.editor.root()).pick_folder() {
+                if kit::icon_btn(icons::FOLDER_OPEN, tr("Выбрать папку рабочей области")).small().show(ui).clicked()
+                    && let Some(d) = rfd::FileDialog::new().set_directory(self.editor.root()).pick_folder() {
                         self.editor.ws = d.display().to_string();
                         self.cfg.editor_workspace = self.editor.ws.clone();
                     }
-                }
             });
         });
         u.add_space(6.0);
@@ -1252,11 +1244,10 @@ impl Studio {
                 }
             }
         });
-        if let Some((pi, m)) = open_mod {
-            if let Err(e) = self.editor.open_module(pi, &m) {
+        if let Some((pi, m)) = open_mod
+            && let Err(e) = self.editor.open_module(pi, &m) {
                 self.toast_bad(&ctx, tr("Модуль не открылся"), e);
             }
-        }
     }
 
     fn editor_code(&mut self, ui: &mut egui::Ui, fx: &onec_reader_ui::fx::Fx, rect: Rect) {
@@ -1346,12 +1337,11 @@ impl Studio {
             }
         }
         let mut view = workspace::View::new(&d.text, &d.folds, &fo);
-        if std::mem::take(&mut d.refold) {
-            if let Some(mut st) = egui::text_edit::TextEditState::load(&ctx, text_id) {
+        if std::mem::take(&mut d.refold)
+            && let Some(mut st) = egui::text_edit::TextEditState::load(&ctx, text_id) {
                 st.clear_undoer();
                 st.store(&ctx, text_id);
             }
-        }
         // completion (Ctrl+Space, after a dot, after two letters), the hint of the call, F1: by the cursor
         let focused = ctx.memory(|m| m.has_focus(text_id));
         if !focused && d.pop_click.is_none() {
@@ -1456,15 +1446,12 @@ impl Studio {
             if f1 {
                 let le = d.text[cf..].find('\n').map_or(d.text.len(), |i| cf + i);
                 let line = &d.text[ls..le];
-                match complete::word_at(line, cf - ls) {
-                    Some((chain, word)) => match complete::resolve(&chain, &word, &d.text, line0, ix.as_deref(), help.as_deref(), owner.as_ref()) {
-                        Some(Target::Here(l)) => d.goto = Some(l + 1),
-                        Some(Target::Module(p, l)) => open_target = Some((p, l)),
-                        Some(Target::Help(it)) => f1_page = help.as_ref().and_then(|h| h.page(&it)),
-                        None => not_found = Some(word),
-                    },
-                    None => {}
-                }
+                if let Some((chain, word)) = complete::word_at(line, cf - ls) { match complete::resolve(&chain, &word, &d.text, line0, ix.as_deref(), help.as_deref(), owner.as_ref()) {
+                    Some(Target::Here(l)) => d.goto = Some(l + 1),
+                    Some(Target::Module(p, l)) => open_target = Some((p, l)),
+                    Some(Target::Help(it)) => f1_page = help.as_ref().and_then(|h| h.page(&it)),
+                    None => not_found = Some(word),
+                } }
             }
         }
         let pop = d.pop.clone();
@@ -1667,13 +1654,11 @@ impl Studio {
             let pi = self.editor.tabs.get().and_then(|d| self.editor.projects.iter().position(|p| p.root == d.project));
             if let Some(pi) = pi {
                 let m = self.editor.modules(pi).iter().find(|m| m.path == path).cloned();
-                if let Some(m) = m {
-                    if self.editor.open_module(pi, &m).is_ok() {
-                        if let Some(d) = self.editor.tabs.get_mut() {
+                if let Some(m) = m
+                    && self.editor.open_module(pi, &m).is_ok()
+                        && let Some(d) = self.editor.tabs.get_mut() {
                             d.goto = Some(line + 1);
                         }
-                    }
-                }
             }
         }
         self.editor_f1(&ctx);
@@ -1961,8 +1946,8 @@ impl Studio {
             kit::line(ui.painter(), bar.left() + 14.0, bar.center().y, &title, kit::medium(T_SMALL), l.text, bar.width() - 28.0);
         });
         // an attribute dragged over the sketch: the element it goes after is outlined; released — added there
-        if dragging {
-            if let Some(pos) = ctx.pointer_interact_pos().filter(|p| view.inner_rect.contains(*p)) {
+        if dragging
+            && let Some(pos) = ctx.pointer_interact_pos().filter(|p| view.inner_rect.contains(*p)) {
                 let target = f.pages.element_at(pos).map(|(n, r)| (n.to_string(), r));
                 let p = ru.painter().clone().with_clip_rect(view.inner_rect);
                 match &target {
@@ -1974,14 +1959,12 @@ impl Studio {
                         p.rect_stroke(view.inner_rect.shrink(2.0), 8.0, Stroke::new(2.0, alpha(l.accent, 0.6)), egui::StrokeKind::Inside);
                     }
                 }
-                if ctx.input(|i| i.pointer.any_released()) {
-                    if let Some(d) = egui::DragAndDrop::take_payload::<AttrDrag>(&ctx) {
+                if ctx.input(|i| i.pointer.any_released())
+                    && let Some(d) = egui::DragAndDrop::take_payload::<AttrDrag>(&ctx) {
                         act = Some(d.act());
                         drop_at = target.map(|t| t.0);
                     }
-                }
             }
-        }
         if f.pages.pressed.take().is_some() {
             self.toast_info(&ctx, tr("Это эскиз формы"), tr("Команды здесь не выполняются"));
         }
@@ -2074,8 +2057,8 @@ impl Studio {
         let go = module_add.as_ref().map(|m| m.0.clone()).or(module_go);
         let Some(h) = go else { return };
         let Some(d) = self.editor.tabs.get_mut() else { return };
-        if let Some((proc_name, stub)) = module_add {
-            if formedit::procedure_line(&d.text, &proc_name).is_none() {
+        if let Some((proc_name, stub)) = module_add
+            && formedit::procedure_line(&d.text, &proc_name).is_none() {
                 if !d.text.ends_with('\n') && !d.text.is_empty() {
                     d.text.push('\n');
                 }
@@ -2083,7 +2066,6 @@ impl Studio {
                 d.edits += 1;
                 d.edited_at = ctx.input(|i| i.time);
             }
-        }
         match formedit::procedure_line(&d.text, &h) {
             Some(line) => {
                 d.goto = Some(line + 2);
@@ -2147,7 +2129,7 @@ fn form_props(ui: &mut egui::Ui, l: &onec_reader_ui::theme::Look, f: &mut FormDo
                     });
                 }
                 formedit::PropKind::Number | formedit::PropKind::Text => {
-                    let key = egui::Id::new(("form-prop-text", &n.name, *tag));
+                    let key = egui::Id::unique(("form-prop-text", &n.name, *tag));
                     let mut buf: String = ui.data_mut(|d| d.get_temp(key)).unwrap_or_else(|| value.clone().unwrap_or_default());
                     let number = matches!(kind, formedit::PropKind::Number);
                     let r = ui.add(egui::TextEdit::singleline(&mut buf).desired_width(if number { 80.0 } else { 200.0 }).hint_text(tr("по умолчанию")));
@@ -2517,23 +2499,21 @@ impl Studio {
             kit::chip(ui, &p.conversion(), l.accent);
             ui.label(egui::RichText::new(out.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).font(kit::medium(T_SMALL)).color(l.text));
         });
-        if let Some(b) = self.editor.build.as_mut().filter(|b| b.project == p.root) {
-            if b.job.running() {
+        if let Some(b) = self.editor.build.as_mut().filter(|b| b.project == p.root)
+            && b.job.running() {
                 let note = b.job.lines_from(b.job.line_count().saturating_sub(1)).pop().map(|l| l.text).unwrap_or_default();
                 let title = trf("Сборка · {}", &[&proc::duration_text(b.job.elapsed())]);
                 if widgets::progress_line(&mut u, id("editor-build"), &title, &note, b.job.fraction()) {
                     b.job.cancel();
                 }
             }
-        }
-        if let Some((root, text, ok)) = &self.editor.last_build {
-            if *root == p.root {
+        if let Some((root, text, ok)) = &self.editor.last_build
+            && *root == p.root {
                 u.add(egui::Label::new(egui::RichText::new(text).font(kit::sans(T_META)).color(if *ok { l.ok } else { l.bad })).wrap());
                 if *ok && kit::btn(tr("Показать файл")).icon(icons::FOLDER_OPEN).small().ghost().show(&mut u).clicked() {
                     widgets::open_path(out.parent().unwrap_or(&ws));
                 }
             }
-        }
         widgets::note(&mut u, tr("Наш конвертер: платформа 1С, ibcmd и Java не нужны."));
         // the procedures of the open module
         let Some(d) = self.editor.tabs.get_mut().filter(|d| d.project == p.root) else { return };
@@ -2693,11 +2673,10 @@ impl Studio {
         // the tables: of this project, else of a configuration of the workspace (a processor reads the base's tables)
         let cur = self.editor.current_project();
         let mut tables = cur.map(|i| qb::project_tables(&self.editor.projects[i].root)).unwrap_or_default();
-        if tables.is_empty() {
-            if let Some(p) = self.editor.projects.iter().find(|p| p.kind == Kind::Configuration) {
+        if tables.is_empty()
+            && let Some(p) = self.editor.projects.iter().find(|p| p.kind == Kind::Configuration) {
                 tables = qb::project_tables(&p.root);
             }
-        }
         self.editor.query = Some(QueryDlg { doc, range, at: if statement { ls } else { at }, indent, statement, q, tables, filter: String::new(), open: HashSet::new(), tab: 0, place });
     }
 
@@ -2797,15 +2776,14 @@ fn query_group(table: &str) -> &'static str {
 /// Adds a table to the query; a second one is joined by a field of the first that refers to it.
 fn query_add_table(dlg: &mut QueryDlg, table: &str) -> String {
     let alias = dlg.q.add_table(table);
-    if let (Some(from), Some(j)) = (dlg.q.from.clone(), dlg.q.joins.last_mut()) {
-        if j.source.alias == alias {
+    if let (Some(from), Some(j)) = (dlg.q.from.clone(), dlg.q.joins.last_mut())
+        && j.source.alias == alias {
             let refers = table.splitn(3, '.').take(2).collect::<Vec<_>>().join(" ");
             let fields = dlg.tables.iter().find(|t| t.name == from.table).map(|t| t.fields.clone()).unwrap_or_default();
             if let Some(f) = fields.iter().find(|f| f.ty == refers) {
                 j.on = format!("{}.{} = {alias}.Ссылка", from.alias, f.name);
             }
         }
-    }
     alias
 }
 
@@ -2843,7 +2821,7 @@ fn query_tab_tables(ui: &mut egui::Ui, l: &onec_reader_ui::theme::Look, dlg: &mu
                 last_group = g;
             }
             let open = dlg.open.contains(&t.name) || (!filter.is_empty() && !hit_t);
-            let short = t.name.splitn(2, '.').nth(1).unwrap_or(&t.name).to_string();
+            let short = t.name.split_once('.').map(|x| x.1).unwrap_or(&t.name).to_string();
             let virt = !t.virtual_params.is_empty();
             let r = ui.add(egui::Button::new(egui::RichText::new(format!("{} {short}", if open { "▾" } else { "▸" })).font(kit::sans(T_SMALL)).color(l.text)).right_text(egui::RichText::new(if virt { tr("вирт.") } else { "" }).color(l.accent)).frame(false).truncate().min_size(vec2(ui.available_width(), 24.0)));
             let r = r.on_hover_text(tr("Двойной щелчок — в запрос"));

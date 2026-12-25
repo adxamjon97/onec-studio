@@ -33,7 +33,7 @@ fn check(m: &Module, r: &Rule) -> Vec<Diagnostic> {
                 Some((t, e)) => {
                     // The first global call of the except part must be this one (by name).
                     let first = all.iter().find(|(c, cg)| *cg && c.start_byte() > e.start_byte() && c.end_byte() <= t.end_byte());
-                    first.map_or(true, |(c, _)| m.src(*c) != m.src(*n))
+                    first.is_none_or(|(c, _)| m.src(*c) != m.src(*n))
                 }
             }
         })

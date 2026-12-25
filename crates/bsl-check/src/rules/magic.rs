@@ -33,7 +33,7 @@ pub fn in_default_value(n: Node) -> bool {
 /// `Дата(...)`/`Date(...)` called globally.
 pub fn date_call(m: &Module, call: Node) -> bool {
     call.kind() == "method_call"
-        && call.prev_sibling().map_or(true, |p| p.kind() != ".")
+        && call.prev_sibling().is_none_or(|p| p.kind() != ".")
         && call.child_by_field_name("name").is_some_and(|n| is_name(m.src(n), &["Дата", "Date"]))
 }
 
