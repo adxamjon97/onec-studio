@@ -330,12 +330,28 @@ impl Want {
     const ALL: Want = Want { children: true, companions: true, ext: true };
 }
 
-fn canon_with(rec: &[B], want: Want) -> Canon {
-    let mut out = Canon::default();
+/// Where the parts of a record lie: what [`canon_with`] copies out, as indexes only.
+struct Layout {
+    fi: usize,
+    visible: bool,
+    skip: Vec<Skip>,
+    first: i64,
+    from: i64,
+    to: i64,
+    /// (count index, number of extra properties) — the pairs follow it
+    exts: Vec<(usize, usize)>,
+}
+impl Layout {
+    fn in_children(&self, m: i64) -> bool {
+        self.from >= 0 && m > self.from && m <= self.to
+    }
+}
+
+fn layout(rec: &[B]) -> Layout {
     let fi = flag_at(rec);
     let mut skip = vec![Skip::No; rec.len() + 1];
-    if is(rec.get(fi), "1") && is_list(rec.get(fi + 1)) {
-        out.user_visible = rec.get(fi + 1).cloned();
+    let visible = is(rec.get(fi), "1") && is_list(rec.get(fi + 1));
+    if visible {
         skip[fi + 1] = Skip::Visible;
     }
     let mut first: i64 = -1;
@@ -351,16 +367,7 @@ fn canon_with(rec: &[B], want: Want) -> Canon {
     if first > 0 {
         from = first - 1;
         match num(rec.get(from as usize)) {
-            Some(n) if n >= 0.0 => {
-                let n = n as i64;
-                to = from + 2 * n;
-                if want.children {
-                    for k in 0..n {
-                        let ci = (first + 2 * k) as usize;
-                        out.children.push((js_opt(rec.get(ci)), rec.get(ci + 1).cloned().unwrap_or_else(undef)));
-                    }
-                }
-            }
+            Some(n) if n >= 0.0 => to = from + 2 * n as i64,
             _ => to = i64::MIN, // NaN: no index lies in it
         }
     }
@@ -370,6 +377,7 @@ fn canon_with(rec: &[B], want: Want) -> Canon {
             skip[m] = Skip::Flag;
         }
     }
+    let mut exts = Vec::new();
     let mut e = 5;
     while e + 2 < rec.len() {
         if skip[e] != Skip::No || (from >= 0 && e as i64 >= from && e as i64 <= to) || !typed(rec.get(e + 2)) {
@@ -392,15 +400,71 @@ fn canon_with(rec: &[B], want: Want) -> Canon {
             continue;
         }
         for q in 0..cnt {
-            if want.ext {
-                out.ext.push((js_opt(rec.get(e + 1 + 2 * q)), rec[e + 2 + 2 * q].clone()));
-            }
             skip[e + 1 + 2 * q] = Skip::Ext;
             skip[e + 2 + 2 * q] = Skip::Ext;
         }
         skip[e] = Skip::Count;
+        exts.push((e, cnt));
         e += 2 * cnt + 1;
     }
+    Layout { fi, visible, skip, first, from, to, exts }
+}
+
+/// One canonical entry ([`Canon::c`]`[idx]`) as text, without copying the record (ST-38c: the walks asked for
+/// whole canonical copies of every record just to read one cell).
+pub fn canon_text(rec: &[B], idx: usize) -> String {
+    let l = layout(rec);
+    let mut k = 0usize;
+    for (j, x) in rec.iter().enumerate() {
+        let v: Option<&B> = if l.skip[j] == Skip::Count {
+            None
+        } else if l.skip[j] != Skip::No || l.in_children(j as i64) {
+            continue;
+        } else if j == l.fi && l.visible {
+            None
+        } else if j as i64 == l.from {
+            if k == idx {
+                return "ITEMS".into();
+            }
+            k += 1;
+            continue;
+        } else if l.skip[j + 1] == Skip::Flag {
+            None
+        } else {
+            Some(x)
+        };
+        if k == idx {
+            return match v {
+                Some(b) => js_opt(Some(b)),
+                None => "0".into(),
+            };
+        }
+        k += 1;
+    }
+    js_opt(None)
+}
+
+fn canon_with(rec: &[B], want: Want) -> Canon {
+    let mut out = Canon::default();
+    let Layout { fi, visible, skip, first, from, to, exts } = layout(rec);
+    if visible {
+        out.user_visible = rec.get(fi + 1).cloned();
+    }
+    if first > 0 && to >= from && want.children {
+        let n = (to - from) / 2;
+        for k in 0..n {
+            let ci = (first + 2 * k) as usize;
+            out.children.push((js_opt(rec.get(ci)), rec.get(ci + 1).cloned().unwrap_or_else(undef)));
+        }
+    }
+    if want.ext {
+        for (e, cnt) in exts {
+            for q in 0..cnt {
+                out.ext.push((js_opt(rec.get(e + 1 + 2 * q)), rec[e + 2 + 2 * q].clone()));
+            }
+        }
+    }
+    let in_children = |m: i64| from >= 0 && m > from && m <= to;
     for (j, x) in rec.iter().enumerate() {
         if skip[j] == Skip::Count {
             out.map.push(out.c.len() as i64);
@@ -603,8 +667,7 @@ fn upgrade_inner(prefix: &str, c: &[B]) -> Vec<B> {
 /// The tag of an inline record: a tooltip, a context menu, a command bar or a table addition.
 pub fn companion_tag(rec: &[B]) -> Option<&'static str> {
     let v = tok(rec.first());
-    let k = canon_of(rec);
-    let sub = js_opt(k.c.get(5));
+    let sub = canon_text(rec, 5);
     match v {
         "12" | "11" | "10" | "8" => Some("ExtendedTooltip"),
         "22" | "21" | "19" | "17" => match sub.as_str() {
@@ -702,6 +765,27 @@ impl W {
 mod tests {
     use super::*;
     use crate::to_bin::brace::parse;
+
+    /// canon_text reads the cell canon_of would copy out, on every record of a real form (ST-38c)
+    #[test]
+    fn canon_text_is_canon_of() {
+        let xml = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tool-xml/Tool1C/Forms/Форма/Ext/Form.xml")).unwrap();
+        let built = crate::to_bin::form::build::build_form(&xml, Default::default());
+        let root = built.tree.expect("the form builds");
+        let mut stack = vec![&root];
+        let mut seen = 0;
+        while let Some(b) = stack.pop() {
+            if let Some(l) = b.list() {
+                let k = canon_of(l);
+                for i in 0..k.c.len() + 2 {
+                    assert_eq!(canon_text(l, i), js_opt(k.c.get(i)), "cell {i} of {}", js(b).chars().take(80).collect::<String>());
+                }
+                seen += 1;
+                stack.extend(l.iter());
+            }
+        }
+        assert!(seen > 100, "{seen} records");
+    }
 
     #[test]
     fn canon_takes_children_out() {

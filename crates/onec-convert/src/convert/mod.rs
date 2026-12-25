@@ -372,7 +372,11 @@ fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, exte
             if is_ext { "xml2cfe (edt2cfe)" } else { "xml2cf (edt2cf)" }
         );
     }
-    let files = to_bin::files::read_dir(src)?;
+    let t_read = std::time::Instant::now();
+    let files = to_bin::files::list_dir(src)?;
+    if std::env::var_os("EDTCONV_TRACE").is_some() {
+        eprintln!("trace: read {:.2} s, {}", t_read.elapsed().as_secs_f64(), crate::common::rss_trace());
+    }
     // no format given: the one the dump was written by (its version: 2.22 — 8.5.4, 2.21 — 8.5, older — 8.3)
     let dumped = crate::re!(r#"<MetaDataObject[^>]*\sversion="([\d.]+)""#).captures(&root).map(|c| c[1].to_string()).unwrap_or_default();
     let auto = match dumped.as_str() {
@@ -387,10 +391,13 @@ fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, exte
         f => (f.to_string(), 27),
     };
     let opts = to_bin::cf::ctx::Opts { format: fmt, release };
-    let (bytes, ns) = to_bin::cf::build::build_configuration(&files, &opts)?;
+    let (cf, ns) = to_bin::cf::build::build_configuration(&files, &opts)?;
     notes(rep, &ns);
-    std::fs::write(dst, &bytes)?;
-    crate::say!("байт {}  примечаний {}", bytes.len(), ns.len());
+    // written straight to the file, each stream freed once written (ST-38b)
+    let mut w = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(dst)?);
+    let size = cf.write_to(&mut w)?;
+    std::io::Write::flush(&mut w)?;
+    crate::say!("байт {}  примечаний {}", size, ns.len());
     Ok(())
 }
 

@@ -2,7 +2,7 @@
 //! configinfo and the container (v8conv web/v8-cf-build.js buildConfiguration, objectStream, recordFor,
 //! writeMembers, rootStream, pack).
 use crate::br;
-use super::ctx::{Ctx, Files, Ids, Opts};
+use super::ctx::{Ctx, Files, Opts};
 use super::data::r;
 use super::props::*;
 use super::record::*;
@@ -63,7 +63,7 @@ fn dir_of(kind: &str) -> Option<&'static str> {
 }
 
 /// The configuration or extension built from its XML export.
-pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<String>)> {
+pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Container, Vec<String>)> {
     let cfg_src = files.get("Configuration.xml").ok_or_else(|| anyhow!("Нет Configuration.xml"))?.text();
     let cfg_doc = xml::parse(&cfg_src)?;
     let cfg_el = cfg_doc.kid("Configuration").ok_or_else(|| anyhow!("Нет Configuration.xml"))?;
@@ -75,7 +75,7 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
     let t0 = std::time::Instant::now();
     let lap = |what: &str| {
         if trace {
-            eprintln!("trace: {what} {:.2} s", t0.elapsed().as_secs_f64());
+            eprintln!("trace: {what} {:.2} s, {}", t0.elapsed().as_secs_f64(), crate::common::rss_trace());
         }
     };
     let mut ctx = Ctx {
@@ -85,16 +85,17 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
         release: opts.release,
         files,
         streams: Vec::new(),
+        packed: Vec::new(),
         notes: Vec::new(),
-        ids: Ids::default(),
-        names: HashMap::new(),
-        types: HashMap::new(),
-        own_types: HashMap::new(),
-        ref_of: HashMap::new(),
-        ref_defined: HashMap::new(),
-        record_set_types: HashMap::new(),
-        master_dimensions: HashMap::new(),
-        predefined_ids: HashMap::new(),
+        ids: Default::default(),
+        names: Default::default(),
+        types: Default::default(),
+        own_types: Default::default(),
+        ref_of: Default::default(),
+        ref_defined: Default::default(),
+        record_set_types: Default::default(),
+        master_dimensions: Default::default(),
+        predefined_ids: Default::default(),
         design_refs: None,
         form_shared: None,
         import_extension_xml: ext,
@@ -114,8 +115,8 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
         help_pending: Vec::new(),
         member_ids: HashMap::new(),
     };
-    ctx.own_types.insert("cfg:AnyRef".into(), "280f5f0e-9c8a-49cc-bf6d-4d296cc17a63".into());
-    ctx.own_types.insert("cfg:AnyIBRef".into(), "280f5f0e-9c8a-49cc-bf6d-4d296cc17a63".into());
+    std::sync::Arc::make_mut(&mut ctx.own_types).insert("cfg:AnyRef".into(), "280f5f0e-9c8a-49cc-bf6d-4d296cc17a63".into());
+    std::sync::Arc::make_mut(&mut ctx.own_types).insert("cfg:AnyIBRef".into(), "280f5f0e-9c8a-49cc-bf6d-4d296cc17a63".into());
     let mut declarations: Vec<(String, String)> = Vec::new();
     for o in kid(Some(cfg_el), "ChildObjects").map(|c| c.children.iter().collect::<Vec<_>>()).unwrap_or_default() {
         let kind = o.local.clone();
@@ -160,7 +161,7 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
     if let Some(pt) = r(&["platformTypes"]).as_object() {
         for (id, v) in pt {
             if let Some(n) = v.get(1).and_then(Value::as_str) {
-                ctx.own_types.entry(n.to_string()).or_insert_with(|| id.clone());
+                std::sync::Arc::make_mut(&mut ctx.own_types).entry(n.to_string()).or_insert_with(|| id.clone());
             }
         }
     }
@@ -196,7 +197,7 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
                 .filter(|p| t(*p, "Master") == "true")
                 .map(|p| t(p, "Name"))
                 .collect();
-            ctx.master_dimensions.insert(full.clone(), dims);
+            std::sync::Arc::make_mut(&mut ctx.master_dimensions).insert(full.clone(), dims);
         }
         if matches!(kind.as_str(), "Catalog" | "ChartOfCharacteristicTypes" | "ChartOfAccounts" | "ChartOfCalculationTypes") {
             if let Some(p) = files.get(&format!("{dir}/{name}/Ext/Predefined.xml")) {
@@ -206,7 +207,7 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
                             let n = t(Some(item), "Name");
                             if let Some(id) = attr(item, "id").filter(|i| is_uuid(i)) {
                                 if !n.is_empty() {
-                                    ctx.predefined_ids.insert(format!("{full}.{n}"), id.to_string());
+                                    std::sync::Arc::make_mut(&mut ctx.predefined_ids).insert(format!("{full}.{n}"), id.to_string());
                                 }
                             }
                             if let Some(c) = item.kid("ChildItems") {
@@ -221,13 +222,16 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
     }
     let cfg_name = t(cprops, "Name");
     if let Some(u) = attr(cfg_el, "uuid") {
-        ctx.ids.set(&format!("Configuration.{cfg_name}"), u);
-        ctx.names.insert(u.to_string(), format!("Configuration.{cfg_name}"));
+        std::sync::Arc::make_mut(&mut ctx.ids).set(&format!("Configuration.{cfg_name}"), u);
+        std::sync::Arc::make_mut(&mut ctx.names).insert(u.to_string(), format!("Configuration.{cfg_name}"));
     }
     if ctx.fresh_extension_import {
         ctx.default_extension_language = objects.iter().find(|o| o.kind == "Language").map(|o| o.id.clone());
     }
     lap("pass 1");
+    if trace {
+        eprintln!("trace:   maps ids {} names {} types {} own {} ref_of {} ref_def {} rst {} masters {} predefined {}", ctx.ids.map.len(), ctx.names.len(), ctx.types.len(), ctx.own_types.len(), ctx.ref_of.len(), ctx.ref_defined.len(), ctx.record_set_types.len(), ctx.master_dimensions.len(), ctx.predefined_ids.len());
+    }
     let mut slow: Vec<(f64, String)> = Vec::new();
     let threads = crate::common::threads(16);
     // A configuration's objects are built on all cores: each one only reads what the first pass gathered, so a
@@ -243,6 +247,12 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Vec<u8>, Vec<S
             let Some(el) = parse_el(&o.src, &o.kind) else { continue };
             if let Some(tree) = object_stream(&mut ctx, o, &el) {
                 emit(&mut ctx, &o.id, &tree);
+            }
+            // a configuration on one thread: compressed at once too, as the object threads do (ST-38b; an extension
+            // keeps its order of streams for configinfo, so it is compressed at the end)
+            if !ctx.ext {
+                let raw = std::mem::take(&mut ctx.streams);
+                ctx.packed.extend(raw.into_iter().map(|(n, b)| (n, deflate(&b))));
             }
             slow.push((to.elapsed().as_secs_f64(), format!("{}.{}", o.kind, o.name)));
         }
@@ -399,8 +409,8 @@ fn register_descriptor(ctx: &mut Ctx, full: &str, el: &Element, path: &str, decl
 /// The names of an object and its members, and its generated types (named).
 fn named(ctx: &mut Ctx, full: &str, el: &Element, base: &str) {
     let id = attr(el, "uuid").unwrap_or("").to_string();
-    ctx.ids.set(full, &id);
-    ctx.names.insert(id.clone(), full.to_string());
+    std::sync::Arc::make_mut(&mut ctx.ids).set(full, &id);
+    std::sync::Arc::make_mut(&mut ctx.names).insert(id.clone(), full.to_string());
     let props = kid(Some(el), "Properties");
     let ty = kid(props, "Type");
     let comps: Vec<&Element> = ty.map(|t| t.children.iter().filter(|c| matches!(c.local.as_str(), "Type" | "TypeSet" | "TypeId")).collect()).unwrap_or_default();
@@ -410,28 +420,28 @@ fn named(ctx: &mut Ctx, full: &str, el: &Element, base: &str) {
         if single.local == "Type" {
             let re = crate::re!(r"^cfg:(\w+)Ref\.(.+)$");
             if let Some(m) = re.captures(txt) {
-                ctx.ref_of.insert(full.to_string(), format!("{}.{}", &m[1], &m[2]));
+                std::sync::Arc::make_mut(&mut ctx.ref_of).insert(full.to_string(), format!("{}.{}", &m[1], &m[2]));
             }
             let rs = crate::re!(r"^cfg:((?:Accounting|Accumulation|Calculation|Information)Register)RecordSet\.([^.]+)$");
             if rs.is_match(txt) {
-                ctx.record_set_types.insert(id.clone(), txt.to_string());
+                std::sync::Arc::make_mut(&mut ctx.record_set_types).insert(id.clone(), txt.to_string());
             }
         }
         if single.local == "TypeSet" {
             if let Some(d) = txt.strip_prefix("cfg:").filter(|d| d.starts_with("DefinedType.") && d.matches('.').count() == 1) {
-                ctx.ref_defined.insert(full.to_string(), d.to_string());
+                std::sync::Arc::make_mut(&mut ctx.ref_defined).insert(full.to_string(), d.to_string());
             }
         }
     }
     let owners = kids(kid(props, "Owners"), "Item");
     if owners.len() == 1 {
-        ctx.ref_of.insert(format!("{full}.Owner"), owners[0].text.trim().to_string());
+        std::sync::Arc::make_mut(&mut ctx.ref_of).insert(format!("{full}.Owner"), owners[0].text.trim().to_string());
     }
     for g in kids(kid(Some(el), "InternalInfo"), "GeneratedType") {
         let tid = t(Some(g), "TypeId");
         let n = attr(g, "name").unwrap_or("").to_string();
-        ctx.types.insert(tid.clone(), n.clone());
-        ctx.own_types.insert(format!("cfg:{n}"), tid);
+        std::sync::Arc::make_mut(&mut ctx.types).insert(tid.clone(), n.clone());
+        std::sync::Arc::make_mut(&mut ctx.own_types).insert(format!("cfg:{n}"), tid);
     }
     let parts: Vec<&str> = full.split('.').collect();
     let mut kind = match parts.len() {
@@ -446,8 +456,8 @@ fn named(ctx: &mut Ctx, full: &str, el: &Element, base: &str) {
     if !kind.is_empty() {
         if let Some(gen) = generated_types(ctx, &kind, el, Some(&owner), None) {
             for g in gen {
-                ctx.types.insert(g.ty.clone(), g.name.clone());
-                ctx.own_types.insert(format!("cfg:{}", g.name), g.ty);
+                std::sync::Arc::make_mut(&mut ctx.types).insert(g.ty.clone(), g.name.clone());
+                std::sync::Arc::make_mut(&mut ctx.own_types).insert(format!("cfg:{}", g.name), g.ty);
             }
         }
     }
@@ -1455,8 +1465,8 @@ fn form_shared(ctx: &mut Ctx) {
     if ctx.form_shared.is_none() {
         ctx.form_shared = Some(std::sync::Arc::new(FormShared {
             member: MemberIndex::from(ctx),
-            own: ctx.own_types.clone(),
-            masters: ctx.master_dimensions.clone(),
+            own: (*ctx.own_types).clone(),
+            masters: (*ctx.master_dimensions).clone(),
         }));
     }
 }
@@ -1477,6 +1487,29 @@ fn objects_parallel(ctx: &mut Ctx, objects: &[Obj], threads: usize) -> Vec<(f64,
     let next = AtomicUsize::new(0);
     let outs: Vec<std::sync::Mutex<ObjectOut>> = objects.iter().map(|_| Default::default()).collect();
     let base: &Ctx = ctx;
+    // the weight of an object: the size of its files (its XML and its folder). A thread waits with an object while
+    // those in work would weigh more than the budget (unless none is): large binary templates built on all cores
+    // at once are what made the memory of a large configuration grow to 6 GB (ST-38b, as in cf2xml)
+    let weights: Vec<usize> = {
+        let mut of: HashMap<&str, usize> = HashMap::new();
+        for (i, o) in objects.iter().enumerate() {
+            of.insert(o.file.strip_suffix(".xml").unwrap_or(&o.file), i);
+        }
+        let mut w = vec![0usize; objects.len()];
+        for (path, data) in ctx.files.iter() {
+            let key = path.strip_suffix(".xml").unwrap_or(path);
+            let folder = match key.match_indices('/').nth(1) {
+                Some((k, _)) => &key[..k],
+                None => key,
+            };
+            if let Some(&i) = of.get(folder) {
+                w[i] += data.len();
+            }
+        }
+        w
+    };
+    let budget = crate::common::heavy_budget_bytes();
+    let load = (std::sync::Mutex::new(0usize), std::sync::Condvar::new());
     let member_ids: Vec<HashMap<String, String>> = std::thread::scope(|sc| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
@@ -1489,18 +1522,29 @@ fn objects_parallel(ctx: &mut Ctx, objects: &[Obj], threads: usize) -> Vec<(f64,
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(o) = objects.get(i) else { break };
+                        let wt = weights[i].max(1);
+                        {
+                            let mut g = load.0.lock().unwrap();
+                            while budget > 0 && *g > 0 && *g + wt > budget {
+                                g = load.1.wait(g).unwrap();
+                            }
+                            *g += wt;
+                        }
                         let to = std::time::Instant::now();
                         if let Some(el) = parse_el(&o.src, &o.kind) {
                             if let Some(tree) = object_stream(&mut c, o, &el) {
                                 emit(&mut c, &o.id, &tree);
                             }
                         }
+                        let packed = std::mem::take(&mut c.streams).into_iter().map(|(n, b)| (n, deflate(&b))).collect();
                         *outs[i].lock().unwrap() = ObjectOut {
-                            streams: std::mem::take(&mut c.streams),
+                            streams: packed,
                             notes: std::mem::take(&mut c.notes),
                             help: std::mem::take(&mut c.help_pending),
                             secs: to.elapsed().as_secs_f64(),
                         };
+                        *load.0.lock().unwrap() -= wt;
+                        load.1.notify_all();
                     }
                     c.member_ids
                 })
@@ -1514,7 +1558,7 @@ fn objects_parallel(ctx: &mut Ctx, objects: &[Obj], threads: usize) -> Vec<(f64,
     let mut slow = Vec::new();
     for (o, out) in objects.iter().zip(outs) {
         let out = out.into_inner().unwrap();
-        ctx.streams.extend(out.streams);
+        ctx.packed.extend(out.streams);
         ctx.notes.extend(out.notes);
         ctx.help_pending.extend(out.help);
         slow.push((out.secs, format!("{}.{}", o.kind, o.name)));
@@ -1541,7 +1585,7 @@ struct MemberIndex {
 }
 impl MemberIndex {
     fn from(ctx: &Ctx) -> Self {
-        MemberIndex { ids: ctx.ids.map.clone(), ref_of: ctx.ref_of.clone(), ref_defined: ctx.ref_defined.clone(), types: ctx.types.clone() }
+        MemberIndex { ids: ctx.ids.map.clone(), ref_of: (*ctx.ref_of).clone(), ref_defined: (*ctx.ref_defined).clone(), types: (*ctx.types).clone() }
     }
     fn reference_target(&self, full: &str) -> Option<String> {
         if let Some(r) = self.ref_of.get(full) {
@@ -1904,29 +1948,39 @@ pub fn sha1(data: &[u8]) -> [u8; 20] {
     out
 }
 
-/// The streams compressed on all cores, in their order.
+/// The streams compressed on all cores, in their order; each raw stream is freed once it is compressed (ST-38b).
 fn deflate_streams(streams: Vec<(String, Vec<u8>)>) -> Vec<Entry> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
-    let done: Vec<std::sync::Mutex<Vec<u8>>> = streams.iter().map(|_| std::sync::Mutex::new(Vec::new())).collect();
+    let (names, raw): (Vec<String>, Vec<Vec<u8>>) = streams.into_iter().unzip();
+    let slots: Vec<std::sync::Mutex<Vec<u8>>> = raw.into_iter().map(std::sync::Mutex::new).collect();
     let threads = crate::common::threads(16);
     std::thread::scope(|sc| {
         for _ in 0..threads {
             sc.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
-                let Some((_, bytes)) = streams.get(i) else { break };
-                *done[i].lock().unwrap() = deflate(bytes);
+                let Some(slot) = slots.get(i) else { break };
+                let raw = std::mem::take(&mut *slot.lock().unwrap());
+                let packed = deflate(&raw);
+                drop(raw);
+                *slot.lock().unwrap() = packed;
             });
         }
     });
-    streams.into_iter().zip(done).map(|((name, _), d)| Entry { name, created: 0, modified: 0, data: d.into_inner().unwrap() }).collect()
+    names.into_iter().zip(slots).map(|(name, d)| Entry { name, created: 0, modified: 0, data: d.into_inner().unwrap() }).collect()
 }
 
 /// A configuration file (.cf): the object streams, `root` (the configuration object), `version` (the format)
 /// and `versions` (an id of every stream, for the comparison of configurations; new ones each build).
 pub fn pack_cf(streams: Vec<(String, Vec<u8>)>, root_id: &str, version: &str) -> Vec<u8> {
+    pack_cf_with(streams, Vec::new(), root_id, version).serialize()
+}
+
+/// [`pack_cf`] with some streams already deflated (`packed`), as a container to write.
+fn pack_cf_with(streams: Vec<(String, Vec<u8>)>, packed: Vec<(String, Vec<u8>)>, root_id: &str, version: &str) -> Container {
     let v = if version.is_empty() { "80316" } else { version };
     let mut out: Vec<Entry> = deflate_streams(streams);
+    out.extend(packed.into_iter().map(|(name, data)| Entry { name, created: 0, modified: 0, data }));
     let fixed = [
         ("root", format!("{{2,{root_id},}}")),
         ("version", format!("{{\r\n{{216,0,\r\n{{{v},0}}\r\n}}\r\n}}")),
@@ -1943,16 +1997,18 @@ pub fn pack_cf(streams: Vec<(String, Vec<u8>)>, root_id: &str, version: &str) ->
     list.push('}');
     out.push(Entry { name: "versions".into(), created: 0, modified: 0, data: deflate(&stream_bytes(&list)) });
     out.sort_by(|a, b| a.name.cmp(&b.name));
-    Container { block_size: 0x200, revision: 8, entries: out }.serialize()
+    Container { block_size: 0x200, revision: 8, entries: out }
 }
 
-fn pack(ctx: &mut Ctx, root_id: &str) -> Result<(Vec<u8>, Vec<String>)> {
+fn pack(ctx: &mut Ctx, root_id: &str) -> Result<(Container, Vec<String>)> {
     let mut streams = std::mem::take(&mut ctx.streams);
     streams.sort_by(|a, b| a.0.cmp(&b.0));
+    let packed = std::mem::take(&mut ctx.packed);
     if !ctx.ext {
-        return Ok((pack_cf(streams, root_id, &ctx.version), std::mem::take(&mut ctx.notes)));
+        return Ok((pack_cf_with(streams, packed, root_id, &ctx.version), std::mem::take(&mut ctx.notes)));
     }
     let mut out: Vec<Entry> = deflate_streams(streams);
+    out.extend(packed.into_iter().map(|(name, data)| Entry { name, created: 0, modified: 0, data }));
     let root_pointer = format!("{{2,{root_id},}}");
     let ver = if ctx.profile == "854" && ctx.version.parse::<u32>().unwrap_or(0) >= 80504 {
         B::L(vec![B::from("217"), B::from("0"), B::L(vec![B::from("80504"), B::from("1"), B::L(vec![B::from("3b294bed-fed0-4338-ba85-4a9e4d03f4ed")])])])
@@ -1968,8 +2024,7 @@ fn pack(ctx: &mut Ctx, root_id: &str) -> Result<(Vec<u8>, Vec<String>)> {
     let configinfo = format!("{},\r\n{root_pointer},\r\n{}", brace::write(&B::L(vec![B::from("0"), ver])), brace::write(&B::L(list)));
     out.push(Entry { name: "configinfo".into(), created: 0, modified: 0, data: deflate(&stream_bytes(&configinfo)) });
     out.sort_by(|a, b| a.name.cmp(&b.name));
-    let bytes = Container { block_size: 0x200, revision: 8, entries: out }.serialize();
-    Ok((bytes, std::mem::take(&mut ctx.notes)))
+    Ok((Container { block_size: 0x200, revision: 8, entries: out }, std::mem::take(&mut ctx.notes)))
 }
 
 #[cfg(test)]

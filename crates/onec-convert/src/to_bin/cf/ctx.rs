@@ -1,6 +1,7 @@
 //! The state of one configuration or extension build (v8conv web/v8-cf-build.js `ctx`).
 use crate::to_bin::values::OwnTypes;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 pub use crate::to_bin::files::Files;
 
@@ -32,6 +33,8 @@ impl Ids {
     }
 }
 
+/// The maps the first pass fills are shared (`Arc`) by the object threads: each thread's copy of the context
+/// was 40 MB (ST-38b); they are written only in the first pass (`Arc::make_mut`).
 #[derive(Clone)]
 pub struct Ctx<'a> {
     pub fmt: String,
@@ -40,19 +43,22 @@ pub struct Ctx<'a> {
     pub release: u32,
     pub files: &'a Files,
     pub streams: Vec<(String, Vec<u8>)>,
+    /// Streams already deflated (ST-38b: the object threads compress what they build, so the raw bytes of
+    /// the whole configuration are never held at once).
+    pub packed: Vec<(String, Vec<u8>)>,
     pub notes: Vec<String>,
     /// full name -> id
-    pub ids: Ids,
+    pub ids: Arc<Ids>,
     /// id -> full name (exportCtx.names)
-    pub names: HashMap<String, String>,
+    pub names: Arc<HashMap<String, String>>,
     /// type id -> generated type name (exportCtx.types)
-    pub types: HashMap<String, String>,
-    pub own_types: OwnTypes,
-    pub ref_of: HashMap<String, String>,
-    pub ref_defined: HashMap<String, String>,
-    pub record_set_types: HashMap<String, String>,
-    pub master_dimensions: HashMap<String, Vec<String>>,
-    pub predefined_ids: HashMap<String, String>,
+    pub types: Arc<HashMap<String, String>>,
+    pub own_types: Arc<OwnTypes>,
+    pub ref_of: Arc<HashMap<String, String>>,
+    pub ref_defined: Arc<HashMap<String, String>>,
+    pub record_set_types: Arc<HashMap<String, String>>,
+    pub master_dimensions: Arc<HashMap<String, Vec<String>>>,
+    pub predefined_ids: Arc<HashMap<String, String>>,
     /// design-time references of forms: `Enum.X.EnumValue.Y` → (reference type, value)
     pub design_refs: Option<std::sync::Arc<HashMap<String, (String, String)>>>,
     /// the names every form resolves against, made at the first form

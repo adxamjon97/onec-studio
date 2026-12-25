@@ -328,8 +328,9 @@ pub fn companion(ctx: &mut Ctx, w: &mut W, tag: &str, rec: &[B], owner: Option<&
     w.open(tag, &attrs);
     let mark = w.lines.len();
     let mut d = Done::default();
-    let kids = k.children.clone();
-    d.set("ChildItems", move |ctx, w| children(ctx, w, &kids));
+    // the canonical record is shared (Rc): its children are not copied again for the closure (ST-38c)
+    let kids = k.clone();
+    d.set("ChildItems", move |ctx, w| children(ctx, w, &kids.children));
     color_props(ctx, tag, &c, &mut d, &k.c);
     let mut comp: HashMap<&'static str, B> = HashMap::new();
     for (_, r) in &k.companions {
@@ -1801,8 +1802,9 @@ pub fn element(ctx: &mut Ctx, w: &mut W, cls: &str, rec: &[B]) {
             }
         });
     }
-    let kids = k.children.clone();
-    d.set("ChildItems", move |ctx, w| children(ctx, w, &kids));
+    // the canonical record is shared (Rc): its children are not copied again for the closure (ST-38c)
+    let kids = k.clone();
+    d.set("ChildItems", move |ctx, w| children(ctx, w, &kids.children));
     if tag == "ColumnGroup" {
         let p = at_c(&c, &[20, 7]).cloned();
         d.set("HeaderDataPath", move |ctx, w| {

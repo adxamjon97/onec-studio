@@ -4,7 +4,7 @@
 //! Not built yet (each one is reported, never guessed): managed forms, spreadsheet,
 //! data composition, geographical and graphical templates.
 use super::brace::{self, br, brace, count, s, B};
-use super::files::{b64, new_id, with_bom, Data, Files};
+use super::files::{b64, new_id, with_bom, Files};
 use super::tables::table;
 use super::values::*;
 use crate::container::format::{deflate, Container, Entry};
@@ -634,8 +634,8 @@ pub(crate) fn help_stream_with(files: &Files, dir: &str, notes: &mut Vec<String>
     for p in pages {
         let lang = p.text.trim().to_string();
         let bytes = match files.get(&format!("{dir}Help/{lang}.html")) {
-            Some(Data::Text(page)) => crlf(&page_links(page)).into_bytes(),
-            Some(Data::Bin(b)) => b.clone(),
+            Some(d) if d.is_text() => crlf(&page_links(&d.raw_text())).into_bytes(),
+            Some(d) => d.bytes(),
             None => {
                 notes.push(format!("Справка: нет страницы {lang}"));
                 vec![]
@@ -690,8 +690,8 @@ pub(crate) fn template_stream(
             for p in pages {
                 let lang = p.text.trim().to_string();
                 let bytes = match files.get(&format!("{ext}Template/{lang}.html")) {
-                    Some(Data::Text(t)) => crlf(t).into_bytes(),
-                    Some(Data::Bin(b)) => b.clone(),
+                    Some(d) if d.is_text() => crlf(&d.raw_text()).into_bytes(),
+                    Some(d) => d.bytes(),
                     None => vec![],
                 };
                 out.push(s(lang));

@@ -7,24 +7,24 @@ use std::collections::HashSet;
 pub fn word_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || ('\u{400}'..='\u{4ff}').contains(&c)
 }
-fn prev_char(s: &str, at: usize) -> Option<char> {
-    s[..at].chars().next_back()
-}
 fn next_char(s: &str, at: usize) -> Option<char> {
     s[at..].chars().next()
 }
 /// Positions (start, end) of whole words of the list, case ignored, in order.
 fn words(s: &str, list: &[&str]) -> Vec<(usize, usize, String)> {
+    scan(s, list, false)
+}
+
+/// The words found; with `first`, only the first (ST-38c: has_word scanned whole queries for every word).
+fn scan(s: &str, list: &[&str], first: bool) -> Vec<(usize, usize, String)> {
     let mut out = Vec::new();
-    let lower = s.to_lowercase();
     // byte offsets of a lowercase copy differ for some letters: compare char by char instead
     let chars: Vec<(usize, char)> = s.char_indices().collect();
-    let _ = lower;
     let wl: Vec<Vec<char>> = list.iter().map(|w| w.to_lowercase().chars().collect()).collect();
     let mut i = 0;
     while i < chars.len() {
         let (at, _) = chars[i];
-        if prev_char(s, at).is_some_and(word_char) {
+        if i > 0 && word_char(chars[i - 1].1) {
             i += 1;
             continue;
         }
@@ -43,6 +43,9 @@ fn words(s: &str, list: &[&str]) -> Vec<(usize, usize, String)> {
         }
         if let Some((end, k)) = hit {
             out.push((at, end, list[k].to_string()));
+            if first {
+                break;
+            }
             i += wl[k].len();
         } else {
             i += 1;
@@ -51,11 +54,27 @@ fn words(s: &str, list: &[&str]) -> Vec<(usize, usize, String)> {
     out
 }
 fn has_word(s: &str, list: &[&str]) -> bool {
-    !words(s, list).is_empty()
+    !scan(s, list, true).is_empty()
 }
 
 /// The query of a batch whose result the list shows: the last one that selects into no table.
 pub fn last_batch_query(q: &str) -> String {
+    // the same query is asked for several times per list (fields, joins, columns): remembered per thread (ST-38c)
+    thread_local! {
+        static SEEN: std::cell::RefCell<(String, String)> = const { std::cell::RefCell::new((String::new(), String::new())) };
+    }
+    if let Some(hit) = SEEN.with(|c| {
+        let c = c.borrow();
+        (!c.0.is_empty() && c.0 == q).then(|| c.1.clone())
+    }) {
+        return hit;
+    }
+    let out = last_batch_query_of(q);
+    SEEN.with(|c| *c.borrow_mut() = (q.to_string(), out.clone()));
+    out
+}
+
+fn last_batch_query_of(q: &str) -> String {
     let clean = crate::re!(r#""[^"\n]*""#).replace_all(q, "\"\"");
     let clean = crate::re!(r"//[^\n]*").replace_all(&clean, "");
     let parts: Vec<&str> = clean.split(';').filter(|s| has_word(s, &["ВЫБРАТЬ", "SELECT"])).collect();

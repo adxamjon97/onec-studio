@@ -268,6 +268,62 @@ impl Container {
             && d[18..26].iter().all(|c| c.is_ascii_hexdigit())
     }
 
+    /// Write the container to `w`, freeing each stream once it is written (ST-38b: the .cf of a large configuration
+    /// is not held twice). The same bytes as [`Container::serialize`].
+    pub fn write_to(self, w: &mut impl std::io::Write) -> std::io::Result<u64> {
+        const HDR: usize = 31; // "\r\n%08x %08x %08x \r\n"
+        let bs = self.block_size as usize;
+        let names: Vec<Vec<u8>> = self
+            .entries
+            .iter()
+            .map(|e| {
+                let mut h = Vec::with_capacity(16 + e.name.len() * 2);
+                h.extend_from_slice(&e.created.to_le_bytes());
+                h.extend_from_slice(&e.modified.to_le_bytes());
+                h.extend_from_slice(&0u32.to_le_bytes());
+                for u in e.name.encode_utf16() {
+                    h.extend_from_slice(&u.to_le_bytes());
+                }
+                h.extend_from_slice(&0u32.to_le_bytes());
+                h
+            })
+            .collect();
+        let toc_len = self.entries.len() * 12;
+        // the places of the blocks, as serialize lays them out
+        let mut off = 16 + HDR + toc_len.max(bs);
+        let mut toc = Vec::with_capacity(toc_len);
+        for (e, h) in self.entries.iter().zip(&names) {
+            let ha = off as u32;
+            off += HDR + h.len();
+            let da = off as u32;
+            off += HDR + e.data.len().max(bs);
+            toc.extend_from_slice(&ha.to_le_bytes());
+            toc.extend_from_slice(&da.to_le_bytes());
+            toc.extend_from_slice(&END.to_le_bytes());
+        }
+        let block = |w: &mut dyn std::io::Write, data: &[u8], min: usize| -> std::io::Result<()> {
+            let bl = data.len().max(min);
+            w.write_all(format!("\r\n{:08x} {:08x} {:08x} \r\n", data.len(), bl, END).as_bytes())?;
+            w.write_all(data)?;
+            if bl > data.len() {
+                w.write_all(&vec![0u8; bl - data.len()])?;
+            }
+            Ok(())
+        };
+        let mut head = Vec::with_capacity(16);
+        head.extend_from_slice(&END.to_le_bytes());
+        head.extend_from_slice(&self.block_size.to_le_bytes());
+        head.extend_from_slice(&self.revision.to_le_bytes());
+        head.extend_from_slice(&[0u8; 4]);
+        w.write_all(&head)?;
+        block(w, &toc, bs)?;
+        for (e, h) in self.entries.into_iter().zip(names) {
+            block(w, &h, h.len())?;
+            block(w, &e.data, e.data.len().max(bs))?;
+        }
+        Ok(off as u64)
+    }
+
     pub fn serialize(&self) -> Vec<u8> {
         let mut out = vec![0u8; 16];
         let write_block = |out: &mut Vec<u8>, data: &[u8], min: usize| -> u32 {
@@ -351,12 +407,36 @@ pub fn deflate(d: &[u8]) -> Vec<u8> {
         }
         z::deflateEnd(sp);
     }
+    // the buffer was sized for half the input: a stream that compresses well would keep the rest (ST-38b)
+    if out.capacity() > out.len() + out.len() / 8 + 4096 {
+        out.shrink_to_fit();
+    }
     out
 }
 
 #[cfg(test)]
 mod places_tests {
     use super::*;
+
+    /// write_to gives the bytes serialize gives (ST-38b)
+    #[test]
+    fn write_to_is_serialize() {
+        let big: Vec<u8> = (0..700_000u32).map(|i| (i * 13 % 251) as u8).collect();
+        let c = Container {
+            block_size: 512,
+            revision: 8,
+            entries: vec![
+                Entry { name: "root".into(), created: 1, modified: 2, data: b"abc".to_vec() },
+                Entry { name: "пустой".into(), created: 0, modified: 0, data: Vec::new() },
+                Entry { name: "big".into(), created: 3, modified: 4, data: big },
+            ],
+        };
+        let want = c.serialize();
+        let mut got = Vec::new();
+        let n = c.write_to(&mut got).unwrap();
+        assert_eq!(n as usize, got.len());
+        assert!(got == want);
+    }
 
     /// places_any finds each entry's bytes where parse_any reads them, a long one split over pages too (ST-38)
     #[test]

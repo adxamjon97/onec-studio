@@ -3352,7 +3352,7 @@ dependencies = [
 
 [[package]]
 name = "onec-convert"
-version = "0.7.13"
+version = "0.7.14"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3450,7 +3450,7 @@ dependencies = [
 
 [[package]]
 name = "onec-studio"
-version = "0.16.16"
+version = "0.16.17"
 dependencies = [
  "anyhow",
  "dirs",
@@ -3474,7 +3474,7 @@ dependencies = [
 
 [[package]]
 name = "onec-studio-cli"
-version = "0.16.16"
+version = "0.16.17"
 dependencies = [
  "anyhow",
  "clap",

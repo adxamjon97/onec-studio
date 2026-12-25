@@ -1,6 +1,6 @@
 [package]
 name = "onec-studio"
-version = "0.16.16"
+version = "0.16.17"
 edition = "2024"
 license = "MIT"
 description = "1C_Studio: one window (egui + ui-kit) for 1C bases, releases, conversion, reading .1CD and code checks"
