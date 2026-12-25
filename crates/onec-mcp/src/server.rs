@@ -25,18 +25,45 @@ Code checks: check_code runs the built-in BSL checker of `1studio-cli check` (no
 or folder: rule code, Sonar type and severity, location, message; bsl_ls=true also runs BSL Language \
 Server (Java) and merges its findings. get_complexity ranks modules by cognitive complexity. \
 Rule docs: https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/. \
-Suppress a rule in code with `// BSLLS:<code>-off` ... `// BSLLS:<code>-on`.";
+Suppress a rule in code with `// BSLLS:<code>-off` ... `// BSLLS:<code>-on`. \
+list_check_rules and get_rule_doc describe the built-in rules. \
+Converter (no 1C needed): list_conversions shows the directions (cf2xml, xml2cf, epf2edt, edt2cfe...); \
+convert runs one from an existing file or folder into a NEW absolute path the user named (a missing or \
+empty folder for XML/EDT results, a new file for .cf/.cfe/.epf/.erf); it never overwrites. \
+.1CD file bases (read only, no 1C): onecd_info, onecd_tables (with 1C names), onecd_schema, onecd_rows \
+(records, search with find), onecd_modules (list or show one module's text), onecd_check (integrity); \
+onecd_save_cf and onecd_export_table write only a new file (absolute path) the user named. \
+Releases (offline, from the loader's catalog cache and this computer): releases_products, \
+releases_versions, releases_files, releases_local, releases_libraries; reading the site again and \
+downloading stay with `1studio-cli release` (they need the user's portal login).";
 
 #[derive(Clone)]
 pub struct OnecMcp {
     root: PathBuf,
     launcher: Launcher,
+    /// The loader's data folder for the releases tools; None: its default (`onec_releases::Store::open_default`).
+    releases_home: Option<PathBuf>,
     tool_router: ToolRouter<Self>,
 }
 
 fn json<T: Serialize>(r: anyhow::Result<T>) -> Result<String, String> {
     r.and_then(|v| Ok(serde_json::to_string(&v)?))
         .map_err(|e| format!("{e:#}"))
+}
+
+/// Runs file work off the async threads and gives its JSON text.
+async fn blocking<F>(f: F) -> Result<String, String>
+where
+    F: FnOnce() -> anyhow::Result<serde_json::Value> + Send + 'static,
+{
+    match tokio::task::spawn_blocking(f).await {
+        Ok(r) => json(r),
+        Err(e) => Err(format!("{e}")),
+    }
+}
+
+fn or(n: usize, default: usize) -> usize {
+    if n == 0 { default } else { n }
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -175,6 +202,151 @@ pub struct SettingsArgs {
     pub client: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdArgs {
+    /// Absolute path of the .1CD file (opened read only)
+    pub file: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdTablesArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Substring of the table name or its 1C name, case-insensitive ("" = all)
+    #[serde(default)]
+    pub query: String,
+    /// Also give 1C names (Справочник.Товары); slower on big bases
+    #[serde(default)]
+    pub names: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdTableArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Table name in the file (_Reference7) or its 1C name (Справочник.Товары)
+    pub table: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdRowsArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Table name in the file (_Reference7) or its 1C name (Справочник.Товары)
+    pub table: String,
+    /// Only records containing this text, case-insensitive ("" = all)
+    #[serde(default)]
+    pub find: String,
+    /// Maximum records (default 20)
+    #[serde(default)]
+    pub limit: usize,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdModulesArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// The Designer's configuration (CONFIGSAVE) instead of the base's
+    #[serde(default)]
+    pub save: bool,
+    /// Substring of the module title, case-insensitive ("" = all)
+    #[serde(default)]
+    pub query: String,
+    /// Exact title of one module to show its text, e.g. "Справочники.Товары.Модуль объекта"
+    #[serde(default)]
+    pub show: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdCheckArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Also read every record and its texts (slow on big bases)
+    #[serde(default)]
+    pub deep: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdCfArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Absolute path of the new .cf file; must not exist
+    pub out: String,
+    /// The Designer's configuration (CONFIGSAVE) instead of the base's
+    #[serde(default)]
+    pub save: bool,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct OnecdExportArgs {
+    /// Absolute path of the .1CD file
+    pub file: String,
+    /// Table name in the file (_Reference7) or its 1C name (Справочник.Товары)
+    pub table: String,
+    /// Absolute path of the new .csv or .xlsx file; must not exist
+    pub out: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ConvertArgs {
+    /// Direction from list_conversions: cf2xml, xml2cf, epf2edt, edt2cfe, ...
+    pub direction: String,
+    /// Absolute path of the source file, XML dump folder or EDT project
+    pub src: String,
+    /// Absolute path of the result: a new file (.cf/.cfe/.epf/.erf) or a missing/empty folder (XML, EDT)
+    pub dst: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct RulesArgs {
+    /// Substring of the rule key or name, case-insensitive ("" = all)
+    #[serde(default)]
+    pub query: String,
+    /// Absolute path of a folder: also the JSON rules of `.edtconv/rules` above it
+    #[serde(default)]
+    pub dir: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct RuleDocArgs {
+    /// Rule key, e.g. CognitiveComplexity
+    pub key: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ProductsArgs {
+    /// Substring of the product nick or name, case-insensitive ("" = all)
+    #[serde(default)]
+    pub query: String,
+    /// platform, edt, config or other ("" = all)
+    #[serde(default)]
+    pub kind: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct VersionsArgs {
+    /// Product nick from releases_products, e.g. Platform83
+    pub nick: String,
+    /// Maximum versions, newest first (default 20)
+    #[serde(default)]
+    pub limit: usize,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct FilesArgs {
+    /// Product nick, e.g. Platform83
+    pub nick: String,
+    /// Version, e.g. 8.3.27.1606
+    pub version: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct LocalArgs {
+    /// platform, edt, config or other ("" = all)
+    #[serde(default)]
+    pub kind: String,
+}
+
 #[tool_router]
 impl OnecMcp {
     pub fn new(root: PathBuf) -> Self {
@@ -185,8 +357,31 @@ impl OnecMcp {
         Self {
             root,
             launcher,
-            tool_router: Self::tool_router() + Self::check_router(),
+            releases_home: None,
+            tool_router: Self::tool_router()
+                + Self::check_router()
+                + Self::convert_router()
+                + Self::onecd_router()
+                + Self::releases_router(),
         }
+    }
+
+    /// Releases tools read this loader data folder instead of the default one.
+    pub fn with_releases_home(mut self, dir: PathBuf) -> Self {
+        self.releases_home = Some(dir);
+        self
+    }
+
+    /// Names of all tools, as `tools/list` gives them.
+    pub fn tool_names(&self) -> Vec<String> {
+        let mut v: Vec<String> = self
+            .tool_router
+            .list_all()
+            .into_iter()
+            .map(|t| t.name.to_string())
+            .collect();
+        v.sort();
+        v
     }
 
     fn reg(&self) -> Registry {
@@ -366,6 +561,161 @@ impl OnecMcp {
                 .cloned()
                 .collect::<Vec<_>>()
         }))
+    }
+}
+
+#[tool_router(router = convert_router)]
+impl OnecMcp {
+    /// Built-in BSL check rules: key, level, Sonar type and severity, enabled by default, name.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn list_check_rules(
+        &self,
+        Parameters(a): Parameters<RulesArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::convert::rules(&a.dir, &a.query)).await
+    }
+
+    /// Description of a built-in check rule (markdown): what it finds, bad and good examples.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn get_rule_doc(
+        &self,
+        Parameters(a): Parameters<RuleDocArgs>,
+    ) -> Result<String, String> {
+        json(crate::convert::rule_doc(&a.key))
+    }
+
+    /// Converter directions without 1C: cf/cfe/epf/erf ↔ XML dump ↔ 1C:EDT project.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn list_conversions(&self) -> Result<String, String> {
+        json(crate::convert::list())
+    }
+
+    /// Convert without 1C into a NEW path the user named (missing/empty folder or new file); never overwrites.
+    #[tool]
+    pub async fn convert(&self, Parameters(a): Parameters<ConvertArgs>) -> Result<String, String> {
+        blocking(move || crate::convert::run(&a.direction, &a.src, &a.dst)).await
+    }
+}
+
+#[tool_router(router = onecd_router)]
+impl OnecMcp {
+    /// .1CD file base: format, page size and count, language, number of tables, warnings. Read only.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_info(&self, Parameters(a): Parameters<OnecdArgs>) -> Result<String, String> {
+        blocking(move || crate::reader::info(&a.file)).await
+    }
+
+    /// Tables of a .1CD base: name, record slots and (names=true) the 1C name.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_tables(
+        &self,
+        Parameters(a): Parameters<OnecdTablesArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::tables(&a.file, &a.query, a.names)).await
+    }
+
+    /// Fields (type, length, 1C name), indexes and record length of a .1CD table.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_schema(
+        &self,
+        Parameters(a): Parameters<OnecdTableArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::schema(&a.file, &a.table)).await
+    }
+
+    /// Records of a .1CD table as field → text, optionally only those containing `find`.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_rows(
+        &self,
+        Parameters(a): Parameters<OnecdRowsArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::rows(&a.file, &a.table, &a.find, or(a.limit, 20))).await
+    }
+
+    /// Modules of the configuration stored in a .1CD base, or the text of one (show).
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_modules(
+        &self,
+        Parameters(a): Parameters<OnecdModulesArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::modules(&a.file, a.save, &a.query, &a.show)).await
+    }
+
+    /// Integrity check of a .1CD base: errors, damaged tables, issues.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn onecd_check(
+        &self,
+        Parameters(a): Parameters<OnecdCheckArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::check(&a.file, a.deep)).await
+    }
+
+    /// Save the configuration stored in a .1CD base as a NEW .cf file the user named. The base is not changed.
+    #[tool]
+    pub async fn onecd_save_cf(
+        &self,
+        Parameters(a): Parameters<OnecdCfArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::save_cf(&a.file, &a.out, a.save)).await
+    }
+
+    /// Export a .1CD table to a NEW .csv or .xlsx file the user named, 1C names in the header.
+    #[tool]
+    pub async fn onecd_export_table(
+        &self,
+        Parameters(a): Parameters<OnecdExportArgs>,
+    ) -> Result<String, String> {
+        blocking(move || crate::reader::export_table(&a.file, &a.table, &a.out)).await
+    }
+}
+
+#[tool_router(router = releases_router)]
+impl OnecMcp {
+    /// 1C products from the loader's cached catalog of releases.1c.ru (no network).
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn releases_products(
+        &self,
+        Parameters(a): Parameters<ProductsArgs>,
+    ) -> Result<String, String> {
+        let home = self.releases_home.clone();
+        blocking(move || crate::releases::products(home.as_deref(), &a.query, &a.kind)).await
+    }
+
+    /// Cached versions of a product, newest first, marked installed / downloaded / newer (no network).
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn releases_versions(
+        &self,
+        Parameters(a): Parameters<VersionsArgs>,
+    ) -> Result<String, String> {
+        let home = self.releases_home.clone();
+        blocking(move || crate::releases::versions(home.as_deref(), &a.nick, or(a.limit, 20))).await
+    }
+
+    /// Cached files of a release version and whether each is already downloaded (no network).
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn releases_files(
+        &self,
+        Parameters(a): Parameters<FilesArgs>,
+    ) -> Result<String, String> {
+        let home = self.releases_home.clone();
+        blocking(move || crate::releases::files(home.as_deref(), &a.nick, &a.version)).await
+    }
+
+    /// Platforms, 1C:EDT, configuration templates and downloaded releases on this computer.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn releases_local(
+        &self,
+        Parameters(a): Parameters<LocalArgs>,
+    ) -> Result<String, String> {
+        let home = self.releases_home.clone();
+        blocking(move || crate::releases::local(home.as_deref(), &a.kind)).await
+    }
+
+    /// Release libraries (storage folders): path, disk space and the releases in each.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn releases_libraries(&self) -> Result<String, String> {
+        let home = self.releases_home.clone();
+        blocking(move || crate::releases::libraries(home.as_deref())).await
     }
 }
 

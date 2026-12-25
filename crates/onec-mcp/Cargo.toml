@@ -2,13 +2,15 @@
 name = "onec-mcp"
 version = "0.1.0"
 edition = "2024"
-description = "MCP server for AI agents: read, search and (later) change 1C configuration dumps, drive the managed app"
+description = "One MCP server for AI agents: infobases, configuration dumps, BSL checks, the converter, .1CD bases and releases"
 license = "MIT"
 publish = false
 
 [dependencies]
+onec-1cd = { path = "../onec-1cd" }
 onec-convert = { path = "../onec-convert" }
 onec-core = { path = "../onec-core" }
+onec-releases = { path = "../onec-releases" }
 anyhow = "1"
 regex = "1"
 rmcp = { version = "3.12", features = ["server", "transport-io", "macros"] }
@@ -19,4 +21,6 @@ serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
 
 [dev-dependencies]
+flate2 = "1"
 tempfile = "3"
+tokio = { version = "1", features = ["io-util"] }

@@ -3378,8 +3378,11 @@ name = "onec-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "flate2",
+ "onec-1cd",
  "onec-convert",
  "onec-core",
+ "onec-releases",
  "regex",
  "rmcp",
  "roxmltree",
