@@ -193,7 +193,7 @@ impl OnecMcp {
         Registry::new(&self.root)
     }
 
-    async fn check(&self, a: &CheckArgs) -> anyhow::Result<onec_check::Report> {
+    async fn check(&self, a: &CheckArgs) -> anyhow::Result<crate::check::Report> {
         let src = self.reg().get(&a.workspace)?.src;
         let (path, bsl_ls) = (a.path.clone(), a.bsl_ls);
         tokio::task::spawn_blocking(move || crate::check::analyze(&src, &path, bsl_ls)).await?
@@ -338,8 +338,8 @@ impl OnecMcp {
     #[tool(annotations(read_only_hint = true))]
     pub async fn check_code(&self, Parameters(a): Parameters<CheckArgs>) -> Result<String, String> {
         let min = match a.min_severity.as_str() {
-            "" => Ok(onec_check::Severity::Info),
-            s => onec_check::Severity::parse(s).ok_or(format!("min_severity: unknown {s:?}")),
+            "" => Ok(crate::check::Severity::Info),
+            s => crate::check::Severity::parse(s).ok_or(format!("min_severity: unknown {s:?}")),
         }?;
         let limit = if a.limit == 0 { 200 } else { a.limit };
         json(self.check(&a).await.map(|r| {

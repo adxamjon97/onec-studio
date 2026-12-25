@@ -7,7 +7,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
-use crate::{FileMetrics, Issue, Kind, Report, Severity};
+use super::{FileMetrics, Issue, Kind, Report, Severity};
 
 pub const VERSION: &str = "1.0.7";
 
@@ -51,7 +51,7 @@ pub fn analyze(root: &Path, sub: &str) -> Result<Report> {
     if !src.starts_with(&root) || !src.is_dir() {
         bail!("not a folder inside the dump: {sub}");
     }
-    let out = std::env::temp_dir().join(format!("onec-check-{}", std::process::id()));
+    let out = std::env::temp_dir().join(format!("onec-mcp-bslls-{}", std::process::id()));
     std::fs::create_dir_all(&out)?;
     let mut cmd = Command::new(std::env::var_os("JAVA").unwrap_or("java".into()));
     cmd.arg("-jar").arg(jar()?).arg("analyze");
