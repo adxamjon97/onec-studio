@@ -682,6 +682,28 @@ pub(crate) fn put_node(w: &mut W, n: &crate::tree::parse::Element, tag: &str, at
     w.close(tag);
 }
 
+/// 8.5 does not export a data parameter that is off and has no value: `<dcsset:dataParameters/>` stays.
+fn drop_unset_parameters(lines: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    let mut i = 0;
+    while i < lines.len() {
+        let t = |k: usize| lines.get(i + k).map(|l| l.trim()).unwrap_or("");
+        if t(0) == r#"<dcscor:item xsi:type="dcsset:SettingsParameterValue">"# && t(1) == "<dcscor:use>false</dcscor:use>"
+            && t(2).starts_with("<dcscor:parameter>") && t(3) == r#"<dcscor:value xsi:nil="true"/>"# && t(4) == "</dcscor:item>"
+        {
+            i += 5;
+            continue;
+        }
+        out.push(lines[i].clone());
+        i += 1;
+    }
+    if out.len() == 2 && out[0].trim() == "<dcsset:dataParameters>" && out[1].trim() == "</dcsset:dataParameters>" {
+        let pad: String = out[0].chars().take_while(|c| *c == '\t').collect();
+        return vec![format!("{pad}<dcsset:dataParameters/>")];
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -727,26 +749,4 @@ mod tests {
         assert!(out.contains("<dcssch:value xsi:nil=\"true\"/>"), "{out}");
         assert!(!out.contains("<Type>") && !out.contains("<DateQualifiers>"), "{out}");
     }
-}
-
-/// 8.5 does not export a data parameter that is off and has no value: `<dcsset:dataParameters/>` stays.
-fn drop_unset_parameters(lines: Vec<String>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::with_capacity(lines.len());
-    let mut i = 0;
-    while i < lines.len() {
-        let t = |k: usize| lines.get(i + k).map(|l| l.trim()).unwrap_or("");
-        if t(0) == r#"<dcscor:item xsi:type="dcsset:SettingsParameterValue">"# && t(1) == "<dcscor:use>false</dcscor:use>"
-            && t(2).starts_with("<dcscor:parameter>") && t(3) == r#"<dcscor:value xsi:nil="true"/>"# && t(4) == "</dcscor:item>"
-        {
-            i += 5;
-            continue;
-        }
-        out.push(lines[i].clone());
-        i += 1;
-    }
-    if out.len() == 2 && out[0].trim() == "<dcsset:dataParameters>" && out[1].trim() == "</dcsset:dataParameters>" {
-        let pad: String = out[0].chars().take_while(|c| *c == '\t').collect();
-        return vec![format!("{pad}<dcsset:dataParameters/>")];
-    }
-    out
 }

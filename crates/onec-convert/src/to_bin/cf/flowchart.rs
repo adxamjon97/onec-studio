@@ -347,8 +347,7 @@ fn item(fb: &mut Fb, el: &Element, by_name: &std::collections::HashMap<String, S
 /// Ext/Flowchart.xml → the `.7` stream's brace value.
 pub fn flowchart(ctx: &Ctx, src: &str, notes: &mut Vec<String>) -> R<B> {
     let doc = xml::parse(src).map_err(|e| e.to_string())?;
-    let mut fo = FormOpts::default();
-    fo.format = ctx.fmt.clone();
+    let mut fo = FormOpts { format: ctx.fmt.clone(), ..Default::default() };
     let ids = &ctx.ids;
     let ext = ctx.ext;
     fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { super::build::base_style(n) } else { None })));

@@ -48,11 +48,12 @@ fn sv(v: &Value) -> Option<&str> {
 pub fn path(v: &Value) -> Vec<usize> {
     v.as_array().map(|a| a.iter().filter_map(|x| x.as_u64().map(|n| n as usize)).collect()).unwrap_or_default()
 }
-fn tget<'a>(table: &str, k: &str) -> Option<&'static Value> {
+fn tget(table: &str, k: &str) -> Option<&'static Value> {
     t(table).get(k)
 }
 
-static MERGED: LazyLock<Mutex<HashMap<String, Arc<Map<String, Value>>>>> = LazyLock::new(Default::default);
+type Rules = Arc<Map<String, Value>>;
+static MERGED: LazyLock<Mutex<HashMap<String, Rules>>> = LazyLock::new(Default::default);
 /// The rules of a kind with the ones the generated table lacks.
 pub fn rules_of(tag: &str) -> Arc<Map<String, Value>> {
     if let Some(r) = MERGED.lock().unwrap().get(tag) {
@@ -328,7 +329,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
         if let Some(o) = ov.and_then(|o| o.get(name)) {
             r = Some(o.clone());
             cells = &rawc_c[..];
-            if tag == "UsualGroup" && name == "Behavior" && is(at_c(&cells, &[20, 0]), "23") {
+            if tag == "UsualGroup" && name == "Behavior" && is(at_c(cells, &[20, 0]), "23") {
                 r = Some(serde_json::json!({"at": [20, 10], "values": {"0": "Usual", "1": "Collapsible"}}));
             }
             if let Some(a) = r.as_ref().and_then(|r| r.get("always")).and_then(sv) {
@@ -463,7 +464,7 @@ pub fn emit_props(ctx: &mut Ctx, w: &mut W, tag: &str, c: &[B], done: &mut Done,
         let rpath = path(r.get("at").unwrap_or(&Value::Null));
         let use_raw = r.get("raw").is_some_and(|x| x.as_bool() == Some(true)) && raw_cells.is_some();
         let src: &[B] = if use_raw { raw_cells.as_deref().unwrap() } else { cells };
-        let mut v: Option<B> = at_c(&src, &rpath).cloned();
+        let mut v: Option<B> = at_c(src, &rpath).cloned();
         if ctx.opts.v85 {
             if let Some(old) = older_rules.and_then(|o| o.get(name)) {
                 if old.get("at").is_some() && old.get("base").and_then(sv) == base {
@@ -655,11 +656,10 @@ pub fn color_props(ctx: &Ctx, tag: &str, c: &[B], done: &mut Done, raw_c: &[B]) 
         }
         let mut txt = color_text(cell.as_ref(), &|id: &str| ctx.opts.ref_name(id));
         let joined = cell.as_ref().and_then(|x| x.list()).map(|l| l.iter().map(js).collect::<Vec<_>>().join(","));
-        if ctx.opts.v85 && ctx.opts.version != "2.22" && tag == "PictureDecoration" && prop == "TextColor" && joined.as_deref() == Some("3,3,-3") {
-            if mirror.is_some_and(|m| at_c(c, &path(m)).is_some()) {
+        if ctx.opts.v85 && ctx.opts.version != "2.22" && tag == "PictureDecoration" && prop == "TextColor" && joined.as_deref() == Some("3,3,-3")
+            && mirror.is_some_and(|m| at_c(c, &path(m)).is_some()) {
                 txt = None;
             }
-        }
         if txt.is_none() && tag == "Button" && prop == "BackColor" {
             if let Some(j) = &joined {
                 if crate::re!(r"^[34],4,-1(?:,4)?$").is_match(j) && !ctx.opts.v85 {

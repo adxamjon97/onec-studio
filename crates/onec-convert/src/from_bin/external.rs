@@ -16,7 +16,6 @@ const NIL: &str = "00000000-0000-0000-0000-000000000000";
 pub struct Export {
     pub name: String,
     pub kind: &'static str,
-    pub format: String,
     /// Relative path → bytes, as in a dump: `<Name>.xml`, `<Name>/Ext/ObjectModule.bsl`, …
     pub files: BTreeMap<String, Vec<u8>>,
     pub notes: Vec<String>,
@@ -332,7 +331,7 @@ fn choice_links(x: &mut Xml, tag: &str, data: Option<&B>, info: &Info, m: &Mode)
     let mut links = Vec::new();
     for _ in 0..count {
         let (Some(B::S(name)), Ok(len)) = (l.get(at), l.get(at + 1).t().parse::<usize>()) else { return false };
-        if len == 0 || at + 2 + len >= l.len() + 1 {
+        if len == 0 || at + 2 + len > l.len() {
             return false;
         }
         let end = at + 2 + len;
@@ -968,7 +967,7 @@ pub fn unpack_external(bytes: &[u8], format: Option<&str>, designer: bool) -> Re
         }
     }
 
-    Ok(Export { name, kind, format, files, notes })
+    Ok(Export { name, kind, files, notes })
 }
 
 /// htmlResourcePaths: the folder of each `src`/`href` to `_files/…` (or `<uuid>_files`, `X.Y.Template.Z.Template.W_files`)

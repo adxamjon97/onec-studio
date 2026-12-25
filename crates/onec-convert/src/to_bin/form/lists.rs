@@ -58,6 +58,8 @@ fn dynamic_list_path(n: &str) -> Option<&'static str> {
 /// Упорядоченный словарь, как объект JS (новый ключ в конец, прежний на своём месте).
 #[derive(Clone, Default)]
 pub struct OMap(pub Vec<(String, String)>);
+/// Declares a namespace: (declared prefixes, declarations text, prefix, namespace).
+type DeclareFn<'a> = dyn FnMut(&mut OMap, &mut String, &str, Option<&str>) + 'a;
 impl OMap {
     pub fn get(&self, k: &str) -> Option<&str> {
         self.0.iter().find(|(x, _)| x == k).map(|(_, v)| v.as_str())
@@ -67,9 +69,6 @@ impl OMap {
             Some(e) => e.1 = v.into(),
             None => self.0.push((k.into(), v.into())),
         }
-    }
-    pub fn remove(&mut self, k: &str) {
-        self.0.retain(|(x, _)| x != k);
     }
     pub fn extend_attrs(&mut self, attrs: &[Attr]) {
         for a in attrs {
@@ -189,7 +188,7 @@ impl Writer<'_, '_> {
         if color {
             value = stored_style_reference(&value, self.ctx);
         }
-        let declare_value_prefix = |declared: &mut OMap, declarations: &mut String, v: &str, declare: &mut dyn FnMut(&mut OMap, &mut String, &str, Option<&str>)| {
+        let declare_value_prefix = |declared: &mut OMap, declarations: &mut String, v: &str, declare: &mut DeclareFn<'_>| {
             if let Some(m) = VALUE_PREFIX.captures(v) {
                 declare(declared, declarations, &m[1], scope.get(&m[1]));
             }

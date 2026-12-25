@@ -257,6 +257,7 @@ pub fn catalog_name(key: &str) -> Option<String> {
     .cloned()
 }
 
+#[cfg(test)]
 pub fn check_text(text: &str, opts: &Options) -> Vec<Issue> {
     check_file_text("", text, opts)
 }
@@ -289,7 +290,7 @@ pub fn check_file_text(path: &str, text: &str, opts: &Options) -> Vec<Issue> {
     let off = suppressed(&src.toks);
     out.retain(|i| {
         !off.iter().any(|(k, from, to)| {
-            k.as_deref().map_or(true, |k| k == i.key) && (*from..=*to).contains(&i.line)
+            k.as_deref().is_none_or(|k| k == i.key) && (*from..=*to).contains(&i.line)
         })
     });
     out.sort_by_key(|i| (i.line, i.col));
@@ -318,7 +319,8 @@ pub fn check(input: &Path, opts: &Options) -> Result<Vec<FileReport>> {
     let progress = std::sync::Mutex::new(crate::common::progress::Progress::new("check", files.len()));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let threads = crate::common::threads(usize::MAX);
-    let mut found: Vec<(usize, Result<(Vec<Issue>, Vec<MethodStat>)>)> = std::thread::scope(|s| {
+    type Found = (usize, Result<(Vec<Issue>, Vec<MethodStat>)>);
+    let mut found: Vec<Found> = std::thread::scope(|s| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {
@@ -499,7 +501,7 @@ pub fn console(reports: &[FileReport], limit: usize) -> Vec<String> {
         lines.push(format!("... и ещё {} (полный список - --json)", total - shown));
     }
     let mut rows: Vec<_> = by_rule.into_iter().collect();
-    rows.sort_by(|a, b| b.1.cmp(&a.1));
+    rows.sort_by_key(|r| std::cmp::Reverse(r.1));
     for (k, n) in rows {
         lines.push(format!("{n:>7}  {:<7}  {k}", level(k).name()));
     }

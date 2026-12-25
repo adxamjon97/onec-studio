@@ -238,7 +238,7 @@ fn from_other_shapes(ctx: &Ctx, kind: &str, rec: &Rec, p: &str) -> Option<String
             (a.iter().zip(&mine).filter(|(x, y)| x == y).count(), s)
         })
         .collect();
-    near.sort_by(|x, y| y.0.cmp(&x.0));
+    near.sort_by_key(|x| std::cmp::Reverse(x.0));
     for (_, s) in near {
         let Some(q) = k[s].get("props").and_then(|ps| ps.get(p)) else { continue };
         if matches!(q.get("conv").and_then(Value::as_str), Some("const" | "unknown")) {
@@ -305,6 +305,7 @@ fn standard_tabular_slot(kind: &str, sig: &str) -> Option<&'static str> {
 }
 
 /// The descriptor's element as normalized lines (joined by NL).
+#[allow(clippy::too_many_arguments)] // the export's context of one element, passed through as the JS original does
 pub fn element_lines(ctx: &Ctx, kind: &str, rec: &mut Rec, owner: Option<&str>, notes: &mut Vec<String>, where_: &str, children: &[String], owner_kind: &str) -> String {
     let rules = rules_of(&ctx.profile, kind, &rec.sig, !ctx.ext);
     let tag = kind.rsplit('/').next().unwrap_or(kind);

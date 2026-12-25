@@ -141,11 +141,67 @@ pub fn one(mut v: Vec<super::write::N>) -> super::write::N {
     v.pop().unwrap()
 }
 
+// ---------------------------------------------------------------- xml! { <tag>...</tag> }
+
+/// What may stand in an `{expr}` inside `edtconv_xml::xml!`: text or element(s). The macro is used by tests
+/// only for now, so this is compiled for them only.
+#[cfg(test)]
+pub trait Kid {
+    fn add(self, to: &mut super::write::N);
+}
+#[cfg(test)]
+fn add_text(to: &mut super::write::N, t: &str) {
+    to.text.get_or_insert_with(String::new).push_str(t);
+}
+#[cfg(test)]
+impl Kid for &str {
+    fn add(self, to: &mut super::write::N) {
+        add_text(to, self)
+    }
+}
+#[cfg(test)]
+impl Kid for String {
+    fn add(self, to: &mut super::write::N) {
+        add_text(to, &self)
+    }
+}
+#[cfg(test)]
+impl Kid for &String {
+    fn add(self, to: &mut super::write::N) {
+        add_text(to, self)
+    }
+}
+#[cfg(test)]
+impl Kid for super::write::N {
+    fn add(self, to: &mut super::write::N) {
+        to.children.push(self)
+    }
+}
+#[cfg(test)]
+impl Kid for Vec<super::write::N> {
+    fn add(self, to: &mut super::write::N) {
+        to.children.extend(self)
+    }
+}
+#[cfg(test)]
+impl Kid for Option<super::write::N> {
+    fn add(self, to: &mut super::write::N) {
+        to.children.extend(self)
+    }
+}
+#[cfg(test)]
+impl<I: Iterator, F: FnMut(I::Item) -> super::write::N> Kid for std::iter::Map<I, F> {
+    fn add(self, to: &mut super::write::N) {
+        to.children.extend(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::write::{serialize_eclipse, serialize_edt};
 
     #[test]
+    #[allow(unused_braces)] // `{expr}` is xml! syntax, not a block rustc may drop
     fn real_tags() {
         let id = "u1";
         let names = ["A", "B"];
@@ -205,50 +261,5 @@ mod tests {
              \x20 <kept>u1</kept>\r\n\
              </mdclass:Configuration>\r\n"
         );
-    }
-}
-
-// ---------------------------------------------------------------- xml! { <tag>...</tag> }
-
-/// What may stand in an `{expr}` inside `edtconv_xml::xml!`: text or element(s).
-pub trait Kid {
-    fn add(self, to: &mut super::write::N);
-}
-fn add_text(to: &mut super::write::N, t: &str) {
-    to.text.get_or_insert_with(String::new).push_str(t);
-}
-impl Kid for &str {
-    fn add(self, to: &mut super::write::N) {
-        add_text(to, self)
-    }
-}
-impl Kid for String {
-    fn add(self, to: &mut super::write::N) {
-        add_text(to, &self)
-    }
-}
-impl Kid for &String {
-    fn add(self, to: &mut super::write::N) {
-        add_text(to, self)
-    }
-}
-impl Kid for super::write::N {
-    fn add(self, to: &mut super::write::N) {
-        to.children.push(self)
-    }
-}
-impl Kid for Vec<super::write::N> {
-    fn add(self, to: &mut super::write::N) {
-        to.children.extend(self)
-    }
-}
-impl Kid for Option<super::write::N> {
-    fn add(self, to: &mut super::write::N) {
-        to.children.extend(self)
-    }
-}
-impl<I: Iterator, F: FnMut(I::Item) -> super::write::N> Kid for std::iter::Map<I, F> {
-    fn add(self, to: &mut super::write::N) {
-        to.children.extend(self)
     }
 }

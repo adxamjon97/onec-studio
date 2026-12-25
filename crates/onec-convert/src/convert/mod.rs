@@ -6,7 +6,7 @@ use crate::common::warn;
 use crate::{to_bin, to_edt};
 use anyhow::Result;
 use clap::{Arg, ArgMatches, Command};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// `(name, what it does, ready)`.
 pub const CONVERSIONS: &[(&str, &str, bool)] = &[
@@ -316,7 +316,7 @@ fn notes(rep: &mut Report, ns: &[String]) {
 }
 
 /// .epf/.erf → XML dump (natively: crate::from_bin).
-fn external_to_xml(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut Report) -> Result<()> {
+fn external_to_xml(src: &Path, dst: &Path, format: Option<&str>, rep: &mut Report) -> Result<()> {
     let bytes = std::fs::read(src)?;
     let e = crate::from_bin::external::unpack_external(&bytes, format, false)?;
     write_files(dst, &e.files)?;
@@ -326,7 +326,7 @@ fn external_to_xml(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut
 }
 
 /// .cf/.cfe → XML dump (natively: crate::from_bin::cf).
-fn configuration_to_xml(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut Report) -> Result<()> {
+fn configuration_to_xml(src: &Path, dst: &Path, format: Option<&str>, rep: &mut Report) -> Result<()> {
     let bytes = std::fs::read(src)?;
     // the files of each object go to the disk as soon as it is written (ST-38): the dump is not kept whole
     let sink = |list: Vec<(String, Vec<u8>)>| -> std::result::Result<(), String> {
@@ -351,7 +351,7 @@ fn configuration_to_xml(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep:
     Ok(())
 }
 
-fn xml_to_external(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut Report) -> Result<()> {
+fn xml_to_external(src: &Path, dst: &Path, format: Option<&str>, rep: &mut Report) -> Result<()> {
     let files = to_bin::files::read_dir(src)?;
     let built = to_bin::external::build_external(&files, format)?;
     notes(rep, &built.notes);
@@ -362,7 +362,7 @@ fn xml_to_external(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut
 
 /// `from_edt`: the dump was just made from an EDT project (edt2cf/edt2cfe): its form events go by their ids, as
 /// EDT exports them.
-fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, extension: bool, from_edt: bool, rep: &mut Report) -> Result<()> {
+fn xml_to_configuration(src: &Path, dst: &Path, format: Option<&str>, extension: bool, from_edt: bool, rep: &mut Report) -> Result<()> {
     // A configuration and an extension share the builder: the dump says which one it is.
     let root = std::fs::read_to_string(src.join("Configuration.xml")).unwrap_or_default();
     let is_ext = root.contains("<ConfigurationExtensionPurpose>") || root.contains("<ObjectBelonging>");
@@ -403,7 +403,7 @@ fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, exte
     Ok(())
 }
 
-fn xml_to_edt(src: &PathBuf, dst: &PathBuf, base: Option<&str>, o: &RunOpts, rep: &mut Report) -> Result<()> {
+fn xml_to_edt(src: &Path, dst: &Path, base: Option<&str>, o: &RunOpts, rep: &mut Report) -> Result<()> {
     let st = to_edt::driver::xml2edt(src, dst, base)?;
     for l in warn::format(&rep.take_warnings(), 3) {
         crate::say!("{l}");
@@ -443,7 +443,7 @@ fn xml_to_edt(src: &PathBuf, dst: &PathBuf, base: Option<&str>, o: &RunOpts, rep
     Ok(())
 }
 
-fn edt_to_xml(src: &PathBuf, dst: &PathBuf, rep: &mut Report) -> Result<()> {
+fn edt_to_xml(src: &Path, dst: &Path, rep: &mut Report) -> Result<()> {
     let st = crate::from_edt::driver::edt2xml(src, dst)?;
     let mut ws = warn::take();
     let applied = crate::common::keep::apply(src, dst)?;

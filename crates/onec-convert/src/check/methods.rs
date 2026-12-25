@@ -160,9 +160,7 @@ pub fn cognitive(code: &[&Tok], m: &Method) -> u32 {
             if stack.pop() == Some("except") {
                 nesting = nesting.saturating_sub(1);
             }
-        } else if is(t, GOTO) {
-            total += 1;
-        } else if bsl_check::module::eq_ci(&t.text, &name) && code.get(i + 1).is_some_and(|n| n.text == "(") {
+        } else if is(t, GOTO) || bsl_check::module::eq_ci(&t.text, &name) && code.get(i + 1).is_some_and(|n| n.text == "(") {
             total += 1;
         } else if is(t, &["тогда", "then"]) {
             last_logic = None;

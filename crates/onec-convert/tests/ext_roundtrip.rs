@@ -80,8 +80,9 @@ fn aggregates_and_additional_indexes_survive_xml_cf_xml() {
     let b = w.join("b");
     edtconv(&[Path::new("xml2cf"), &a, &cf]);
     edtconv(&[Path::new("cf2xml"), &cf, &b]);
+    let version = regex::Regex::new(r#" version="2\.\d+">"#).unwrap();
     for (f, x) in &files {
-        assert_eq!(body(&b.join(f)), regex::Regex::new(r#" version="2\.\d+">"#).unwrap().replace(x.trim_end(), " version=\"X\">"), "{f}");
+        assert_eq!(body(&b.join(f)), version.replace(x.trim_end(), " version=\"X\">"), "{f}");
     }
     let _ = std::fs::remove_dir_all(&w);
 }

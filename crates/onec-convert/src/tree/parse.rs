@@ -21,7 +21,6 @@ pub struct Element {
     pub children: Vec<Element>,
     pub text: String,
     pub nsmap: Arc<HashMap<String, String>>,
-    pub self_closed: bool,
 }
 
 fn decode(s: &str) -> Result<String> {
@@ -317,7 +316,6 @@ fn parse_impl(src: &str, keep_xmlns: bool) -> Result<Element> {
             children: vec![],
             text: String::new(),
             nsmap,
-            self_closed,
         };
         line += count_nl(pos, i);
         pos = i;

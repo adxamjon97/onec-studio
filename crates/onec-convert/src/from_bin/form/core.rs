@@ -372,6 +372,7 @@ fn layout(rec: &[B]) -> Layout {
         }
     }
     let in_children = |m: i64| from >= 0 && m > from && m <= to;
+    #[allow(clippy::needless_range_loop)] // `m` is a position in `rec` and in `skip` both
     for m in 3..rec.len() {
         if skip[m] == Skip::No && !in_children(m as i64) && is(rec.get(m - 1), "1") && inline(rec.get(m)) {
             skip[m] = Skip::Flag;

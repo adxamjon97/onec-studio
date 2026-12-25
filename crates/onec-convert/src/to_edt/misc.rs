@@ -129,10 +129,10 @@ fn visibility(x: &Element, item: &str, feature: &str, root: &str) -> N {
         .collect();
     ch(root, frags)
 }
-fn runs<'a>(
-    cmds: Vec<&'a Element>,
+fn runs(
+    cmds: Vec<&Element>,
     key: impl Fn(&Element) -> Option<String>,
-) -> Vec<(Option<String>, Vec<&'a Element>)> {
+) -> Vec<(Option<String>, Vec<&Element>)> {
     let mut out: Vec<(Option<String>, Vec<&Element>)> = Vec::new();
     for c in cmds {
         let k = key(c);

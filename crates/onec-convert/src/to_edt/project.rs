@@ -118,8 +118,8 @@ pub fn project_files(
         &[("name", &esc), ("nature", nature)],
     )?;
     let mut pmf = Vec::new();
-    if (info.extension || info.external) && base_project.is_some() {
-        pmf.push(format!("Base-Project: {}", base_project.unwrap()));
+    if let Some(b) = base_project.filter(|_| info.extension || info.external) {
+        pmf.push(format!("Base-Project: {b}"));
     }
     pmf.push(format!("Runtime-Version: {}", info.runtime));
     pmf.push("Manifest-Version: 1.0".into());

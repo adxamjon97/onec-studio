@@ -504,7 +504,7 @@ fn gantt_item(cx: &Cx, el: &Element, old: &mut B, points: bool) -> R<()> {
 }
 
 /// The Gantt chart part after `<chart>`, over the learned record `g`.
-fn gantt(cx: &Cx, obj: &Element, g: &mut Vec<B>) -> R<()> {
+fn gantt(cx: &Cx, obj: &Element, g: &mut [B]) -> R<()> {
     let g0 = tok(g.first());
     let short = g0 == "17" && g.len() == 27;
     if !short && !((g0 == "19" && g.len() == 33) || (g0 == "18" && g.len() == 31)) {

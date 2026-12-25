@@ -181,7 +181,10 @@ fn form_props(x: &Element) -> Vec<Element> {
     out
 }
 
-static BY_CONTEXT: LazyLock<Vec<(Regex, Vec<(&'static str, &'static str)>)>> =
+/// (XML name, EDT name) of properties.
+type Renames = Vec<(&'static str, &'static str)>;
+
+static BY_CONTEXT: LazyLock<Vec<(Regex, Renames)>> =
     LazyLock::new(|| {
         vec![
             (

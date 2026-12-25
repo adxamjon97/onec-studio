@@ -106,13 +106,11 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Container, Vec
         config_compatibility: 0,
         row_number_compatibility: 0,
         declared_compatibility: 0,
-        configuration_id: attr(cfg_el, "uuid").map(|u| u.to_lowercase()),
         default_extension_language: None,
         cur_kind: String::new(),
         cur_full: String::new(),
         form_catalog_hierarchy: None,
         form_document_posting: None,
-        has_dynamic_list_server_state: false,
         help_pending: Vec::new(),
         member_ids: HashMap::new(),
     };
@@ -388,7 +386,7 @@ fn register_descriptor(ctx: &mut Ctx, full: &str, el: &Element, path: &str, decl
     let id = attr(el, "uuid").unwrap_or("");
     let key = id.to_lowercase();
     let descriptor_name = t(kid(Some(el), "Properties"), "Name");
-    let invalid = if declared.map_or(false, |d| d != descriptor_name) {
+    let invalid = if declared.is_some_and(|d| d != descriptor_name) {
         Some(format!("{path}: объявлено имя {}, в дескрипторе указано {}", declared.unwrap(), if descriptor_name.is_empty() { "(пусто)".into() } else { descriptor_name.clone() }))
     } else if ctx.ids.has(full) {
         Some(format!("{full}: повторное объявление в ChildObjects"))
@@ -694,7 +692,7 @@ fn order_imported_common_module_states(ctx: &Ctx, rec: &mut Rec, rk: &Value) {
     } else {
         vec!["Synonym", "ReturnValuesReuse", "ExtendedConfigurationObject", "Global", "ClientManagedApplication", "Server", "ExternalConnection", "ClientOrdinaryApplication", "ServerCall", "Module"]
     };
-    let has = |n: &str| state_id(n).map_or(false, |i| present.contains(&i));
+    let has = |n: &str| state_id(n).is_some_and(|i| present.contains(&i));
     if ctx.profile == "854" && has("Synonym") {
         let i = order.iter().position(|x| *x == "ExternalConnection").unwrap();
         let v = order.remove(i);
@@ -870,9 +868,9 @@ fn record_for(ctx: &mut Ctx, kind: &str, el: &Element, src: &str, owner: Option<
     let props_el = kid(Some(el), "Properties");
     let belong = belong_of(ctx, el);
     let ordinary = t(props_el, "FormType") == "Ordinary";
-    let tree: B;
+    
     let direct_form = kind == "Form" && DIRECT_FORM_OWNERS.contains(&owner_kind);
-    if direct_form && ctx.ext && belong == "0" {
+    let tree: B = if direct_form && ctx.ext && belong == "0" {
         ctx.note(format!("{where_}: форма объекта {owner_kind} пока не собирается"));
         return None;
     } else {
@@ -929,8 +927,8 @@ fn record_for(ctx: &mut Ctx, kind: &str, el: &Element, src: &str, owner: Option<
                 }
             }
         }
-        tree = tr;
-    }
+        tr
+    };
     let Some(mut rec) = record_of(tree, None) else {
         ctx.note(format!("{where_}: в скелете нет блока имени"));
         return None;
@@ -1179,7 +1177,7 @@ pub(crate) fn additional_indexes_stream(kind: &str, own_id: &str, el: &Element, 
             }
             Ok(B::L(v))
         };
-        list.push(br![s("#"), INDEX_REF, br!["1", id, fields("IndexedFields")?, fields("AdditionalFields")?, s(&t(Some(ix), "Name")), br!["0", tid.as_str()], "1", "00000000-0000-0000-0000-000000000000"]]);
+        list.push(br![s("#"), INDEX_REF, br!["1", id, fields("IndexedFields")?, fields("AdditionalFields")?, s(t(Some(ix), "Name")), br!["0", tid.as_str()], "1", "00000000-0000-0000-0000-000000000000"]]);
     }
     Ok(br!["1", B::L(list)])
 }
@@ -1355,14 +1353,16 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
     let module = ctx.file_str(&format!("{fdir}Form/Module.bsl")).unwrap_or_default();
     let owner = full.split('.').take(2).collect::<Vec<_>>().join(".");
     let built = {
-        let mut fo = crate::to_bin::form::ctx::Opts::default();
-        fo.format = ctx.fmt.clone();
-        fo.v854 = ctx.profile == "854";
-        fo.release = ctx.release;
-        fo.events_by_id = ctx.events_by_id;
-        fo.compat = ctx.declared_compatibility as i64;
-        fo.object_name = owner.clone();
-        fo.module = module;
+        let mut fo = crate::to_bin::form::ctx::Opts {
+            format: ctx.fmt.clone(),
+            v854: ctx.profile == "854",
+            release: ctx.release,
+            events_by_id: ctx.events_by_id,
+            compat: ctx.declared_compatibility as i64,
+            object_name: owner.clone(),
+            module,
+            ..Default::default()
+        };
         {
             // `Enum.X.EnumValue.Y`, `Catalog.X.Predefined` → (the reference type, the value)
             design_refs(ctx);
@@ -1634,7 +1634,7 @@ impl MemberIndex {
     }
     fn member_of(&self, obj: &str, chain: &[String], n: &str) -> Option<B> {
         let mut cur = obj.to_string();
-        for (i, step) in chain.iter().enumerate() {
+        for step in chain {
             let ts = format!("{cur}.TabularSection.{step}");
             if self.ids.contains_key(&ts) {
                 cur = ts;
@@ -1651,11 +1651,8 @@ impl MemberIndex {
                     continue;
                 }
             }
-            let Some(a) = self.at(&cur, step) else { return None };
-            match self.reference_target(&a) {
-                Some(r) => cur = r,
-                None => return if i == chain.len() - 1 { None } else { None },
-            }
+            let a = self.at(&cur, step)?;
+            cur = self.reference_target(&a)?;
         }
         let id = self.at(&cur, n).and_then(|k| self.ids.get(&k).cloned()).or_else(|| self.ids.get(&format!("{cur}.TabularSection.{n}")).cloned());
         if let Some(id) = id {
@@ -1972,13 +1969,9 @@ fn deflate_streams(streams: Vec<(String, Vec<u8>)>) -> Vec<Entry> {
     names.into_iter().zip(slots).map(|(name, d)| Entry { name, created: 0, modified: 0, data: d.into_inner().unwrap() }).collect()
 }
 
-/// A configuration file (.cf): the object streams, `root` (the configuration object), `version` (the format)
-/// and `versions` (an id of every stream, for the comparison of configurations; new ones each build).
-pub fn pack_cf(streams: Vec<(String, Vec<u8>)>, root_id: &str, version: &str) -> Vec<u8> {
-    pack_cf_with(streams, Vec::new(), root_id, version).serialize()
-}
-
-/// [`pack_cf`] with some streams already deflated (`packed`), as a container to write.
+/// A configuration file (.cf) as a container to write: the object streams, some already deflated (`packed`),
+/// `root` (the configuration object), `version` (the format) and `versions` (an id of every stream, for the
+/// comparison of configurations; new ones each build).
 fn pack_cf_with(streams: Vec<(String, Vec<u8>)>, packed: Vec<(String, Vec<u8>)>, root_id: &str, version: &str) -> Container {
     let v = if version.is_empty() { "80316" } else { version };
     let mut out: Vec<Entry> = deflate_streams(streams);

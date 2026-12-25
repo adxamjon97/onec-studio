@@ -167,6 +167,7 @@ pub fn table_has_command(ctx: &Ctx, cc: &[B], name: &str) -> bool {
 }
 
 /// The commands a table's command set writes (`c` as stored, `cc` upgraded).
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn table_commands_shown(ctx: &Ctx, c: &[B], set: TableSet, cc: Option<&[B]>, of_form: bool) -> Vec<String> {
     // a table bound to no data has no commands of its own: the platform writes no command set (ST-35)
     if !of_form && list(cc.unwrap_or(c).get(11)).is_some_and(|d| !(num(d.first()).unwrap_or(f64::NAN) > 0.0)) {
@@ -248,6 +249,7 @@ pub fn field_command_set(c: &[B], tag: &str) -> Option<Vec<String>> {
 }
 
 /// `{N, 409b9a53…}` a form command by id; `{0|item id, uuid}` a standard command.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn command_name(ctx: &mut Ctx, v: Option<&B>) -> Option<String> {
     let v = list(v)?;
     if v.len() == 1 && is(v.first(), "0") {
@@ -486,6 +488,7 @@ pub fn command_source(ctx: &Ctx, rec: &[B]) -> Option<String> {
     None
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn shortcut_text(ctx: &mut Ctx, cell: Option<&B>) -> Option<String> {
     let c = list(cell)?;
     let k = num(c.get(1)).unwrap_or(f64::NAN);

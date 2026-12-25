@@ -133,6 +133,7 @@ pub fn additional_indexes(ctx: &Ctx, kind: &str, text: &str, _base: &str) -> Res
             }
         }
     };
+    #[allow(clippy::needless_range_loop)] // `n` comes from the file: an empty list with n = 0 must not panic
     for i in 1..=n {
         let r = super::rec::at_path(&lst[i], ".2").map(|x| x.items()).unwrap_or(&[]);
         let tid = super::rec::at_path(&lst[i], ".2.5.1").map(js_str).unwrap_or_default();
@@ -148,8 +149,8 @@ pub fn additional_indexes(ctx: &Ctx, kind: &str, text: &str, _base: &str) -> Res
                 continue;
             }
             out.push(format!("\t\t<{tag}>"));
-            for q in 1..=k {
-                let f = field(&l[q], &mut bad);
+            for x in &l[1..=k] {
+                let f = field(x, &mut bad);
                 out.push(format!("\t\t\t<Field>{f}</Field>"));
             }
             out.push(format!("\t\t</{tag}>"));
@@ -237,8 +238,11 @@ pub fn aggregate_periodicity(n: &str) -> Option<&'static str> {
     })
 }
 
+/// A common picture as written: the lines of its XML and the picture file (name, bytes), if any.
+pub type Picture = (Vec<String>, Option<(String, Vec<u8>)>);
+
 /// A common picture: <id>.0 {1, {load transparent, 0, x, y}, picture}.
-pub fn picture_content(t: &B) -> Option<(Vec<String>, Option<(String, Vec<u8>)>)> {
+pub fn picture_content(t: &B) -> Option<Picture> {
     let f = list(t.items().get(1).filter(|x| x.list().is_some()));
     let lt = f.and_then(|f| tok(f.first())) == Some("1");
     let num = |i: usize| f.and_then(|f| tok(f.get(i))).and_then(|x| x.parse::<f64>().ok()).unwrap_or(f64::NAN);
@@ -733,8 +737,8 @@ pub fn html_link_page(ctx: &Ctx, page: &str) -> String {
         let Some(m) = crate::re!(r"^\.\./\.\./mdpicture/id(?:n(-\d+)|([0-9a-f-]{36})/0{8}-0{4}-0{4}-0{4}-0{11}(0?))$").captures(v) else { return v.to_string() };
         let code = m.get(1).map(|x| x.as_str());
         let id = m.get(2).map(|x| x.as_str());
-        if m.get(3).is_some_and(|z| z.as_str().is_empty()) && id.is_some() {
-            return match ctx.names.get(id.unwrap()) {
+        if let Some(id) = id.filter(|_| m.get(3).is_some_and(|z| z.as_str().is_empty())) {
+            return match ctx.names.get(id) {
                 Some(p) if p.starts_with("CommonPicture.") => p.clone(),
                 _ => v.to_string(),
             };

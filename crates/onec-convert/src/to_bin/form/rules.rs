@@ -290,6 +290,7 @@ static NUMBER: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"^-?\d+(\.\d+)?$").unwrap());
 
 /// A property by its rule: the cell whose value the export writes as this text. False when not put.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // JS semantics: a NaN must fail the comparison too
 pub fn apply_rule(
     c: &mut B,
     tag: &str,
@@ -661,6 +662,7 @@ pub fn to85(
             }
         }
     }
+    #[allow(clippy::too_many_arguments)] // a recursive helper: its state is passed down as is
     fn put(
         dst: &mut B,
         src: &B,
@@ -816,7 +818,7 @@ fn js_str(v: &Value) -> String {
         x => x.to_string(),
     }
 }
-fn find_last<'a>(el: &'a Element, f: impl Fn(&Element) -> bool) -> Option<usize> {
+fn find_last(el: &Element, f: impl Fn(&Element) -> bool) -> Option<usize> {
     el.children.iter().rposition(f)
 }
 fn put_cell(out: &mut B, i: usize, v: &str) {

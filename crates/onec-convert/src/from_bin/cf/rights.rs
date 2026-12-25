@@ -344,7 +344,7 @@ pub fn rights_xml(ctx: &Ctx, tree: &B, notes: &mut Vec<String>, where_: &str, ow
             if legacy_history && gv("Read").as_deref() == Some("-1") && gv("Update").as_deref() == Some("-1") && crate::re!(r"^(ReadDataHistory(?:OfMissingData)?|UpdateDataHistory(?:OfMissingData|VersionComment)?)$").is_match(n) {
                 extra.push(B::T(u.clone()));
                 extra.push(B::T("-1".into()));
-            } else if let Some(bv) = base.and_then(|b| gv(b)) {
+            } else if let Some(bv) = base.and_then(&gv) {
                 extra.push(B::T(u.clone()));
                 extra.push(B::T(if bv == "1" && f_new { "1" } else { "-1" }.into()));
             }

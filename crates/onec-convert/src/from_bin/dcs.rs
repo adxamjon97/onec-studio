@@ -22,6 +22,9 @@ const DCS_AREA_NAMESPACE: &str = "http://v8.1c.ru/8.1/data-composition-system/ar
 const PALETTE: &str = "http://v8.1c.ru/8.1/data/ui/colors/palette";
 const CURRENT_CONFIG: &str = "http://v8.1c.ru/8.1/data/enterprise/current-config";
 
+/// Does a top-level object (kind, name) exist?
+pub type RefExists<'a> = &'a dyn Fn(&str, &str) -> bool;
+
 /// What the export of the schema knows of its configuration.
 #[derive(Default)]
 pub struct DcsOpts<'a> {
@@ -32,7 +35,7 @@ pub struct DcsOpts<'a> {
     /// the configuration's types by id (an export of a configuration)
     pub types: Option<&'a HashMap<String, String>>,
     /// a top-level object exists (kind, name); None: every one does
-    pub ref_exists: Option<&'a dyn Fn(&str, &str) -> bool>,
+    pub ref_exists: Option<RefExists<'a>>,
     pub any_ib: Option<bool>,
     pub html82: bool,
     pub script_variant: Option<String>,

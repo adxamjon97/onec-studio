@@ -485,9 +485,7 @@ fn special_property(ctx: &mut Ctx, kind: &str, tag: &str, p: &Element) -> Option
 /// A form context for the colors and fonts of metadata properties: style items and palette colors by name.
 fn form_ctx<'a>(ctx: &'a Ctx) -> crate::to_bin::form::ctx::Ctx<'a> {
     let ids = &ctx.ids;
-    let mut fo = crate::to_bin::form::ctx::Opts::default();
-    fo.format = ctx.fmt.clone();
-    fo.release = ctx.release;
+    let mut fo = crate::to_bin::form::ctx::Opts { format: ctx.fmt.clone(), release: ctx.release, ..Default::default() };
     let ext = ctx.ext;
     fo.style_id = Some(Box::new(move |n: &str| ids.get(&format!("StyleItem.{n}")).cloned().or_else(|| if ext { super::build::base_style(n) } else { None })));
     fo.palette_id = Some(Box::new(move |n: &str| ids.get(&format!("PaletteColor.{n}")).cloned()));
@@ -592,7 +590,7 @@ fn stdattr_line(block: &str, tag: &str) -> Option<String> {
     let start = block.find(&format!("<{tag}"))?;
     let rest = &block[start..];
     let after = &rest[tag.len() + 1..];
-    if !after.starts_with(|c: char| c == ' ' || c == '>' || c == '/') {
+    if !after.starts_with([' ', '>', '/']) {
         return None;
     }
     let gt = rest.find('>')?;
@@ -914,7 +912,7 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
                 let prop = kid(explicit, tag);
                 let Some(rule) = rp.get(tag) else { continue };
                 let conv = sget(rule, "conv").unwrap_or("");
-                if prop.map_or(false, |p| !p.text.trim().is_empty() || conv == "type" && !p.children.is_empty()) {
+                if prop.is_some_and(|p| !p.text.trim().is_empty() || conv == "type" && !p.children.is_empty()) {
                     continue;
                 }
                 ctx.note(format!("{where_}: не задано обязательное свойство {tag}"));
@@ -933,8 +931,8 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
     }
     // the property list: the descriptor's, then the defaults the platform completes
     let mut plist: Vec<P> = explicit.map(|p| p.children.iter().map(P::El).collect()).unwrap_or_default();
-    if belong == "0" || kind == "Configuration" {
-        if explicit.is_some() {
+    if (belong == "0" || kind == "Configuration")
+        && explicit.is_some() {
             let defaults = cf_object_defaults(ctx, kind, explicit, &rp);
             if !defaults.is_empty() {
                 let text = format!("<Properties>\n{}\n</Properties>", defaults.iter().map(|d| format!("\t{d}")).collect::<Vec<_>>().join("\n"));
@@ -946,7 +944,6 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
                 }
             }
         }
-    }
     let has_prop = |plist: &Vec<P>, tag: &str| plist.iter().any(|p| p.el().local == tag);
     if kind.ends_with("/TabularSection") && belong == "0" && kid(explicit, "LineNumberLength").is_none() {
         if let Some(ln) = rp.get("LineNumberLength") {
@@ -997,7 +994,7 @@ fn write_props_of(ctx: &mut Ctx, kind: &str, rec: &mut Rec, el: &Element, src: &
             continue;
         }
         if attr(p, "xsi:type") == Some("xr:ExtendedProperty") {
-            let typed = extended_type_property(kind, tag).is_some() && rule.map_or(false, |r| sget(r, "conv") == Some("type"));
+            let typed = extended_type_property(kind, tag).is_some() && rule.is_some_and(|r| sget(r, "conv") == Some("type"));
             let checks: Vec<&Element> = p.children.iter().filter(|v| matches!(v.local.as_str(), "CheckValue" | "AutoCheckValue" | "ManualCheckValue")).collect();
             let new_check = checks.iter().find(|v| v.local != "CheckValue").copied();
             let notifications = kids(Some(p), "NotifyValue");
@@ -1312,7 +1309,7 @@ fn order_imported_catalog_states(ctx: &Ctx, rec: &mut Rec, el: &Element, rk: &Va
         }
     }
     let present: Vec<String> = states.iter().map(|s| tok(&s.0).to_string()).collect();
-    let has = |id: &Option<String>| id.as_ref().map_or(false, |i| present.contains(i));
+    let has = |id: &Option<String>| id.as_ref().is_some_and(|i| present.contains(i));
     let bound = present.iter().any(|x| x == EXTENDED);
     if ctx.profile == "854" && bound {
         let d = state_id("DescriptionLength");
@@ -1388,7 +1385,7 @@ fn form_catalog_hierarchy(ctx: &Ctx) -> HashMap<String, bool> {
         let mut parts = vec![&root];
         parts.extend(kids(Some(&root), "BaseForm"));
         for part in parts {
-            let Some((name, attr_name)) = main_object_type(part, &re) else { continue };
+            let Some((name, attr_name)) = main_object_type(part, re) else { continue };
             let prefix = format!("{attr_name}.");
             fn visit(n: &Element, prefix: &str, hit: &mut bool) {
                 if n.local == "BaseForm" {
@@ -1425,7 +1422,7 @@ fn form_document_posting(ctx: &Ctx) -> (HashMap<String, String>, Vec<String>) {
         let mut parts = vec![&root];
         parts.extend(kids(Some(&root), "BaseForm"));
         for part in parts {
-            let Some((name, _)) = main_object_type(part, &re) else { continue };
+            let Some((name, _)) = main_object_type(part, re) else { continue };
             let mut require = |command: &str, modes: &mut HashMap<String, String>| {
                 let mode = match command {
                     "Post" | "PostAndClose" | "UndoPosting" => "Allow",

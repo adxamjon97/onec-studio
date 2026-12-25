@@ -100,8 +100,6 @@ static UUID: LazyLock<Regex> = LazyLock::new(|| {
 pub struct Built {
     pub bytes: Vec<u8>,
     pub notes: Vec<String>,
-    /// stream name -> stored bytes (before compression)
-    pub streams: BTreeMap<String, Vec<u8>>,
 }
 
 // ---------------------------------------------------------------- generated types
@@ -311,13 +309,10 @@ fn bag_of(v: &mut B) -> Option<&mut Vec<B>> {
     v.list_mut()?.get_mut(1)?.list_mut()?.get_mut(4)?.list_mut()
 }
 
-fn line_rule(
-    tag: &str,
-) -> Option<(
-    String,
-    String,
-    Option<serde_json::Map<String, serde_json::Value>>,
-)> {
+/// A line property's rule from TS_LINE_PROPERTIES: (id, kind, options).
+type LineRule = (String, String, Option<serde_json::Map<String, serde_json::Value>>);
+
+fn line_rule(tag: &str) -> Option<LineRule> {
     let r = table("TS_LINE_PROPERTIES").get(tag)?.as_array()?;
     Some((
         r.first()?.as_str()?.into(),
@@ -1095,13 +1090,15 @@ pub fn build_external(files: &Files, format: Option<&str>) -> Result<Built> {
                 .get(&format!("{fdir}Form/Module.bsl"))
                 .map(|m| crlf(m.text().trim_start_matches('\u{feff}')))
                 .unwrap_or_default();
-            let mut fo = super::form::ctx::Opts::default();
-            fo.format = format.to_string();
-            fo.v854 = v854;
-            fo.release = platform_format.strip_prefix("8.3.").and_then(|r| r.parse().ok()).unwrap_or(27);
-            fo.object_name = name.to_string();
-            fo.object_id = main_id.clone();
-            fo.module = module;
+            let mut fo = super::form::ctx::Opts {
+                format: format.to_string(),
+                v854,
+                release: platform_format.strip_prefix("8.3.").and_then(|r| r.parse().ok()).unwrap_or(27),
+                object_name: name.to_string(),
+                object_id: main_id.clone(),
+                module,
+                ..Default::default()
+            };
             let own_ref = &own;
             fo.pattern = Some(Box::new(move |el: &Element, note: &mut dyn FnMut(String)| pattern(Some(el), own_ref, note)));
             let tt = &table_types;
@@ -1266,7 +1263,8 @@ pub fn build_external(files: &Files, format: Option<&str>) -> Result<Built> {
         let mut r = |p: &str, (ids, what): (&[(String, String)], &str)| {
             reference(p, ids, what, &mut notes, fo)
         };
-        let b = brace! {4,
+        
+        brace! {4,
             &obj_type.type_id,
             &obj_type.value_id,
             head,
@@ -1280,8 +1278,7 @@ pub fn build_external(files: &Files, format: Option<&str>) -> Result<Built> {
             r("AuxiliaryForm", forms),
             r("AuxiliarySettingsForm", forms),
             ..(format == "85").then(|| r("AuxiliaryVariantForm", forms)),
-        };
-        b
+        }
     };
     let mut groups = vec![
         B::group(g.attributes, attrs),
@@ -1436,11 +1433,20 @@ pub fn build_external(files: &Files, format: Option<&str>) -> Result<Built> {
     }
     .serialize();
     let _ = table_types;
-    Ok(Built {
-        bytes,
-        notes,
-        streams,
-    })
+    Ok(Built { bytes, notes })
+}
+
+/// The name block as the platform release writes it: 8.5.4 extends it to version 4 with ",0,3".
+fn name_block_for(id: &str, props: Option<&Element>, v854: bool) -> B {
+    let mut head = name_block(id, props);
+    if v854 {
+        if let Some(l) = head.list_mut() {
+            l[0] = B::from("4");
+            l.push(B::from("0"));
+            l.push(B::from("3"));
+        }
+    }
+    head
 }
 
 #[cfg(test)]
@@ -1461,17 +1467,4 @@ mod tests {
             "{4,{1,{i1,i1,1,{x,\"N\"}}},{1,{t,o,0}},{1,{{0,i1},t,{-1}}},{0,0},{0}}"
         );
     }
-}
-
-/// The name block as the platform release writes it: 8.5.4 extends it to version 4 with ",0,3".
-fn name_block_for(id: &str, props: Option<&Element>, v854: bool) -> B {
-    let mut head = name_block(id, props);
-    if v854 {
-        if let Some(l) = head.list_mut() {
-            l[0] = B::from("4");
-            l.push(B::from("0"));
-            l.push(B::from("3"));
-        }
-    }
-    head
 }

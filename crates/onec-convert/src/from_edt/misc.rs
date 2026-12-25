@@ -76,7 +76,7 @@ fn visibility(v: Option<&Element>) -> N {
             inner.push(leaf(
                 "xr:Value",
                 flag(r.kid("value")),
-                vec![a("name", &txt(r.kid("role")))],
+                vec![a("name", txt(r.kid("role")))],
             ));
         }
     }
@@ -136,7 +136,7 @@ pub fn cmi(src: &Path, rel: &str) -> Result<Files> {
                     .map(|f| {
                         el(
                             "Subsystem",
-                            vec![a("name", &txt(f.kid("subsystem")))],
+                            vec![a("name", txt(f.kid("subsystem")))],
                             vec![visibility(f.kid("visible"))],
                             None,
                         )

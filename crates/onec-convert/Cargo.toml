@@ -28,7 +28,6 @@ base64 = "0.22"
 memchr = "2"
 uuid = { version = "1", features = ["v4"] }
 indicatif = "0.18"
-edtconv-xml = { path = "../xml-macro" }
 bsl-check = { path = "../bsl-check" }
 onec-core = { path = "../onec-core" }
 
@@ -38,6 +37,10 @@ mimalloc = { version = "0.1", features = ["override"] }
 # glibc's malloc keeps what 16 threads freed in its arenas (ST-38: cf2xml of a large configuration): mimalloc there too
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 mimalloc = { version = "0.1" }
+
+[dev-dependencies]
+# xml! { <tag>...</tag> } is used by tests only for now (src/tree/xml.rs)
+edtconv-xml = { path = "../xml-macro" }
 
 [features]
 default = ["p8325", "p8327", "p8501", "p8504"]

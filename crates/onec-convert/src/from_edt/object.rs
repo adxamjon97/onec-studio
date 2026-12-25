@@ -54,7 +54,7 @@ fn patch_rev(m: &mut Map<String, Value>) {
     // without an empty one left no default, and EDT keeps nothing for it
     for v in m.values_mut() {
         if let Some(o) = v.get_mut("props").and_then(|p| p.get_mut("Synonym")).and_then(|s| s.as_object_mut()) {
-            if o.get("def").map_or(true, |d| d.is_null()) {
+            if o.get("def").is_none_or(|d| d.is_null()) {
                 o.insert("def".into(), serde_json::json!({"n": "Synonym"}));
             }
         }
@@ -120,9 +120,6 @@ fn rev_set(k: &str, v: Value) {
             r.list.push((k.into(), Arc::new(v)));
         }
     })
-}
-fn rev_keys() -> Vec<String> {
-    with_rev(|r| r.list.iter().map(|(k, _)| k.clone()).collect())
 }
 fn rev_entries() -> Vec<(String, Arc<Value>)> {
     with_rev(|r| r.list.clone())
@@ -2267,7 +2264,4 @@ pub fn set_target_fmt(src: &Path) {
         g.target_fmt = f;
         g.src_root = src.to_path_buf();
     });
-}
-pub fn keys_debug() -> usize {
-    rev_keys().len()
 }

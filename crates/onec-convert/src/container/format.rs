@@ -17,6 +17,9 @@ pub struct Entry {
     pub data: Vec<u8>, // raw stored bytes (deflated when packed)
 }
 
+/// Where the pieces of a stream lie in the file: (offset, length).
+pub type Places = Vec<(usize, usize)>;
+
 pub struct Container {
     pub block_size: u32,
     pub revision: u32,
@@ -152,7 +155,7 @@ fn open_at_in(d: &[u8], base: usize, bits: u32, mut places: Option<&mut Vec<Vec<
         let h = chain(ha as usize, &mut extent)?;
         let created = u64::from_le_bytes(h[0..8].try_into()?);
         let modified = u64::from_le_bytes(h[8..16].try_into()?);
-        let u16s: Vec<u16> = h[20..].chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).take_while(|c| *c != 0).collect();
+        let u16s: Vec<u16> = h[20..].as_chunks::<2>().0.iter().map(|p| u16::from_le_bytes([p[0], p[1]])).take_while(|c| *c != 0).collect();
         let name = String::from_utf16(&u16s)?;
         let data = match places.as_deref_mut() {
             Some(p) => {
@@ -202,7 +205,7 @@ impl Container {
 
     /// As [`Container::parse_any`], without the data: each entry's name and where its pieces lie in `d`
     /// (offset, length), to read them later from the file (ST-38: a large configuration's streams not kept in memory).
-    pub fn places_any(d: &[u8]) -> Result<Vec<(String, Vec<(usize, usize)>)>> {
+    pub fn places_any(d: &[u8]) -> Result<Vec<(String, Places)>> {
         let bits = if page_looks(d, 16, 8) {
             32
         } else if page_looks(d, 20, 16) {
@@ -227,7 +230,7 @@ impl Container {
         let revision = u32::from_le_bytes(d[8..12].try_into()?);
         let toc = read_chain(d, 16)?;
         let mut entries = Vec::new();
-        for c in toc.chunks_exact(12) {
+        for c in toc.as_chunks::<12>().0 {
             let ha = u32::from_le_bytes(c[0..4].try_into()?);
             let da = u32::from_le_bytes(c[4..8].try_into()?);
             if ha == 0 && da == 0 {
@@ -237,7 +240,7 @@ impl Container {
             let created = u64::from_le_bytes(h[0..8].try_into()?);
             let modified = u64::from_le_bytes(h[8..16].try_into()?);
             let u16s: Vec<u16> = h[20..]
-                .chunks_exact(2)
+                .as_chunks::<2>().0.iter()
                 .map(|p| u16::from_le_bytes([p[0], p[1]]))
                 .collect();
             let name = String::from_utf16(&u16s)?

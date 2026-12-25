@@ -125,7 +125,7 @@ fn rule_str<'a>(rule: &'a Value, k: &str) -> Option<&'a str> {
 pub fn property(tag: &str, rule: &Value, rec: &Rec, ctx: &Ctx) -> Option<String> {
     let mut rule = rule;
     if !ctx.ext && rec.kind == "Document" && legacy_document_fields(&rec.sig).contains(&tag) {
-        rule = &r(&["kinds", &ctx.fmt, "Document", "40/53>0/2", "props", tag]);
+        rule = r(&["kinds", &ctx.fmt, "Document", "40/53>0/2", "props", tag]);
     }
     if let Some(tp) = extended_type_property(&rec.kind, tag) {
         if ctx.ext && !ctx.own_type.get() {

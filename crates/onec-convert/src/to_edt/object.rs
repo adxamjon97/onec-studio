@@ -1081,9 +1081,9 @@ fn form_predecessor(order: &[String], name: &str, rank: &HashMap<String, f64>) -
         return None;
     }
     let i = order.iter().position(|o| o == name)?;
-    for j in i + 1..order.len() {
-        if FORM_FEATURE.is_match(&order[j]) {
-            if let Some(r) = rank.get(&order[j]) {
+    for o in &order[i + 1..] {
+        if FORM_FEATURE.is_match(o) {
+            if let Some(r) = rank.get(o) {
                 return Some(r - 1.0);
             }
         }
@@ -1763,6 +1763,7 @@ fn predefined_node(
         "content"
     };
     let pctx = format!("{ctx_key}.Predefined");
+    #[allow(clippy::too_many_arguments)] // a recursive helper: its state is passed down as is
     fn item(
         it: &Element,
         f: &str,
@@ -1793,8 +1794,8 @@ fn predefined_node(
                 );
                 continue;
             }
-            if p.local == "ExtDimensionTypes" && p.el.is_some() {
-                for d in p.el.unwrap().kids_named("ExtDimensionType") {
+            if let Some(e) = p.el.filter(|_| p.local == "ExtDimensionTypes") {
+                for d in e.kids_named("ExtDimensionType") {
                     let mut c = vec![tx("characteristicType", d.attr("name").unwrap_or(""))];
                     if d.kid_text("Turnover") == Some("true") {
                         c.push(tx("turnover", "true"));
@@ -1811,13 +1812,13 @@ fn predefined_node(
             if p.local == "ExtensionState" && p.el.is_some_and(|e| e.text == "Native") {
                 continue;
             }
-            if p.local == "ExtensionState" && p.el.is_some() {
+            if let Some(e) = p.el.filter(|_| p.local == "ExtensionState") {
                 st.xsi = true;
                 st.ext = true;
                 nodes.push(el(
                     "extension",
                     xsi("mdclassExtension:PredefinedItemExtension"),
-                    vec![tx("state", p.el.unwrap().text.clone())],
+                    vec![tx("state", e.text.clone())],
                     None,
                 ));
                 continue;

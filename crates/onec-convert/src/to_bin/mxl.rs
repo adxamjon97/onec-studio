@@ -28,9 +28,9 @@ pub struct MxlBuildOpts<'a> {
     #[allow(dead_code)]
     pub version: String,
     /// a configuration object's id by its full name: "StyleItem.X", "CommonPicture.X", "PaletteColor.X"
-    pub id_of: Option<&'a dyn Fn(&str) -> Option<String>>,
+    pub id_of: Option<crate::to_bin::dcs::Lookup<'a, String>>,
     /// a configuration type's id by its name: "CatalogRef.X"
-    pub type_id: Option<&'a dyn Fn(&str) -> Option<String>>,
+    pub type_id: Option<crate::to_bin::dcs::Lookup<'a, String>>,
 }
 
 fn tk(v: impl Into<String>) -> B {
@@ -183,7 +183,8 @@ fn drawing_kind(t: &str) -> Option<&'static str> {
     })
 }
 /// [XML name, key in the body, value map]
-const PRINT: [(&str, u32, &[(&str, &str)]); 23] = [
+type PrintRow = (&'static str, u32, &'static [(&'static str, &'static str)]);
+const PRINT: [PrintRow; 23] = [
     ("pageOrientation", 1, &[("1", "Portrait"), ("2", "Landscape")]),
     ("scale", 2, &[]),
     ("collate", 3, &[("1", "true"), ("0", "false")]),
@@ -287,7 +288,7 @@ fn sheet(doc: &Element, o: &MxlBuildOpts, ver: u16, top: bool) -> Result<B, Stri
     };
     // the formats used by drawings and notes
     let mut drawing_formats = std::collections::HashSet::new();
-    fn walk_drawings<'e>(el: &'e Element, out: &mut std::collections::HashSet<usize>) {
+    fn walk_drawings(el: &Element, out: &mut std::collections::HashSet<usize>) {
         for ch in &el.children {
             if matches!(ch.local.as_str(), "drawing" | "nestedDrawing" | "note") {
                 if let Ok(f) = txt(ch, "formatIndex").parse::<usize>() {
@@ -1338,7 +1339,7 @@ mod tests {
             println!("{k}: {ok}/{n}");
         }
         let mut ev: Vec<_> = errors.into_iter().collect();
-        ev.sort_by(|a, b| b.1.cmp(&a.1));
+        ev.sort_by_key(|e| std::cmp::Reverse(e.1));
         for (k, n) in ev.iter().take(40) {
             println!("{n:5} {k}");
         }

@@ -104,6 +104,7 @@ pub fn serialize_edt(root: &N) -> Vec<u8> {
 
 /// Eclipse's own files (`.project`): tab indent, CRLF, and an element without
 /// text or children written as an open and a close tag on two lines.
+#[cfg(test)]
 pub fn serialize_eclipse(root: &N) -> Vec<u8> {
     fn go(n: &N, indent: &str, out: &mut Vec<String>) {
         let attrs: String = n
@@ -131,14 +132,6 @@ pub fn serialize_eclipse(root: &N) -> Vec<u8> {
     let mut out = vec!["<?xml version=\"1.0\" encoding=\"UTF-8\"?>".to_string()];
     go(root, "", &mut out);
     (out.join("\r\n") + "\r\n").into_bytes()
-}
-
-pub fn serialize_xml(root: &N) -> Vec<u8> {
-    let mut out = vec!["<?xml version=\"1.0\" encoding=\"UTF-8\"?>".to_string()];
-    write(root, "", "\t", &mut out);
-    let mut v = crate::common::fs::BOM.to_vec();
-    v.extend_from_slice(out.join("\r\n").as_bytes());
-    v
 }
 
 // ---- Configurator serializer (rev-write.mjs serializeCfg): BOM, tab indent, CRLF between lines, no trailing line end.
@@ -201,13 +194,4 @@ pub fn serialize_cfg(root: &mut N) -> Vec<u8> {
     let mut v = crate::common::fs::BOM.to_vec();
     v.extend_from_slice(out.join("\r\n").as_bytes());
     v
-}
-
-/// EDT lines of nodes that go into an already written document, starting at `indent`.
-pub fn lines_edt(nodes: &[N], indent: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for n in nodes {
-        write(n, indent, "  ", &mut out);
-    }
-    out
 }

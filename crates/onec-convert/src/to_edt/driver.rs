@@ -116,7 +116,8 @@ pub fn xml2edt(dump: &Path, project: &Path, base_project: Option<&str>) -> Resul
     let threads = if unique { crate::common::threads(16) } else { 1 };
     let progress = std::sync::Mutex::new(crate::common::progress::Progress::new("xml2edt", plan.len()));
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let results: Vec<std::sync::Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>> = plan.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    type Slot = std::sync::Mutex<Option<(Done, Vec<crate::common::warn::Warning>)>>;
+    let results: Vec<Slot> = plan.iter().map(|_| std::sync::Mutex::new(None)).collect();
     std::thread::scope(|sc| {
         for _ in 0..threads {
             sc.spawn(|| loop {

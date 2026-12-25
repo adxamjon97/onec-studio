@@ -301,7 +301,7 @@ impl X {
 fn wrap64(b: &str, tail: bool) -> String {
     let chunks: Vec<&str> = b.as_bytes().chunks(64).map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
     let mut s = chunks.join(CRLF);
-    if !b.is_empty() && b.len() % 64 == 0 && tail {
+    if !b.is_empty() && b.len().is_multiple_of(64) && tail {
         s.push_str(CRLF);
     }
     s
@@ -606,7 +606,7 @@ fn decimal_map_key(value: &str) -> Option<(String, i32)> {
     let integer = if end > 0 { &coefficient[(end - 32).max(0) as usize..end as usize] } else { "0" };
     let zeros = scale.clamp(0, 32) as usize;
     let mut h: u32 = 0;
-    for c in integer.bytes().chain(std::iter::repeat(b'0').take(zeros)) {
+    for c in integer.bytes().chain(std::iter::repeat_n(b'0', zeros)) {
         h = h.wrapping_mul(10).wrapping_add((c - b'0') as u32);
     }
     if sign == "-" {
@@ -784,9 +784,7 @@ fn read_doc(r: &B) -> Result<Doc, String> {
         Ok(v)
     };
     let num = |p: &mut usize| -> Result<f64, String> { Ok(n(Some(&next(p)?))) };
-    let mut doc = Doc::default();
-    doc.lang = next(&mut p)?;
-    doc.default_format = Some(next(&mut p)?);
+    let mut doc = Doc { lang: next(&mut p)?, default_format: Some(next(&mut p)?), ..Default::default() };
     let line_rec = next(&mut p)?;
     if let B::L(l) = &line_rec {
         let mut k = 1;
@@ -1381,7 +1379,7 @@ fn strip_prefix_any(name: &str, word: &str) -> String {
 }
 
 fn palette_color(i: f64) -> Option<&'static str> {
-    Some(match i as i64 {
+    (i.fract() == 0.0).then_some(match i as i64 {
         0 => "FirstBrand",
         1 => "SecondBrand",
         2 => "Red",
@@ -1396,7 +1394,6 @@ fn palette_color(i: f64) -> Option<&'static str> {
         15 => "Gray",
         _ => return None,
     })
-    .filter(|_| i.fract() == 0.0)
 }
 /// A colour cell as a form writes it: #RRGGBB, web:Name, win:Name, style:Name; None for an automatic one.
 fn color_text(c: &B, opts: &MxlOpts) -> Option<String> {
@@ -1506,8 +1503,8 @@ fn font_attrs(f: &B, opts: &MxlOpts, legacy: bool, compatibility: u32) -> String
     if kind == 0.0 {
         let mut face = String::new();
         let mut at_ = 0usize;
-        for k in 3..fl.len() {
-            if let B::S(s) = &fl[k] {
+        for (k, x) in fl.iter().enumerate().skip(3) {
+            if let B::S(s) = x {
                 face = s.clone();
                 at_ = k;
                 break;
@@ -1642,7 +1639,7 @@ fn emit_sheet(x: &mut X, doc: &Doc, opts: &MxlOpts, notes: &mut Vec<String>) -> 
         }
         Some(format!("{}|{}", row.map_or(0, |r| r.format), doc.row_columns.get(&i).map(|v| v.to_string()).unwrap_or_default()))
     };
-    for (&r2, _) in doc.row_columns.iter() {
+    for &r2 in doc.row_columns.keys() {
         last_row = last_row.max(r2);
     }
     if last_row < 0 && !legacy_rows {
@@ -1812,7 +1809,7 @@ fn emit_sheet(x: &mut X, doc: &Doc, opts: &MxlOpts, notes: &mut Vec<String>) -> 
     let merge_xml = |s: &mut Sheet, tag: &str, m: &[B]| {
         s.x.open(tag, "").leaf("r", &st(m.get(1))).leaf("c", &st(m.first()));
         let h = n(m.get(3)) - n(m.get(1));
-        let w = n(m.get(2)) - n(m.get(0));
+        let w = n(m.get(2)) - n(m.first());
         if nz(h) {
             s.x.leaf("h", &num_s(h));
         }
@@ -2069,8 +2066,8 @@ fn emit_sheet(x: &mut X, doc: &Doc, opts: &MxlOpts, notes: &mut Vec<String>) -> 
         }
         let sides = ["leftBorder", "topBorder", "rightBorder", "bottomBorder"];
         let lb = get(&vals, "leftBorder");
-        if lb.is_some() && sides.iter().all(|sd| get(&vals, sd) == lb) {
-            let r = line_ref(lb.as_ref().unwrap());
+        if let Some(l) = lb.as_ref().filter(|_| sides.iter().all(|sd| get(&vals, sd) == lb)) {
+            let r = line_ref(l);
             put(&mut props, "border", r, String::new());
         } else {
             for sd in sides {

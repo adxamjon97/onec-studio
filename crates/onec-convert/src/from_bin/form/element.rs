@@ -322,7 +322,7 @@ pub fn companion(ctx: &mut Ctx, w: &mut W, tag: &str, rec: &[B], owner: Option<&
     }
     let c = Rc::new(c);
     let name = name_of(&c);
-    let id = js_opt(at_c(&rec, &[1, 0]));
+    let id = js_opt(at_c(rec, &[1, 0]));
     let attrs = format!(" name=\"{}\" id=\"{id}\"{}", esc_attr(&name), display_importance(tag, &k.c));
     let before = w.lines.len();
     w.open(tag, &attrs);
@@ -339,7 +339,7 @@ pub fn companion(ctx: &mut Ctx, w: &mut W, tag: &str, rec: &[B], owner: Option<&
         }
     }
     if ctx.next_companion_id.is_some() {
-        add_virtual_companions(&rec, &mut comp, None, false);
+        add_virtual_companions(rec, &mut comp, None, false);
     }
     let is_addition = addition(&js_opt(c.get(5))) == Some(tag);
     for t in ["ContextMenu", "ExtendedTooltip"] {
@@ -1135,7 +1135,8 @@ fn choice_params(ctx: &Ctx, c0: &[B], d: &mut Done) {
     if let Some(pr) = list(c.get(k + 1)) {
         let np = num(pr.get(1)).unwrap_or(0.0) as usize;
         if is(pr.first(), "0") && digits(tok(pr.get(1))) && np > 0 {
-            let mut out: Option<Vec<(String, Option<B>, Option<Choice>)>> = Some(Vec::new());
+            type Param = (String, Option<B>, Option<Choice>);
+            let mut out: Option<Vec<Param>> = Some(Vec::new());
             for q in 0..np {
                 let (nm, it) = (s_of(pr.get(2 + 2 * q)), list(pr.get(3 + 2 * q)));
                 let (Some(nm), Some(it)) = (nm, it) else {

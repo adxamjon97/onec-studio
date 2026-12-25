@@ -291,6 +291,7 @@ pub struct Select {
 }
 
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)] // a few statements per query text: boxing would only add an indirection
 pub enum Statement {
     Select(Select),
     Drop(String),
@@ -481,8 +482,7 @@ impl<'a> Parser<'a> {
     }
     fn template_name(&mut self) -> R<String> {
         let mut name = self.name_piece()?;
-        loop {
-            let (Some(prev), Some(next)) = (self.t.get(self.pos.wrapping_sub(1)), self.peek(0)) else { break };
+        while let (Some(prev), Some(next)) = (self.t.get(self.pos.wrapping_sub(1)), self.peek(0)) {
             if self.at_end() || next.offset != prev.offset + prev.raw.chars().count() {
                 break;
             }
@@ -623,7 +623,7 @@ impl<'a> Parser<'a> {
         }
         self.extras(&mut ext)?;
         if self.mk("FROM") {
-            s.from = self.from_list()?;
+            s.from = self.source_clauses()?;
         }
         self.extras(&mut ext)?;
         if s.into.is_none() && self.mk("INTO") {
@@ -742,7 +742,7 @@ impl<'a> Parser<'a> {
         !(Self::section(t) || self.join_start() || Self::non_alias(t))
     }
 
-    fn from_list(&mut self) -> R<Vec<FromClause>> {
+    fn source_clauses(&mut self) -> R<Vec<FromClause>> {
         let mut list = Vec::new();
         loop {
             let source = self.table_or_subquery()?;
@@ -787,7 +787,7 @@ impl<'a> Parser<'a> {
                 self.consume_sym(")")?;
                 return Ok(Source::Subquery(Box::new(q)));
             }
-            let clauses = self.from_list()?;
+            let clauses = self.source_clauses()?;
             self.consume_sym(")")?;
             return Ok(Source::Joined(clauses));
         }

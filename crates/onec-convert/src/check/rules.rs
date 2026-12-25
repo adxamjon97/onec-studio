@@ -366,7 +366,7 @@ fn latin_and_cyrillic(src: &Src, out: &mut Vec<Issue>) {
                     i = k;
                 }
                 _ => {
-                    let stmt_start = i == body_start || prev.map_or(true, |p| {
+                    let stmt_start = i == body_start || prev.is_none_or(|p| {
                         p.text == ";"
                             || p.kind == Kind::Preproc
                             || p.kind == Kind::Annotation
@@ -421,7 +421,7 @@ fn incorrect_line_break(src: &Src, out: &mut Vec<Issue>) {
         // `)` `;` at the start of a line; `,` too, unless it is alone on its line (a skipped parameter).
         let first_on_line = prev.is_some_and(|p| p.end_line < t.line);
         if first_on_line && t.kind == Kind::Op {
-            let alone = next.map_or(true, |n| n.line > t.line);
+            let alone = next.is_none_or(|n| n.line > t.line);
             if t.text == ")" || t.text == ";" || (t.text == "," && !alone) {
                 out.push(tok_issue("IncorrectLineBreak", t, MSG));
             }

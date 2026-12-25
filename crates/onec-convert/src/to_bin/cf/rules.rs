@@ -23,7 +23,7 @@ pub fn kind_rules(fmt: &str, kind: &str, sig: &str, variant: &str) -> Option<Val
         return None;
     }
     // a tabular section of an owner the corpus lacks takes a catalog's, its generated types renamed
-    let mut base = fin.get(&format!("{fmt}|Catalog/TabularSection|{sig}"))?.clone();
+    let mut base = fin.get(format!("{fmt}|Catalog/TabularSection|{sig}"))?.clone();
     let owner = kind.split('/').next().unwrap_or("");
     let re = crate::re!(r"\bCatalog(TabularSection(?:Row)?)\b");
     for f in ["internal", "internalGen"] {
@@ -160,7 +160,7 @@ fn release_cap(kind: &str, release: u32) -> Option<(bool, u32)> {
 fn fits_release(kind: &str, shape: &str, release: u32) -> bool {
     let Some((last, cap)) = release_cap(kind, release) else { return true };
     let seg = if last { shape.rsplit('>').next() } else { shape.split('>').next() };
-    seg.and_then(|s| s.split('/').next()).and_then(|v| v.parse::<u32>().ok()).map_or(true, |v| v <= cap)
+    seg.and_then(|s| s.split('/').next()).and_then(|v| v.parse::<u32>().ok()).is_none_or(|v| v <= cap)
 }
 
 /// `release`: the 8.3 release built for (27 for 8.5 and the default).

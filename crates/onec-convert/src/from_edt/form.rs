@@ -290,10 +290,9 @@ pub fn fill_tpl(t: &Value, slots: &[String]) -> F {
         let c = t.get("c").and_then(|c| c.as_array());
         let children = c.map(|c| c.iter().map(|x| node(x, val)).collect()).unwrap_or_default();
         let tt = t.get("t");
-        let text = if c.is_some() || tt.is_none() || tt == Some(&Value::String(String::new())) {
-            None
-        } else {
-            Some(val(tt.unwrap(), Some(&n)))
+        let text = match tt {
+            Some(t) if c.is_none() && *t != Value::String(String::new()) => Some(val(t, Some(&n))),
+            _ => None,
         };
         el(n, attrs, children, text)
     }
@@ -943,8 +942,10 @@ impl<'s> Conv<'s> {
                     PropOut::Attr(k, v) => attrs.push((k, v)),
                     PropOut::Nodes(v) => out.extend(v),
                 }
-            } else if p == "RepostOnWrite" && ctx.extension {
-            } else if p == "CheckBoxType" && feat("threestate").first().is_some_and(|x| x.text == "true") {
+            } else if (p == "RepostOnWrite" && ctx.extension)
+                || (p == "CheckBoxType" && feat("threestate").first().is_some_and(|x| x.text == "true"))
+            {
+                // not written
             } else if this.injects(key, wf) {
                 let ab = this.abs_of(pi);
                 let emf = this.s.fwd[key]["emfDefault"]
