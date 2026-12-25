@@ -186,13 +186,9 @@ fn fnv(bytes: &[u8]) -> u64 {
     })
 }
 
-/// Where inspections are cached: `$XDG_CACHE_HOME/onec-mod`, else `~/.cache/onec-mod`.
+/// Where inspections, start logs and unpacked libraries are cached: `<1studio folder>/cache` ([`crate::paths`]).
 pub fn cache_dir() -> PathBuf {
-    std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
-        .unwrap_or_else(std::env::temp_dir)
-        .join("onec-mod")
+    crate::paths::cache_dir()
 }
 
 #[cfg(test)]

@@ -57,7 +57,9 @@
 - Две проверки BSL: `onec-check` (BSL Language Server, Java; ей пользуется MCP) и `bsl-check` (без Java; команда
   `check`). Одна — этап 3.
 - Папки данных: Loader — своя (`ONEC_LOADER_HOME`, перенос со старого `ONEC_GET_*` сохранён), Launcher — кэш
-  `cache_dir()`. Одна папка настроек — этап 3.
+  `cache_dir()`. Одна папка настроек — этап 3: сделано в ST-8 (`onec_core::paths`): всё в папке 1Studio
+  (`settings.json`, `reader/`, `data/releases/`, `data/convert/`, `cache/`), старые места копируются туда один раз;
+  `ONEC_LOADER_HOME`, `READER_CONFIG`, `ONEC_CONVERTER_HOME`, `BSL_LS_JAR` по-прежнему меняют место.
 
 ## Этап 2 (0.2.0, 11.12.2026): окно
 

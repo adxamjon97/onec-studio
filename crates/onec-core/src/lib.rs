@@ -11,6 +11,7 @@
 //! (workspace.rs, local.rs) and 1C_Launcher's onec-runner (EDT discovery): see docs/ORIGINS.md.
 
 pub mod diagnose;
+pub mod paths;
 pub mod runtime;
 #[cfg(windows)]
 mod inject;

@@ -1,23 +1,16 @@
 //! What the window remembers: theme («Mavzu»), the open section, the base list file, how 1C is started.
-//! One JSON file in the Studio's folder:
-//!
-//! * `STUDIO_CONFIG` (a folder) — tests and screenshots, so the real settings stay as they are;
-//! * portable mode — `1studio.portable` or a `data` folder next to the program: `<program>/data/1studio`;
-//! * otherwise the system's config folder: `~/.config/1studio`, `%APPDATA%\1studio`.
-//!
-//! Releases keep the data folder of 1C_Loader (`onec_releases::store`), the Reader its own `settings.txt`
-//! (in `<folder>/reader`): one folder for everything is phase 3 (ST-8).
+//! One JSON file (`settings.json`) in 1Studio's folder, [`onec_core::paths`]: `STUDIO_CONFIG`, portable mode
+//! (`<program>/data/1studio`), else `~/.config/1studio`, `%APPDATA%\1studio`, `~/Library/Application Support/1studio`.
+//! The other parts keep their files in the same folder: `reader/`, `data/releases/`, `data/convert/`, `cache/`.
 
 use onec_reader_ui::i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const FILE: &str = "settings.json";
-pub const PORTABLE_MARKER: &str = "1studio.portable";
-/// The names before 0.17.0 (1C Studio): the marker and the folder, still found and carried over.
-pub const OLD_PORTABLE_MARKER: &str = "1C_Studio.portable";
-pub const OLD_DIR_NAME: &str = "1C_Studio";
-pub const DIR_NAME: &str = "1studio";
+pub use onec_core::paths::{DIR_NAME, OLD_DIR_NAME, PORTABLE_MARKER};
+/// The marker before 0.17.0 (1C Studio), still turns portable mode on.
+pub const OLD_PORTABLE_MARKER: &str = onec_core::paths::OLD_PORTABLE_MARKERS[0];
 
 /// The sections of the window, in the order of the menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -173,62 +166,27 @@ impl Default for Config {
 }
 
 fn exe_dir() -> Option<PathBuf> {
-    std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
+    onec_core::paths::exe_dir()
 }
 
-/// Portable mode: the marker or a `data` folder next to the program.
+/// Portable mode: a marker or a `data` folder next to the program.
 pub fn portable_in(exe_dir: &Path) -> bool {
-    exe_dir.join(PORTABLE_MARKER).is_file() || exe_dir.join(OLD_PORTABLE_MARKER).is_file() || exe_dir.join("data").is_dir()
+    onec_core::paths::portable_in(exe_dir)
 }
 
 pub fn portable() -> bool {
-    exe_dir().is_some_and(|d| portable_in(&d))
+    onec_core::paths::portable()
 }
 
-/// The folder of the Studio's own files (see the module).
+/// The folder of 1Studio's own files (see the module); the first call carries the old apps' files over.
 pub fn dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("STUDIO_CONFIG").filter(|d| !d.is_empty()) {
-        return PathBuf::from(d);
-    }
-    let base = match exe_dir().filter(|d| portable_in(d)) {
-        Some(d) => d.join("data"),
-        None => dirs::config_dir().unwrap_or_else(std::env::temp_dir),
-    };
-    let dir = base.join(DIR_NAME);
-    static MOVED: std::sync::Once = std::sync::Once::new();
-    MOVED.call_once(|| {
-        if let Err(e) = carry_over(&base.join(OLD_DIR_NAME), &dir) {
-            eprintln!("1studio: settings of 1C Studio were not carried over: {e}");
-        }
-    });
-    dir
+    onec_core::paths::root()
 }
 
-/// 0.17.0 renamed 1C Studio to 1Studio: the first start copies the old folder (`1C_Studio`) to the new one
-/// (`1studio`) when only the old one exists. The old folder stays as it was, as a backup. True when copied.
+/// Copies the folder `old` to `new` when only the old one exists (once, through `<new>.part`); the old folder
+/// stays as it was, as a backup. True when copied. See [`onec_core::paths::carry_over`].
 pub fn carry_over(old: &Path, new: &Path) -> std::io::Result<bool> {
-    if new.exists() || !old.is_dir() {
-        return Ok(false);
-    }
-    fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(to)?;
-        for e in std::fs::read_dir(from)? {
-            let e = e?;
-            let t = to.join(e.file_name());
-            if e.file_type()?.is_dir() {
-                copy(&e.path(), &t)?;
-            } else {
-                std::fs::copy(e.path(), &t)?;
-            }
-        }
-        Ok(())
-    }
-    // into a side folder first, then renamed: a stopped copy never looks like finished settings
-    let part = new.with_extension("part");
-    let _ = std::fs::remove_dir_all(&part);
-    copy(old, &part)?;
-    std::fs::rename(&part, new)?;
-    Ok(true)
+    onec_core::paths::carry_over(old, new, None)
 }
 
 impl Config {
@@ -268,7 +226,7 @@ impl Config {
 
 /// Turns portable mode on next to the program `exe_dir`: the marker and `data/1studio` with these settings.
 pub fn make_portable(exe_dir: &Path, cfg: &Config) -> std::io::Result<PathBuf> {
-    let dir = exe_dir.join("data").join("1studio");
+    let dir = onec_core::paths::portable_root(exe_dir);
     std::fs::write(exe_dir.join(PORTABLE_MARKER), "1studio: настройки — в папке data рядом с программой\n")?;
     cfg.save_to(&dir)?;
     Ok(dir)
@@ -276,7 +234,8 @@ pub fn make_portable(exe_dir: &Path, cfg: &Config) -> std::io::Result<PathBuf> {
 
 /// Turns portable mode off: removes the marker (the `data` folder stays; while it exists the mode stays on).
 pub fn leave_portable(exe_dir: &Path) -> std::io::Result<()> {
-    for m in [exe_dir.join(PORTABLE_MARKER), exe_dir.join(OLD_PORTABLE_MARKER)] {
+    let old = onec_core::paths::OLD_PORTABLE_MARKERS.map(|m| exe_dir.join(m));
+    for m in std::iter::once(exe_dir.join(PORTABLE_MARKER)).chain(old) {
         if m.is_file() {
             std::fs::remove_file(m)?;
         }

@@ -111,18 +111,13 @@ fn variable_ms(sp: &Speed, mb: f64, files: f64) -> f64 {
     sp.ms_per_mb * mb.powf(sp.mb_power) + sp.ms_per_file * files
 }
 
+/// `$ONEC_CONVERTER_HOME`, else `data/convert` in 1Studio's folder ([`onec_core::paths`]); the `speed.json` of
+/// 1C_Converter is copied there once on the first start.
 fn settings_dir() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("ONEC_CONVERTER_HOME") {
         return Some(PathBuf::from(d));
     }
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-    };
-    base.map(|b| b.join("1C_Converter"))
+    Some(onec_core::paths::data_dir("convert"))
 }
 
 /// The model the learned factors were measured against: a factor learned with another one (an older
