@@ -228,7 +228,7 @@ fn run_inner(name: &str, m: &ArgMatches, src: &std::path::Path, o: &RunOpts, rep
         "xml2epf" | "xml2erf" => xml_to_external(&src, &dst, format, rep),
         "epf2xml" | "erf2xml" => external_to_xml(&src, &dst, format, rep),
         "cf2xml" | "cfe2xml" => configuration_to_xml(&src, &dst, format, rep),
-        "xml2cfe" => xml_to_configuration(&src, &dst, format, true, rep),
+        "xml2cfe" => xml_to_configuration(&src, &dst, format, true, false, rep),
         "cf2edt" | "cfe2edt" | "epf2edt" | "erf2edt" => {
             // the file → XML dump in a temporary folder → EDT project.
             let tmp = tmp();
@@ -240,7 +240,7 @@ fn run_inner(name: &str, m: &ArgMatches, src: &std::path::Path, o: &RunOpts, rep
             let _ = std::fs::remove_dir_all(&tmp);
             r
         }
-        "xml2cf" => xml_to_configuration(&src, &dst, format, false, rep),
+        "xml2cf" => xml_to_configuration(&src, &dst, format, false, false, rep),
         "edt2cf" | "edt2cfe" | "edt2epf" | "edt2erf" => {
             // EDT → XML dump in a temporary folder → the file: the two directions that already work.
             let tmp = tmp();
@@ -251,8 +251,8 @@ fn run_inner(name: &str, m: &ArgMatches, src: &std::path::Path, o: &RunOpts, rep
                 }
                 match name {
                     "edt2epf" | "edt2erf" => xml_to_external(&tmp, &dst, format, rep),
-                    "edt2cfe" => xml_to_configuration(&tmp, &dst, format.or(project_format(&src)), true, rep),
-                    _ => xml_to_configuration(&tmp, &dst, format.or(project_format(&src)), false, rep),
+                    "edt2cfe" => xml_to_configuration(&tmp, &dst, format.or(project_format(&src)), true, true, rep),
+                    _ => xml_to_configuration(&tmp, &dst, format.or(project_format(&src)), false, true, rep),
                 }
             });
             let _ = std::fs::remove_dir_all(&tmp);
@@ -360,7 +360,9 @@ fn xml_to_external(src: &PathBuf, dst: &PathBuf, format: Option<&str>, rep: &mut
     Ok(())
 }
 
-fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, extension: bool, rep: &mut Report) -> Result<()> {
+/// `from_edt`: the dump was just made from an EDT project (edt2cf/edt2cfe): its form events go by their ids, as
+/// EDT exports them.
+fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, extension: bool, from_edt: bool, rep: &mut Report) -> Result<()> {
     // A configuration and an extension share the builder: the dump says which one it is.
     let root = std::fs::read_to_string(src.join("Configuration.xml")).unwrap_or_default();
     let is_ext = root.contains("<ConfigurationExtensionPurpose>") || root.contains("<ObjectBelonging>");
@@ -390,7 +392,7 @@ fn xml_to_configuration(src: &PathBuf, dst: &PathBuf, format: Option<&str>, exte
         "8.5" | "8.5.1" | "85" => ("85".to_string(), 27),
         f => (f.to_string(), 27),
     };
-    let opts = to_bin::cf::ctx::Opts { format: fmt, release };
+    let opts = to_bin::cf::ctx::Opts { format: fmt, release, events_by_id: from_edt };
     let (cf, ns) = to_bin::cf::build::build_configuration(&files, &opts)?;
     notes(rep, &ns);
     // written straight to the file, each stream freed once written (ST-38b)

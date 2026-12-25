@@ -58,6 +58,9 @@ pub struct Opts<'a> {
     pub borrowed: bool,
     /// the 8.3 release built for (25 for 8.3.25); 8.5 and the default 8.3.27: 27
     pub release: u32,
+    /// events by their ids whatever the release: the dump comes from an EDT project, and EDT exports a form's
+    /// events ordered so (ST-33)
+    pub events_by_id: bool,
 }
 
 impl Default for Opts<'_> {
@@ -90,6 +93,7 @@ impl Default for Opts<'_> {
             type_id: None,
             borrowed: false,
             release: 27,
+            events_by_id: false,
         }
     }
 }

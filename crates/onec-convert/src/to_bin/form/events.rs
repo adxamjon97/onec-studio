@@ -317,8 +317,9 @@ pub fn events_block(list: &[&Element], ctx: &mut Ctx, owner: &str, tag: Option<&
         };
         rows.push((u, fs(&e.text)));
     }
-    // ibcmd 8.3.25 keeps the events by their ids
-    if ctx.opts.format == "83" && ctx.opts.release <= 25 {
+    // ibcmd 8.3.25 keeps the events by their ids; EDT exports them so (ST-33: a form built by ibcmd 8.3.27
+    // from EDT's export of the project)
+    if ctx.opts.format == "83" && ctx.opts.release <= 25 || ctx.opts.events_by_id {
         rows.sort_by(|a, b| a.0.cmp(&b.0));
     }
     for (u, handler) in rows {

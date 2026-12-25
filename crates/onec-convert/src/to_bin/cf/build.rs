@@ -83,6 +83,7 @@ pub fn build_configuration(files: &Files, opts: &Opts) -> Result<(Container, Vec
         profile: profile.clone(),
         ext,
         release: opts.release,
+        events_by_id: opts.events_by_id,
         files,
         streams: Vec::new(),
         packed: Vec::new(),
@@ -1358,6 +1359,7 @@ fn form_content(ctx: &mut Ctx, id: &str, fdir: &str, full: &str, where_: &str, a
         fo.format = ctx.fmt.clone();
         fo.v854 = ctx.profile == "854";
         fo.release = ctx.release;
+        fo.events_by_id = ctx.events_by_id;
         fo.compat = ctx.declared_compatibility as i64;
         fo.object_name = owner.clone();
         fo.module = module;

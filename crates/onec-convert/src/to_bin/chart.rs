@@ -92,9 +92,17 @@ fn color_text(x: &B) -> Option<String> {
 struct Cx<'a> {
     color: Enc<'a>,
     font: Enc<'a>,
+    /// the record is of 8.5 (75): colours and fonts in their 8.5 cells
+    v85: bool,
 }
 
 impl Cx<'_> {
+    fn from85(&self, c: &B) -> B {
+        if self.v85 { crate::from_bin::planner::from85(c) } else { c.clone() }
+    }
+    fn to85(&self, c: B) -> B {
+        if self.v85 { crate::from_bin::planner::to85(c) } else { c }
+    }
     /// The value of `el` typed `ty`, written over the learned value `old`.
     fn typed(&self, ty: &str, el: &Element, old: Option<&B>) -> R<B> {
         let empty = HashMap::new();
@@ -113,23 +121,23 @@ impl Cx<'_> {
             }
             "Color" => {
                 let t = text(el);
-                if let Some(o) = old.filter(|o| color_text(o).as_deref() == Some(t.as_str())) {
+                if let Some(o) = old.filter(|o| color_text(&self.from85(o)).as_deref() == Some(t.as_str())) {
                     return Ok(o.clone());
                 }
-                (self.color)(el)?
+                self.to85((self.color)(el)?)
             }
             "Font" => {
                 let mut want: Vec<(String, String)> = el.attrs.iter().filter(|a| !a.name.starts_with("xmlns")).map(|a| (a.name.clone(), a.value.clone())).collect();
                 want.sort();
                 if let Some(o) = old {
-                    let have = crate::from_bin::mxl::font_text_with(o, &empty).unwrap_or_else(|| " kind=\"AutoFont\"".into());
+                    let have = crate::from_bin::mxl::font_text_with(&self.from85(o), &empty).unwrap_or_else(|| " kind=\"AutoFont\"".into());
                     let mut got: Vec<(String, String)> = crate::re!(r#"(\w+)="([^"]*)""#).captures_iter(&have).map(|m| (m[1].to_string(), m[2].to_string())).collect();
                     got.sort();
                     if got == want {
                         return Ok(o.clone());
                     }
                 }
-                (self.font)(el)?
+                self.to85((self.font)(el)?)
             }
             "LocalStringMapEntry" => {
                 let items: Vec<&Element> = kids(el).filter(|c| c.local == "item").collect();
@@ -280,11 +288,24 @@ fn chart(cx: &Cx, el: &Element, base: &B) -> R<B> {
                     let j = names.iter().position(|n| *n == field).ok_or_else(|| format!("диаграмма: поле серии {field}"))?;
                     let ty = SCHEMA["types"][field].as_str().unwrap_or("");
                     let ty = if field == "id" { "ELong" } else { ty };
+                    let more_at = match (lay.ex_more, field) {
+                        (Some(m), "color") => Some((m, 0)),
+                        (Some(m), "marker") => Some((m, 1)),
+                        _ => None,
+                    };
+                    // the export shows the colour and marker of the later cell; record 75 of the platform keeps
+                    // its own in the series cells (they are not exported), so only the later cell is written
+                    let shown = more_at.and_then(|(m, at)| a.get(m).and_then(|x| x.list()).filter(|x| x.len() > at).map(|x| x[at].clone()));
+                    if cx.v85 && shown.is_some() {
+                        let val = cx.typed(ty, f, shown.as_ref())?;
+                        let (m, at) = more_at.unwrap_or_default();
+                        list_mut(&mut a[m])?[at] = val;
+                        continue;
+                    }
                     a[start + j] = cx.typed(ty, f, a.get(start + j))?;
-                    if let (Some(m), "color" | "marker") = (lay.ex_more, field) {
+                    if let Some((m, at)) = more_at {
                         let val = a[start + j].clone();
                         let more = list_mut(&mut a[m])?;
-                        let at = if field == "color" { 0 } else { 1 };
                         if more.len() > at {
                             more[at] = val;
                         }
@@ -587,9 +608,11 @@ fn gantt(cx: &Cx, obj: &Element, g: &mut Vec<B>) -> R<()> {
 
 /// The record of a drawing's chart (`al[12]`) from its `<object>`, over the learned record `base`.
 pub fn chart_record(obj: &Element, base: &B, gantt_chart: bool, color: Enc, font: Enc) -> R<B> {
-    let cx = Cx { color, font };
     // a Gantt chart keeps its chart in <chart>, a plain chart's settings are the object's own
     let ch = if gantt_chart { kid(obj, "chart").ok_or("диаграмма: нет chart")? } else { obj };
+    // {{11}, {75, …}}: the platform's record of 8.5
+    let v85 = !gantt_chart && base.list().and_then(|t| t.get(1)).and_then(|c| c.list()).and_then(|c| c.first()).is_some_and(|v| tok(Some(v)) == "75");
+    let cx = Cx { color, font, v85 };
     let mut rec = base.clone();
     let top = list_mut(&mut rec)?;
     if gantt_chart {

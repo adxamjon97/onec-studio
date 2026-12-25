@@ -160,6 +160,15 @@ pub(crate) fn default_chart(gantt: bool) -> B {
     });
     RECS[usize::from(gantt)].clone()
 }
+/// The platform's chart record of 8.5 (`{{11}, {75, …}}`): colours and fonts in their 8.5 cells and 14 more
+/// cells at the end than record 73.
+pub(crate) fn default_chart85() -> B {
+    static REC: std::sync::LazyLock<B> = std::sync::LazyLock::new(|| {
+        let line = include_str!("../../data/mxl-chart-default.txt").lines().filter(|x| !x.starts_with('#') && !x.trim().is_empty()).nth(2).expect("chart 8.5");
+        crate::to_bin::brace::parse(line).unwrap()
+    });
+    REC.clone()
+}
 fn drawing_kind(t: &str) -> Option<&'static str> {
     Some(match t {
         "Line" => "1",
@@ -1175,6 +1184,8 @@ impl<'a, 'o> C<'a, 'o> {
                         // the learned Gantt chart's own chart record serves a plain chart too
                         let base = if gantt {
                             default_chart(true)
+                        } else if self.ver >= 12 {
+                            default_chart85()
                         } else {
                             let g = default_chart(true);
                             let inner = g.list().and_then(|g| g.first()).and_then(|g| g.list()).and_then(|g| g.get(1)).and_then(|w| w.list()).and_then(|w| w.get(2)).cloned().ok_or("MXL: диаграмма")?;
