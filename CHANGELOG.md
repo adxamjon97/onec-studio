@@ -1,10 +1,23 @@
 # CHANGELOG — 1Studio
 
-## Next
+## 0.18.0 — 25.12.2026
 
+- **One folder for everything** (ST-8): settings, data of releases and the cache now live in one `1studio` folder
+  (`~/.config/1studio`, `%APPDATA%\1studio`, `~/Library/Application Support/1studio`; portable: `data/1studio` next to
+  the program; `STUDIO_CONFIG` overrides it). The old folders of 1C Studio, the Loader, the Launcher cache, the Reader and
+  the Converter are copied once on the first start; the old files stay where they were. Passwords in the system keyring
+  keep their name.
+- **MCP checks BSL without Java** (ST-9): `check_code` and `get_complexity` of `1studio-cli mcp` use the built-in checker,
+  the same as `1studio-cli check`; BSL Language Server only on request (`bsl_ls: true`). On the test configuration the
+  built-in checker finds 97 of the 99 BSL LS findings (only `DeprecatedMethodCall` is missing). `check --bsl-ls` no longer
+  reports a finding twice when both engines find it.
+- **Chart and planner settings of form attributes** (ED-8e): cf → XML and XML → cf now keep them; all 918 files of the
+  8.5 demo match the platform's own dump (was 916). A plain chart (not Gantt) builds again.
 - Uzbek documentation in the new Latin alphabet, as the window already is: Ş Ç Ö Ğ instead of Sh Ch Oʻ Gʻ
   (`README.uz.md`, `docs/uz/`); the language links read «Özbekça». Button names in the Uzbek docs match the window
   («Baza öqiş», «＋ yaratmoq», «Faylni qaytarmoq», «Modulga qöymoq»).
+- Windows tests fixed (settings written as JSON with escaped paths, Unix-only command-line text
+  tests); `PKGBUILD-1studio-bin` is listed in `SHA256SUMS`.
 
 ## 0.17.2 — 25.12.2026
 
