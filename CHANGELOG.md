@@ -1,5 +1,11 @@
 # CHANGELOG — 1Studio
 
+## Next
+
+- cf → XML of a large configuration in one thread: peak memory 0.87–1.03 → 0.72 GB (ibcmd 0.73 GB), the same files
+  (ST-38c). The file is mapped to find its streams instead of read whole, and a binary template (drivers of 30–100 MB)
+  is decoded straight from its stream instead of through four copies of itself.
+
 ## 0.18.0 — 25.12.2026
 
 - **One folder for everything** (ST-8): settings, data of releases and the cache now live in one `1studio` folder

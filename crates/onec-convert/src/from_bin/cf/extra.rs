@@ -299,7 +299,8 @@ pub fn template_content(ctx: &Ctx, name: &str, tt: &str, bytes: &[u8], notes: &m
                     _ => None,
                 }
             }
-            match parse(&utf8(bytes)).ok().as_ref().and_then(|v| find(v).map(crate::from_bin::b64)) {
+            let data = crate::from_bin::first_base64(bytes).or_else(|| parse(&utf8(bytes)).ok().as_ref().and_then(|v| find(v).map(crate::from_bin::b64)));
+            match data {
                 Some(d) => vec![("Template.bin".into(), File::Bin(d))],
                 None => {
                     notes.push(format!("Макет {name}: нет данных"));

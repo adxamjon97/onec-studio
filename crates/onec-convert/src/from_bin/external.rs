@@ -757,7 +757,8 @@ fn template_content(t: &TemplateDesc, bytes: &[u8], m: &Mode, format: &str, note
                     _ => None,
                 }
             }
-            match parse(&utf8(bytes)).ok().as_ref().and_then(|v| find(v).map(b64)) {
+            let data = crate::from_bin::first_base64(bytes).or_else(|| parse(&utf8(bytes)).ok().as_ref().and_then(|v| find(v).map(b64)));
+            match data {
                 Some(d) => vec![("Template.bin".into(), d)],
                 None => {
                     notes.push(format!("Макет {}: нет данных", t.name));

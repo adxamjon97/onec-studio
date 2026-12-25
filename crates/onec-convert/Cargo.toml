@@ -17,6 +17,7 @@ name = "edtconv"
 path = "src/bin/edtconv.rs"
 
 [dependencies]
+memmap2 = "0.9"
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 libz-sys = { version = "1", features = ["static"] }
 clap = { version = "4", features = ["derive"] }

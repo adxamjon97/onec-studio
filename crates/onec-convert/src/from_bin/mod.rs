@@ -211,8 +211,61 @@ pub fn b64(s: &str) -> Vec<u8> {
     e.decode(clean).unwrap_or_default()
 }
 
+/// The first `{#base64:…}` of a brace document, decoded, straight from its bytes: what `find(parse(utf8(bytes)))` then
+/// `b64` gave, without the text copy and the tree (a binary template of 100 MB took four copies of itself, ST-38c).
+/// `None` when the document has no such value outside strings or its body is not ASCII: the caller then parses.
+pub fn first_base64(bytes: &[u8]) -> Option<Vec<u8>> {
+    use base64::Engine;
+    const OPEN: &[u8] = b"{#base64:";
+    let mut in_str = false;
+    let mut i = 0;
+    let start = loop {
+        let c = *bytes.get(i)?;
+        if c == b'"' {
+            in_str = !in_str; // "" inside a string toggles twice
+        } else if !in_str && c == b'{' && bytes[i..].starts_with(OPEN) {
+            break i + OPEN.len();
+        }
+        i += 1;
+    };
+    let close = start + bytes[start..].iter().position(|&c| c == b'}')?;
+    let body = &bytes[start..close];
+    if !body.is_ascii() {
+        return None;
+    }
+    let e = &base64::engine::general_purpose::STANDARD;
+    let blank = |x: u8| x.is_ascii_whitespace() || x == 0x0b;
+    Some(if body.iter().any(|&x| blank(x)) {
+        let clean: Vec<u8> = body.iter().copied().filter(|&x| !blank(x)).collect();
+        e.decode(clean).unwrap_or_default()
+    } else {
+        e.decode(body).unwrap_or_default()
+    })
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn first_base64_is_what_the_tree_gave() {
+        for doc in [
+            &b"{\"#\",87126200-3e98-44e0-b931-ccb1d7edc497,\r\n{1,\r\n{#base64:QUJD\r\nREVG}\r\n}\r\n}"[..],
+            b"{\"{#base64:WFla}\",{#base64:QUJD}}",
+            b"{\"a\"\"b\",{#base64:}}",
+        ] {
+            let old = {
+                fn find(b: &crate::to_bin::brace::B) -> Option<&str> {
+                    match b {
+                        crate::to_bin::brace::B::B64(s) => Some(s),
+                        crate::to_bin::brace::B::L(l) => l.iter().find_map(find),
+                        _ => None,
+                    }
+                }
+                crate::to_bin::brace::parse(&utf8(doc)).ok().as_ref().and_then(|v| find(v).map(b64))
+            };
+            assert_eq!(first_base64(doc), old, "{}", String::from_utf8_lossy(doc));
+        }
+        assert_eq!(first_base64(b"{1,{2}}"), None);
+    }
     use super::*;
     use crate::to_bin::brace::parse;
 

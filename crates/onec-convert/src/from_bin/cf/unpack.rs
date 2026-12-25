@@ -134,8 +134,14 @@ impl Src {
     }
     /// The streams of a file, read from it when asked for: only where they lie stays in memory.
     pub fn open(path: &std::path::Path) -> Result<Self> {
-        let at: HashMap<String, Vec<(usize, usize)>> = Container::places_any(&std::fs::read(path)?)?.into_iter().collect();
         let f = std::fs::File::open(path)?;
+        // only the table of contents and the page headers are read: mapped, not read whole (a large .cf is 600 MB
+        // that stayed in the peak memory, ST-38c)
+        // SAFETY: the map is read only while the file is open here; a file changed meanwhile gives wrong places,
+        // which the reads of the streams then report as errors
+        let map = unsafe { memmap2::Mmap::map(&f)? };
+        let at: HashMap<String, Vec<(usize, usize)>> = Container::places_any(&map)?.into_iter().collect();
+        drop(map);
         Ok(Self { raw: std::sync::Arc::new(Store::File { f, at }), trees: RefCell::new(HashMap::new()) })
     }
     /// The same streams for another thread, with trees of its own.
@@ -1151,10 +1157,12 @@ impl<'s> Run<'s> {
     }
 
     fn template_files(&mut self, id: &str, name: &str, tt: &str, mbase: &str) {
-        let Some(b) = self.src.load(&format!("{id}.0")) else { return };
-        let b = b.to_vec();
         let mut notes = Vec::new();
-        let outs = super::extra::template_content(&self.ctx, name, tt, &b, &mut notes);
+        // the stream is read in place, not copied: a binary template can be 100 MB (ST-38c)
+        let outs = {
+            let Some(b) = self.src.load(&format!("{id}.0")) else { return };
+            super::extra::template_content(&self.ctx, name, tt, &b, &mut notes)
+        };
         self.notes.extend(notes.into_iter().map(|n| format!("{mbase}: {n}")));
         for (f, d) in outs {
             // htmlLinks: an HTML template's pages link metadata and pictures by name

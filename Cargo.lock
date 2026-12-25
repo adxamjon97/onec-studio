@@ -3364,6 +3364,7 @@ dependencies = [
  "indicatif",
  "libz-sys",
  "memchr",
+ "memmap2",
  "mimalloc",
  "onec-core",
  "regex",
