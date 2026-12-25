@@ -62,6 +62,93 @@ pub fn column_path_type(col: &Element) -> Option<String> {
     (ty == "v8:ValueListType" || R.is_match(&ty)).then_some(ty)
 }
 
+/// `<Settings xsi:type="prefix:local">` whose prefix is bound to `ns`.
+fn settings_of(p: &Element, ns: &str, local: &str) -> bool {
+    attr(p, "xsi:type").is_some_and(|t| {
+        let (pre, loc) = t.split_once(':').unwrap_or(("", t));
+        loc == local && p.nsmap.get(pre).is_some_and(|x| x == ns)
+    })
+}
+
+/// A planner attribute's settings → `{"#", 43dc7f37…, {8, …}}`: colours and fonts as a form of 8.3 writes
+/// them, in the cells of 8.5 where the form is of 8.5 (v8-form-build.js writePlannerSettings).
+fn planner_settings(p: &Element, ctx: &mut Ctx) -> Result<B, String> {
+    let v85 = ctx.opts.format == "85";
+    let saved = std::mem::replace(&mut ctx.opts.format, "83".into());
+    let out = {
+        let c: &Ctx = ctx;
+        let color = |v: &str| color_cell(v, c);
+        let font = |e: &Element| font_cell(e, c).map(B::L);
+        crate::to_bin::planner::planner_value(p, &crate::to_bin::planner::Cells { color: &color, font: &font, v85 })
+    };
+    ctx.opts.format = saved;
+    out
+}
+
+/// A chart attribute's settings → `{"#", 3543ef08…, {11}, chart}`: the chart is the one of a spreadsheet's
+/// drawing, so it is made by the spreadsheet's builder from a document holding only that drawing
+/// (v8-form-build.js writeChartSettings).
+fn chart_settings(p: &Element, ctx: &mut Ctx) -> Result<B, String> {
+    let leaf = |name: &str, text: &str| {
+        let mut e = p.clone();
+        e.children.clear();
+        e.attrs.clear();
+        e.prefix.clear();
+        e.name = name.into();
+        e.local = name.into();
+        e.text = text.into();
+        e
+    };
+    let mut drawing = leaf("drawing", "");
+    for (k, v) in [
+        ("drawingType", "Chart"),
+        ("id", "1"),
+        ("beginRow", "0"),
+        ("beginRowOffset", "0"),
+        ("endRow", "1"),
+        ("endRowOffset", "0"),
+        ("beginColumn", "0"),
+        ("beginColumnOffset", "0"),
+        ("endColumn", "1"),
+        ("endColumnOffset", "0"),
+    ] {
+        drawing.children.push(leaf(k, v));
+    }
+    let mut object = p.clone();
+    object.name = "object".into();
+    object.local = "object".into();
+    object.prefix.clear();
+    drawing.children.push(object);
+    let mut doc = leaf("document", "");
+    doc.children.push(drawing);
+    let id_of = |n: &str| ctx.opts.ref_id.as_ref().and_then(|f| f(n));
+    let type_id = |n: &str| ctx.opts.type_id.as_ref().and_then(|f| f(&format!("cfg:{n}")));
+    let opts = crate::to_bin::mxl::MxlBuildOpts {
+        format: if ctx.opts.format == "85" { "85".into() } else { "83".into() },
+        compatibility: ctx.opts.compat.max(0) as u32,
+        version: String::new(),
+        id_of: Some(&id_of),
+        type_id: Some(&type_id),
+    };
+    let tree = crate::to_bin::mxl::spreadsheet_record(&doc, &opts)?;
+    const CHART_OBJECT: &str = "a8b97779-1a4b-4059-b09c-807f86d2a461";
+    fn find(a: &B) -> Option<&Vec<B>> {
+        let v = a.list()?;
+        for i in 0..v.len().saturating_sub(1) {
+            if v[i].token() == Some(CHART_OBJECT) {
+                if let Some(c) = v[i + 1].list().filter(|c| c.first().and_then(|f| f.list()).is_some_and(|f| f.first().and_then(B::token) == Some("11"))) {
+                    return Some(c);
+                }
+            }
+        }
+        v.iter().find_map(find)
+    }
+    let chart = find(&tree).ok_or("диаграмма не найдена в документе")?;
+    let mut v = vec![super::cells::fs("#"), tk("3543ef08-3316-4f7e-9447-0cd0a1cbf1d5")];
+    v.extend(chart.iter().cloned());
+    Ok(l(v))
+}
+
 /// Запись реквизита и, для динамического списка, индекс ячейки его настроек.
 fn build_attribute(el: &Element, ctx: &mut Ctx) -> Option<(B, Option<usize>)> {
     let col_list: Vec<&Element> = el.kid("Columns").map(|c| c.kids_named("Column").collect()).unwrap_or_default();
@@ -128,8 +215,22 @@ fn build_attribute(el: &Element, ctx: &mut Ctx) -> Option<(B, Option<usize>)> {
             }
             continue;
         }
+        if pt == "Settings" && settings_of(p, "http://v8.1c.ru/8.3/data/planner", "Planner") {
+            match planner_settings(p, ctx) {
+                Ok(v) => put(&mut r, 14, l(vec![tk("0"), tk("1"), super::cells::fs("Planner"), v])),
+                Err(e) => ctx.note(format!("Реквизит {name}.Settings: {e}")),
+            }
+            continue;
+        }
+        if pt == "Settings" && settings_of(p, crate::from_bin::planner::CHART_NS, "Chart") {
+            match chart_settings(p, ctx) {
+                Ok(v) => put(&mut r, 14, l(vec![tk("0"), tk("1"), super::cells::fs("Chart"), v])),
+                Err(e) => ctx.note(format!("Реквизит {name}.Settings: {e}")),
+            }
+            continue;
+        }
         if pt == "Settings" {
-            // TODO(port v8-form-build.js): writeSpreadsheetSettings, writeChartSettings, writePlannerSettings, writeFlowchartSettings
+            // TODO(port v8-form-build.js): writeFlowchartSettings, the Gantt chart of writeChartSettings
             ctx.note(format!("Реквизит {name}.Settings {} пока не собирается", xt.unwrap_or("")));
             continue;
         }

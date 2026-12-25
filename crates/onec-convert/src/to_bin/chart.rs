@@ -361,6 +361,14 @@ fn chart(cx: &Cx, el: &Element, base: &B) -> R<B> {
             }
         }
     }
+    // the placements the export leaves out are Auto (0), not the learned record's
+    for k in ["plotAreaPlacement", "legendPlacement", "titleAreaPlacement"] {
+        if kid(el, k).is_none() {
+            if let Some(&i) = lay.at.get(k) {
+                a[i] = tk("0");
+            }
+        }
+    }
     // the modes the export leaves out are Auto
     let dm = list_mut(&mut a[lay.modes])?;
     if dm.len() == 5 {
@@ -580,7 +588,8 @@ fn gantt(cx: &Cx, obj: &Element, g: &mut Vec<B>) -> R<()> {
 /// The record of a drawing's chart (`al[12]`) from its `<object>`, over the learned record `base`.
 pub fn chart_record(obj: &Element, base: &B, gantt_chart: bool, color: Enc, font: Enc) -> R<B> {
     let cx = Cx { color, font };
-    let ch = kid(obj, "chart").ok_or("диаграмма: нет chart")?;
+    // a Gantt chart keeps its chart in <chart>, a plain chart's settings are the object's own
+    let ch = if gantt_chart { kid(obj, "chart").ok_or("диаграмма: нет chart")? } else { obj };
     let mut rec = base.clone();
     let top = list_mut(&mut rec)?;
     if gantt_chart {

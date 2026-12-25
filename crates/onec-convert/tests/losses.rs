@@ -632,3 +632,90 @@ fn temp_table_only_query_leaves_standard_fields_unavailable() {
     );
     assert!(f.contains("<Field>~Список.Description"), "{f}");
 }
+
+/// ED-8e: the settings of a planner (`pl:Planner`) and of a chart (`d4p1:Chart`) attribute: cf2xml wrote none of
+/// them (a note), xml2cf built none. Both sides now, in a configuration of 8.3 and an extension of 8.5.4; the
+/// settings are the platform's own dump of a demo form (the last 2 of 918 files that differed from it).
+fn chart_planner_back(tag: &str, fixture: &str, version: &str, build: &str, back: &str) {
+    let d = tmp(tag);
+    let src = d.join("src");
+    let orig = fixtures().join(fixture);
+    for e in walk(&orig) {
+        let rel = e.strip_prefix(&orig).unwrap();
+        std::fs::create_dir_all(src.join(rel).parent().unwrap()).unwrap();
+        std::fs::copy(&e, src.join(rel)).unwrap();
+    }
+    let o = edtconv(&[&"object", &"new", &src, &"DataProcessor", &"Графики"]);
+    assert_eq!(code(&o), 0, "{}", err(&o));
+    let dp = src.join("DataProcessors/Графики.xml");
+    let t = read(&dp);
+    let t = if t.contains("<ChildObjects/>") {
+        t.replace("<ChildObjects/>", "<ChildObjects>\r\n\t\t\t<Form>Форма</Form>\r\n\t\t</ChildObjects>")
+    } else {
+        t.replacen("</ChildObjects>", "\t<Form>Форма</Form>\r\n\t\t</ChildObjects>", 1)
+    };
+    std::fs::write(&dp, t).unwrap();
+    let fdir = src.join("DataProcessors/Графики/Forms");
+    std::fs::create_dir_all(fdir.join("Форма/Ext")).unwrap();
+    let head = r#"<?xml version="1.0" encoding="UTF-8"?>"#;
+    std::fs::write(
+        fdir.join("Форма.xml"),
+        format!(
+            r#"{head}
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="{version}">
+	<Form uuid="5b7d2e14-6a3c-4f90-8e21-c4d3b2a1f0e9">
+		<Properties>
+			<Name>Форма</Name>
+			<Synonym/>
+			<Comment/>
+			<FormType>Managed</FormType>
+			<IncludeHelpInContents>false</IncludeHelpInContents>
+			<UsePurposes>
+				<v8:Value xsi:type="app:ApplicationUsePurpose">PlatformApplication</v8:Value>
+			</UsePurposes>
+		</Properties>
+	</Form>
+</MetaDataObject>"#
+        ),
+    )
+    .unwrap();
+    let planner = read(&fixtures().join("form-settings/planner.xml"));
+    let chart = read(&fixtures().join("form-settings/chart.xml"));
+    std::fs::write(
+        fdir.join("Форма/Ext/Form.xml"),
+        format!(
+            "{head}\r\n<Form xmlns=\"http://v8.1c.ru/8.3/xcf/logform\" xmlns:cfg=\"http://v8.1c.ru/8.1/data/enterprise/current-config\" xmlns:v8=\"http://v8.1c.ru/8.1/data/core\" xmlns:v8ui=\"http://v8.1c.ru/8.1/data/ui\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{version}\">\r\n\
+\t<AutoCommandBar name=\"ФормаКоманднаяПанель\" id=\"-1\"/>\r\n\
+\t<Attributes>\r\n\
+\t\t<Attribute name=\"Объект\" id=\"1\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type>cfg:DataProcessorObject.Графики</v8:Type>\r\n\t\t\t</Type>\r\n\t\t\t<MainAttribute>true</MainAttribute>\r\n\t\t</Attribute>\r\n\
+\t\t<Attribute name=\"Планировщик\" id=\"2\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type xmlns:pl=\"http://v8.1c.ru/8.3/data/planner\">pl:Planner</v8:Type>\r\n\t\t\t</Type>\r\n{planner}\t\t</Attribute>\r\n\
+\t\t<Attribute name=\"Диаграмма\" id=\"3\">\r\n\t\t\t<Type>\r\n\t\t\t\t<v8:Type xmlns:d5p1=\"http://v8.1c.ru/8.2/data/chart\">d5p1:Chart</v8:Type>\r\n\t\t\t</Type>\r\n{chart}\t\t</Attribute>\r\n\
+\t</Attributes>\r\n</Form>"
+        ),
+    )
+    .unwrap();
+    let packed = d.join(format!("c.{}", &build[4..]));
+    let o = edtconv(&[&build, &src, &packed]);
+    let out = String::from_utf8_lossy(&o.stdout).into_owned() + &err(&o);
+    assert!(matches!(code(&o), 0 | 3), "{out}");
+    assert!(!out.contains("Settings"), "{out}");
+    let o = edtconv(&[&back, &packed, &d.join("back")]);
+    let out = String::from_utf8_lossy(&o.stdout).into_owned() + &err(&o);
+    assert!(matches!(code(&o), 0 | 3), "{out}");
+    assert!(!out.contains("Settings"), "{out}");
+    let f = read(&d.join("back/DataProcessors/Графики/Forms/Форма/Ext/Form.xml")).replace('\r', "");
+    for (name, want) in [("planner", planner), ("chart", chart)] {
+        let want = want.replace('\r', "");
+        assert!(f.contains(&want), "{name}: {f}");
+    }
+}
+
+#[test]
+fn chart_and_planner_settings_come_back_83() {
+    chart_planner_back("ed8e-83", "new-cfg", "2.18", "xml2cf", "cf2xml");
+}
+
+#[test]
+fn chart_and_planner_settings_come_back_854() {
+    chart_planner_back("ed8e-854", "ext854-min", "2.22", "xml2cfe", "cfe2xml");
+}
