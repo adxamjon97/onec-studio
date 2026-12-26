@@ -142,8 +142,17 @@ fn config_table(db: &Db, save: bool) -> &'static str {
 pub fn modules(file: &str, save: bool, query: &str, show: &str) -> Result<Value> {
     let db = open(file)?;
     let table = config_table(&db, save);
-    let nm = NameMap::build(&db, &NoProgress).unwrap_or_default();
-    let mods = modules::list(&db, table, &nm, &NoProgress)?;
+    // the list of this very base file is kept in the cache
+    let cache = onec_core::paths::cache_dir().join("modules");
+    let mods = match onec_1cd::modcache::load_list(&db, table, &cache) {
+        Some(m) => m,
+        None => {
+            let nm = NameMap::build(&db, &NoProgress).unwrap_or_default();
+            let m = modules::list(&db, table, &nm, &NoProgress)?;
+            let _ = onec_1cd::modcache::save_list(&db, table, &cache, &m);
+            m
+        }
+    };
     if !show.is_empty() {
         let m = mods
             .iter()

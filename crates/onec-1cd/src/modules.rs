@@ -260,40 +260,228 @@ pub fn container_entries(d: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
 /// opened), or the description of a managed form `{N,{form},"module text",…}`. The first result is `form` for
 /// a form.
 fn module_text(d: &[u8]) -> Option<(String, String)> {
+    module_probe(d, true).map(|(name, t)| (name, t.unwrap_or_default()))
+}
+
+/// Which entry of a file holds a module text (`form` for a form), as [`module_text`] says, without making the
+/// text: the list of modules needs only that.
+fn module_entry(d: &[u8]) -> Option<String> {
+    module_probe(d, false).map(|x| x.0)
+}
+
+/// [`module_text`] and [`module_entry`] in one: the text is made only when `text` is set.
+fn module_probe(d: &[u8], text: bool) -> Option<(String, Option<String>)> {
     if !d.starts_with(&END.to_le_bytes()) {
         let t = brace::utf8_text(d);
         if !t.trim_start().starts_with('{') {
             return None;
         }
-        let n = brace::parse(&t).ok()?;
-        let l = n.list();
-        return match (l.first(), l.get(1), l.get(2)) {
-            (Some(Node::Atom(_)), Some(Node::List(_)), Some(Node::Str(m))) => {
-                Some(("form".into(), m.clone()))
-            }
-            _ => None,
-        };
+        let raw = form_module(t.as_bytes())?;
+        return Some((
+            "form".into(),
+            text.then(|| t[raw].replace("\"\"", "\"")),
+        ));
     }
     for (name, data) in container_entries(d).ok()? {
         if name == "text" || name == "module" {
             if data.starts_with(&END.to_le_bytes()) {
-                if let Some((_, t)) = module_text(&data) {
+                if let Some((_, t)) = module_probe(&data, text) {
                     return Some((name, t));
                 }
                 continue;
             }
-            let data = config::inflate(&data)
-                .filter(|x| !x.is_empty())
-                .unwrap_or(data);
+            let t = text.then(|| {
+                let data = config::inflate(&data)
+                    .filter(|x| !x.is_empty())
+                    .unwrap_or_else(|| data.clone());
+                brace::utf8_text(&data)
+            });
             let name = if name == "module" {
                 "form".to_string()
             } else {
                 name
             };
-            return Some((name, brace::utf8_text(&data)));
+            return Some((name, t));
         }
     }
     None
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    List,
+    Str,
+    Atom,
+}
+
+/// Skips spaces and a BOM, as [`brace::parse`] does.
+fn skip_space(b: &[u8], i: &mut usize) {
+    loop {
+        while *i < b.len() && matches!(b[*i], b' ' | b'\r' | b'\n' | b'\t') {
+            *i += 1;
+        }
+        if b[*i..].starts_with(b"\xEF\xBB\xBF") {
+            *i += 3;
+        } else {
+            return;
+        }
+    }
+}
+
+/// Goes over one value of the brace format without building it (the same grammar as [`brace::parse`]):
+/// its kind, None where `parse` fails. A string's raw text (quotes doubled) is `start..*i - 1`.
+fn scan_value(b: &[u8], i: &mut usize) -> Option<Kind> {
+    let mut depth = 0usize;
+    let mut first = None;
+    loop {
+        skip_space(b, i);
+        if *i >= b.len() {
+            return None;
+        }
+        let k = match b[*i] {
+            b'{' => {
+                *i += 1;
+                skip_space(b, i);
+                if *i < b.len() && b[*i] == b'}' {
+                    *i += 1;
+                    Kind::List
+                } else {
+                    depth += 1;
+                    first.get_or_insert(Kind::List);
+                    continue;
+                }
+            }
+            b'"' => {
+                *i += 1;
+                loop {
+                    let j = b[*i..].iter().position(|&c| c == b'"')?;
+                    *i += j + 1;
+                    if b.get(*i) == Some(&b'"') {
+                        *i += 1;
+                    } else {
+                        break;
+                    }
+                }
+                Kind::Str
+            }
+            _ => {
+                while *i < b.len() && b[*i] != b',' && b[*i] != b'}' {
+                    *i += 1;
+                }
+                Kind::Atom
+            }
+        };
+        first.get_or_insert(k);
+        // the value is complete: close the lists it ends
+        loop {
+            if depth == 0 {
+                return first;
+            }
+            skip_space(b, i);
+            match b.get(*i) {
+                Some(b',') => {
+                    *i += 1;
+                    break;
+                }
+                Some(b'}') => {
+                    *i += 1;
+                    depth -= 1;
+                }
+                _ => return None,
+            }
+        }
+    }
+}
+
+/// A managed form `{N,{form},"module text",…}`: the raw text of the module string (quotes still doubled),
+/// None where it is not one or the description does not parse.
+fn form_module(b: &[u8]) -> Option<std::ops::Range<usize>> {
+    let mut i = 0;
+    skip_space(b, &mut i);
+    if b.get(i) != Some(&b'{') {
+        // not a list: no form (a damaged value is not one either)
+        return None;
+    }
+    i += 1;
+    skip_space(b, &mut i);
+    if b.get(i) == Some(&b'}') {
+        return None;
+    }
+    let mut kinds = [None; 3];
+    let mut raw = 0..0;
+    for n in 0usize.. {
+        skip_space(b, &mut i);
+        let st = i;
+        let k = scan_value(b, &mut i)?;
+        if let Some(slot) = kinds.get_mut(n) {
+            *slot = Some(k);
+        }
+        if n == 2 && k == Kind::Str {
+            // `st` is the opening quote, `i` is just past the closing one
+            raw = st + 1..i - 1;
+        }
+        skip_space(b, &mut i);
+        match b.get(i) {
+            Some(b',') => i += 1,
+            Some(b'}') => break,
+            _ => return None,
+        }
+    }
+    (kinds == [Some(Kind::Atom), Some(Kind::List), Some(Kind::Str)]).then_some(raw)
+}
+
+/// `f(i)` for every `i` of `0..n` on several threads, in order; `p` sees the count done and can cancel.
+pub(crate) fn par_map<T: Send>(
+    n: usize,
+    p: &dyn Progress,
+    f: impl Fn(usize) -> T + Sync,
+) -> Result<Vec<T>> {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    const CHUNK: usize = 16;
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |x| x.get())
+        .min(8)
+        .min(n.div_ceil(CHUNK))
+        .max(1);
+    let next = AtomicUsize::new(0);
+    let done = AtomicUsize::new(0);
+    let stop = AtomicBool::new(false);
+    let work = || {
+        let mut out = Vec::new();
+        while !stop.load(Ordering::Relaxed) {
+            let st = next.fetch_add(CHUNK, Ordering::Relaxed);
+            if st >= n {
+                break;
+            }
+            let end = (st + CHUNK).min(n);
+            for i in st..end {
+                out.push((i, f(i)));
+            }
+            let d = done.fetch_add(end - st, Ordering::Relaxed) + end - st;
+            if !p.step(d as u64, n as u64) {
+                stop.store(true, Ordering::Relaxed);
+            }
+        }
+        out
+    };
+    let parts: Vec<Vec<(usize, T)>> = if threads == 1 {
+        vec![work()]
+    } else {
+        std::thread::scope(|s| {
+            let hs: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            hs.into_iter()
+                .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+                .collect()
+        })
+    };
+    if stop.load(Ordering::Relaxed) {
+        return Err(Cancelled.into());
+    }
+    let mut all: Vec<Option<T>> = (0..n).map(|_| None).collect();
+    for (i, t) in parts.into_iter().flatten() {
+        all[i] = Some(t);
+    }
+    Ok(all.into_iter().map(|t| t.expect("every index is done")).collect())
 }
 
 /// Every module of the configuration in `table` (CONFIG or CONFIGSAVE), sorted by class and object.
@@ -367,12 +555,15 @@ pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<V
     };
     let files = config::read_files_filtered(db, table, wanted, p)?;
     let name_of = |u: &str| names.names.get(u).cloned().unwrap_or_else(|| u.to_string());
+    let files: Vec<&StoredFile> = files.iter().filter(|f| !f.data.is_empty()).collect();
+    // only which entry holds the text: the texts themselves are read when a module is opened
+    let entries = par_map(files.len(), p, |i| module_entry(&files[i].inflated()))?;
     let mut out = Vec::new();
-    for f in files.iter().filter(|f| !f.data.is_empty()) {
+    for (f, entry) in files.iter().zip(entries) {
         let Some((u, n)) = f.name.split_once('.') else {
             continue;
         };
-        let Some((entry, _)) = module_text(&f.inflated()) else {
+        let Some(entry) = entry else {
             continue;
         };
         let m = if u == conf {
@@ -473,29 +664,36 @@ pub fn export_all(
         .collect();
     let mut used: HashMap<String, usize> = HashMap::new();
     let mut n = 0;
-    for (i, m) in mods.iter().enumerate() {
-        if !p.step(i as u64, mods.len() as u64) {
+    // texts are made on several threads a block at a time (not all of them in memory), written in order
+    const BLOCK: usize = 512;
+    for (b, block) in mods.chunks(BLOCK).enumerate() {
+        if !p.step((b * BLOCK) as u64, mods.len() as u64) {
             return Err(Cancelled.into());
         }
-        let text = if m.entry == crate::sources::FILE_ENTRY {
-            crate::sources::read_text(&m.file).ok()
-        } else {
-            by_name.get(m.file.as_str()).and_then(|f| module_text(&f.inflated())).map(|x| x.1)
-        };
-        let Some(text) = text else {
-            continue;
-        };
-        let mut path = dir.join(m.path());
-        let k = used.entry(path.to_string_lossy().to_string()).or_insert(0);
-        *k += 1;
-        if *k > 1 {
-            path.set_extension(format!("{k}.bsl"));
+        let texts = par_map(block.len(), &crate::NoProgress, |i| {
+            let m = &block[i];
+            if m.entry == crate::sources::FILE_ENTRY {
+                crate::sources::read_text(&m.file).ok()
+            } else {
+                by_name.get(m.file.as_str()).and_then(|f| module_text(&f.inflated())).map(|x| x.1)
+            }
+        })?;
+        for (m, text) in block.iter().zip(texts) {
+            let Some(text) = text else {
+                continue;
+            };
+            let mut path = dir.join(m.path());
+            let k = used.entry(path.to_string_lossy().to_string()).or_insert(0);
+            *k += 1;
+            if *k > 1 {
+                path.set_extension(format!("{k}.bsl"));
+            }
+            if let Some(d) = path.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&path, [&[0xEF, 0xBB, 0xBF][..], text.as_bytes()].concat())?;
+            n += 1;
         }
-        if let Some(d) = path.parent() {
-            std::fs::create_dir_all(d)?;
-        }
-        std::fs::write(&path, [&[0xEF, 0xBB, 0xBF][..], text.as_bytes()].concat())?;
-        n += 1;
     }
     p.step(mods.len() as u64, mods.len() as u64);
     Ok(n)
@@ -541,16 +739,50 @@ pub struct Method {
     pub export: bool,
 }
 
+/// `f(index, text)` for every module of `mods` whose text is there, on several threads; the results in the
+/// order of `mods` (None where there is no text). Reads CONFIG once.
+fn map_texts<T: Send>(
+    db: &Db,
+    table: &str,
+    mods: &[Module],
+    p: &dyn Progress,
+    f: impl Fn(usize, &str) -> T + Sync,
+) -> Result<Vec<Option<T>>> {
+    let set: std::collections::HashSet<&str> = mods.iter().map(|m| m.file.as_str()).collect();
+    let files = if db.is_sources() {
+        Vec::new()
+    } else {
+        config::read_files_filtered(db, table, |n| set.contains(n), &crate::NoProgress)?
+    };
+    let by_name: HashMap<&str, &StoredFile> = files
+        .iter()
+        .filter(|f| !f.data.is_empty())
+        .map(|f| (f.name.as_str(), f))
+        .collect();
+    par_map(mods.len(), p, |i| {
+        let m = &mods[i];
+        let text = if m.entry == crate::sources::FILE_ENTRY {
+            crate::sources::read_text(&m.file).ok()
+        } else {
+            by_name
+                .get(m.file.as_str())
+                .and_then(|f| module_text(&f.inflated()))
+                .map(|x| x.1)
+        };
+        text.map(|t| f(i, &t))
+    })
+}
+
 /// Every procedure and function of the configuration, to jump to a method by its name.
 pub fn method_index(db: &Db, table: &str, mods: &[Module], p: &dyn Progress) -> Result<Vec<Method>> {
-    let mut out = Vec::new();
-    each_text(db, table, mods, p, |i, text| {
+    let per = map_texts(db, table, mods, p, |i, text| {
         let lines: Vec<&str> = text.lines().collect();
-        for (name, line, export) in crate::bsl::methods(&lines) {
-            out.push(Method { module: i, name, line, export });
-        }
+        crate::bsl::methods(&lines)
+            .into_iter()
+            .map(|(name, line, export)| Method { module: i, name, line, export })
+            .collect::<Vec<_>>()
     })?;
-    Ok(out)
+    Ok(per.into_iter().flatten().flatten().collect())
 }
 
 /// A place where a word is used: the module, the line (from 0) and its text.
@@ -571,12 +803,12 @@ pub fn find_uses(
     limit: usize,
     p: &dyn Progress,
 ) -> Result<(Vec<Use>, bool)> {
-    let mut out = Vec::new();
     let low = name.to_lowercase();
-    let mut more = false;
-    each_text(db, table, mods, p, |i, text| {
-        if more || !text.to_lowercase().contains(&low) {
-            return;
+    // the lines of each module (one per line), then the first `limit` of them in the order of `mods`
+    let per = map_texts(db, table, mods, p, |i, text| {
+        let mut found = Vec::new();
+        if !text.to_lowercase().contains(&low) {
+            return found;
         }
         let lines: Vec<&str> = text.lines().collect();
         let mut last = usize::MAX;
@@ -585,13 +817,154 @@ pub fn find_uses(
                 continue;
             }
             last = n;
-            if out.len() >= limit {
-                more = true;
-                return;
+            found.push(Use { module: i, line: n, text: lines[n].trim().to_string() });
+            if found.len() > limit {
+                break;
             }
-            out.push(Use { module: i, line: n, text: lines[n].trim().to_string() });
         }
+        found
     })?;
+    let mut out = Vec::new();
+    let mut more = false;
+    for u in per.into_iter().flatten().flatten() {
+        if out.len() >= limit {
+            more = true;
+            break;
+        }
+        out.push(u);
+    }
     Ok((out, more))
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How the text was found before: the whole description parsed into nodes.
+    fn old_module_text(d: &[u8]) -> Option<(String, String)> {
+        if !d.starts_with(&END.to_le_bytes()) {
+            let t = brace::utf8_text(d);
+            if !t.trim_start().starts_with('{') {
+                return None;
+            }
+            let n = brace::parse(&t).ok()?;
+            let l = n.list();
+            return match (l.first(), l.get(1), l.get(2)) {
+                (Some(Node::Atom(_)), Some(Node::List(_)), Some(Node::Str(m))) => {
+                    Some(("form".into(), m.clone()))
+                }
+                _ => None,
+            };
+        }
+        for (name, data) in container_entries(d).ok()? {
+            if name == "text" || name == "module" {
+                if data.starts_with(&END.to_le_bytes()) {
+                    if let Some((_, t)) = old_module_text(&data) {
+                        return Some((name, t));
+                    }
+                    continue;
+                }
+                let data = config::inflate(&data).filter(|x| !x.is_empty()).unwrap_or(data);
+                let name = if name == "module" { "form".to_string() } else { name };
+                return Some((name, brace::utf8_text(&data)));
+            }
+        }
+        None
+    }
+
+    fn container(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let files: Vec<StoredFile> = entries
+            .iter()
+            .map(|(n, d)| StoredFile {
+                name: n.to_string(),
+                created: [2026, 1, 1, 0, 0, 0],
+                modified: [2026, 1, 1, 0, 0, 0],
+                data: d.to_vec(),
+            })
+            .collect();
+        let mut out = Vec::new();
+        config::write_container(&mut out, &files).unwrap();
+        out
+    }
+
+    fn same(d: &[u8]) {
+        let old = old_module_text(d);
+        assert_eq!(module_text(d), old, "{:?}", String::from_utf8_lossy(d));
+        assert_eq!(module_entry(d), old.map(|x| x.0), "{:?}", String::from_utf8_lossy(d));
+    }
+
+    #[test]
+    fn text_and_entry_without_nodes_equal_the_parsed_ones() {
+        let forms = [
+            "\u{feff}{4,{1,2},\"&НаКлиенте\r\nПроцедура А()\r\n\tСообщить(\"\"да\"\");\r\nКонецПроцедуры\",{0}}",
+            "{4,{1,{2,\"x}\"\"{\",{}}},\"\",{0,{1}},abc}",
+            " \r\n{4 , { } , \"m\" }",
+            "\u{feff}\u{feff}{4,{},\"m\"}",
+            "{4,{},\"m\"",
+            "{4,{},\"m\",}",
+            "{4,{},\"m\",{1,}",
+            "{4,{},m}",
+            "{{},{},\"m\"}",
+            "{4,\"s\",\"m\"}",
+            "{4,{}}",
+            "{}",
+            "{",
+            "{4,{},\"m",
+            "{4,{},\"m\"\"}",
+            "{4,{},\"m\"}trailing",
+            "{a\"b,{x{y},\"m\"}",
+            "\u{a0}{4,{},\"m\"}",
+            "{4,{1,2}}{",
+            "{5,1,\"ru\"}",
+            "text",
+            "",
+        ];
+        for f in forms {
+            let b = f.as_bytes();
+            same(b);
+            // every cut of it, and a byte changed to each special one
+            for i in 0..b.len() {
+                same(&b[..i]);
+                for c in *b"{},\" " {
+                    let mut x = b.to_vec();
+                    x[i] = c;
+                    same(&x);
+                }
+            }
+        }
+        let text = "\u{feff}Процедура Б() Экспорт\r\nКонецПроцедуры".as_bytes();
+        let deflated = {
+            let mut e = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+            std::io::Write::write_all(&mut e, text).unwrap();
+            e.finish().unwrap()
+        };
+        let form = forms[0].as_bytes();
+        let inner = container(&[("info", b"{1}"), ("text", text)]);
+        let bad_inner = container(&[("info", b"{1}")]);
+        for d in [
+            container(&[("info", b"{3,1,0,\"\",0}"), ("text", text)]),
+            container(&[("info", b"{1}"), ("text", &deflated)]),
+            container(&[("form", b"{1}"), ("module", text)]),
+            container(&[("module", &inner)]),
+            container(&[("module", &bad_inner), ("text", text)]),
+            container(&[("text", form)]),
+            container(&[("text", &container(&[("text", form)]))]),
+            container(&[("info", b"{1}")]),
+            container(&[]),
+        ] {
+            same(&d);
+        }
+    }
+
+    #[test]
+    fn par_map_keeps_order_and_cancels() {
+        let v = par_map(1000, &crate::NoProgress, |i| i * 2).unwrap();
+        assert_eq!(v, (0..1000).map(|i| i * 2).collect::<Vec<_>>());
+        assert!(par_map(0, &crate::NoProgress, |i| i).unwrap().is_empty());
+        let p = crate::AtomicProgress::default();
+        p.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        let e = par_map(1000, &p, |i| i).unwrap_err();
+        assert!(e.downcast_ref::<Cancelled>().is_some());
+    }
+}

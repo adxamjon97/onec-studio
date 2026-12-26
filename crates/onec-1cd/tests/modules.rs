@@ -123,3 +123,78 @@ fn damaged_container_does_not_loop_or_grow() {
     d.extend_from_slice(&[1u8; 512]);
     assert!(modules::container_entries(&d).is_err());
 }
+
+fn names() -> NameMap {
+    let mut nm = NameMap::default();
+    nm.names.insert(CAT.into(), "Товары".into());
+    nm.names.insert(FORM.into(), "ФормаЭлемента".into());
+    nm.names.insert(COMMON.into(), "Общий".into());
+    nm
+}
+
+#[test]
+fn methods_and_uses_on_threads_equal_one_by_one() {
+    let db = base("modules-par.1CD");
+    let m = modules::list(&db, "CONFIG", &names(), &NoProgress).unwrap();
+    // one module after another, as before
+    let mut methods = Vec::new();
+    let mut texts = Vec::new();
+    modules::each_text(&db, "CONFIG", &m, &NoProgress, |i, t| {
+        let lines: Vec<&str> = t.lines().collect();
+        for (name, line, export) in onec_1cd::bsl::methods(&lines) {
+            methods.push(modules::Method { module: i, name, line, export });
+        }
+        texts.push((i, t.to_string()));
+    })
+    .unwrap();
+    assert!(!methods.is_empty());
+    assert_eq!(modules::method_index(&db, "CONFIG", &m, &NoProgress).unwrap(), methods);
+    // every text is there and equals the one read alone
+    assert_eq!(texts.len(), m.len());
+    for (i, t) in &texts {
+        assert_eq!(&modules::text(&db, "CONFIG", &m[*i]).unwrap(), t);
+    }
+    // uses keep the order of modules and stop at the limit
+    let (all, more) = modules::find_uses(&db, "CONFIG", &m, "КонецПроцедуры", 100, &NoProgress).unwrap();
+    assert!(!more);
+    assert_eq!(all.len(), 2);
+    assert!(all[0].module < all[1].module);
+    let (one, more) = modules::find_uses(&db, "CONFIG", &m, "КонецПроцедуры", 1, &NoProgress).unwrap();
+    assert!(more);
+    assert_eq!(one, all[..1]);
+}
+
+#[test]
+fn cache_keeps_list_and_methods_until_the_base_changes() {
+    use onec_1cd::modcache;
+    let db = base("modules-cache.1CD");
+    let cache = tmp("modules-cache");
+    let _ = std::fs::remove_dir_all(&cache);
+    assert!(modcache::load_list(&db, "CONFIG", &cache).is_none());
+    let m = modules::list(&db, "CONFIG", &names(), &NoProgress).unwrap();
+    modcache::save_list(&db, "CONFIG", &cache, &m).unwrap();
+    assert_eq!(modcache::load_list(&db, "CONFIG", &cache).unwrap(), m);
+    // another table of the same base has its own place
+    assert!(modcache::load_list(&db, "CONFIGSAVE", &cache).is_none());
+
+    let v = modules::method_index(&db, "CONFIG", &m, &NoProgress).unwrap();
+    modcache::save_methods(&db, "CONFIG", &cache, &m, &v).unwrap();
+    assert_eq!(modcache::load_methods(&db, "CONFIG", &cache, &m).unwrap(), v);
+    // the methods belong to that very list
+    assert!(modcache::load_methods(&db, "CONFIG", &cache, &m[1..]).is_none());
+
+    // the base file changes (size and time): nothing is taken from the cache
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let mut f = std::fs::OpenOptions::new().append(true).open(&db.path).unwrap();
+    std::io::Write::write_all(&mut f, &[0u8; 4096]).unwrap();
+    drop(f);
+    assert!(modcache::load_list(&db, "CONFIG", &cache).is_none());
+    assert!(modcache::load_methods(&db, "CONFIG", &cache, &m).is_none());
+    // the same size, a new time: also read again
+    modcache::save_list(&db, "CONFIG", &cache, &m).unwrap();
+    assert!(modcache::load_list(&db, "CONFIG", &cache).is_some());
+    let f = std::fs::OpenOptions::new().write(true).open(&db.path).unwrap();
+    f.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+    drop(f);
+    assert!(modcache::load_list(&db, "CONFIG", &cache).is_none());
+}

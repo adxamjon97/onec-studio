@@ -6,7 +6,7 @@
 //!
 //! Layers: [`db::Db`] (pages and objects) → [`schema`] (table descriptions) → [`table::Table`]
 //! (records, values, blobs) → [`config`] (stored configuration, .cf), [`names`] (1C names of tables
-//! and fields), [`modules`] (code of the configuration), [`refs`] (references between records), [`check`] (integrity), [`export`] (CSV, Excel).
+//! and fields), [`modules`] (code of the configuration; [`modcache`] keeps its list and methods), [`refs`] (references between records), [`check`] (integrity), [`export`] (CSV, Excel).
 
 pub mod brace;
 pub mod bsl;
@@ -18,6 +18,7 @@ pub mod dt;
 pub mod eventlog;
 pub mod export;
 pub mod forms;
+pub mod modcache;
 pub mod modules;
 pub mod names;
 pub mod objects;

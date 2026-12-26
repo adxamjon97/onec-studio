@@ -153,7 +153,16 @@ impl App {
                             return Ok((onec_1cd::sources::TABLE, onec_1cd::sources::modules(&db.path)?));
                         }
                         match onec_1cd::config::main_table(&db) {
-                            Some(t) => Ok((t, modules::list(&db, t, &names, p)?)),
+                            Some(t) => {
+                                // the list of this very base file is kept in the cache
+                                let cache = onec_core::paths::cache_dir().join("modules");
+                                if let Some(m) = onec_1cd::modcache::load_list(&db, t, &cache) {
+                                    return Ok((t, m));
+                                }
+                                let m = modules::list(&db, t, &names, p)?;
+                                let _ = onec_1cd::modcache::save_list(&db, t, &cache, &m);
+                                Ok((t, m))
+                            }
                             None => Ok(("", Vec::new())),
                         }
                     },
@@ -193,7 +202,13 @@ impl App {
                     let t = self.code.table;
                     self.code.index_job =
                         Some(Job::spawn(ctx, tr("методы модулей"), move |p| {
-                            modules::method_index(&db, t, &mods, p)
+                            let cache = onec_core::paths::cache_dir().join("modules");
+                            if let Some(v) = onec_1cd::modcache::load_methods(&db, t, &cache, &mods) {
+                                return Ok(v);
+                            }
+                            let v = modules::method_index(&db, t, &mods, p)?;
+                            let _ = onec_1cd::modcache::save_methods(&db, t, &cache, &mods, &v);
+                            Ok(v)
                         }));
                 }
             }
