@@ -7,6 +7,7 @@
 - [Какой файл для какой системы](platforms.md) — пакеты Linux, Windows, macOS, Nix.
 - [Скорость и память против ibcmd, 1C:EDT и BSL LS](../comparison.html) ([полная таблица](../comparison-fair.html)).
 - [Устройство](../architecture.html) — крейты и как они связаны.
+- [Архитектурные решения (ADR)](../adr/README.md) — почему ядро, MCP, проверка и конвертер устроены так (на английском).
 - [Строгие типы в BSL](../strict-types.md).
 - [История изменений](../../CHANGELOG.md) · [Как помочь](../../CONTRIBUTING.md) · [Лицензии](../../NOTICE.md)
 

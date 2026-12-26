@@ -22,8 +22,8 @@
 <body>
 <h1>1studio — одна программа вместо четырёх</h1>
 <p class="sub">0.17.0: the project is public as 1Studio (github.com/adxamjon97/1studio); this repository is the published tree, the maintainer keeps task notes and internal release scripts outside it. 0.17.0 (25.12.2026): 1Studio переименована в 1Studio — приложения apps/1studio (крейт onestudio, программа 1studio) и apps/1studio-cli (onestudio-cli, 1studio-cli), знак «1S», перенос настроек из 1studio (config.rs carry_over). 0.16.17 (25.12.2026): сборка .cf потоком — выгрузка читается по требованию (onec-convert to_bin/files.rs Data::File), потоки сжимаются в потоках объектов, .cf пишется в файл по частям (container/format.rs write_to), словари первого прохода общие (Arc в to_bin/cf/ctx.rs); cf → XML без лишних копий форм (from_bin/form/core.rs canon_text). 0.16.0 (20.12.2026): новые объекты и заимствование в расширение — окно sec_objects.rs («＋» над деревом), работа onec-convert create.rs (шаблоны EDT templates/new, XML через мини-выгрузку xml2edt → edt2xml), команда edtconv object. 0.15.0 (20.12.2026): конвертер без молчаливых потерь — .xml-keep (onec-convert common/keep.rs), код выхода 3 и --require-complete (convert::Report), формат 8.5.4 (2.22) в EDT → XML. 0.14.0 (19.12.2026): редактор форм — перетаскивание реквизитов, таблицы из табличных частей, формы EDT (formedit.rs + onec-convert api::edt_form_xml). 0.13.1: релиз одной командой (scripts/release.sh --publish). 0.13.0 (19.12.2026): реквизиты объектов в подсказках «Редактора» (typing.rs: типы по цепочке, реквизиты и табличные части из XML и EDT). 0.12.0 (19.12.2026): «Загрузить в базу» из «Редактора» (sec_load.rs → onec-core load.rs: ibcmd config load/apply в файловую базу, копия 1Cv8.1CD). 0.11.0 (19.12.2026): конструктор запроса в «Редакторе» (querybuild.rs: таблицы конфигурации, модель запроса, текст и обратный разбор). 0.10.0 (19.12.2026): «Изменения» — git проекта в «Редакторе» (git.rs: изменения, сравнение, фиксация, возврат файла). 0.9.0 (19.12.2026): редактор форм, этап 2 (formedit.rs: поля из реквизитов, кнопки, свойства по видам, события и команды с процедурами в модуле). 0.8.0 (19.12.2026): подсказки, параметры и F1 в «Редакторе» (complete.rs) по справке установленной платформы (synhelp.rs). 0.7.0 (19.12.2026): в «Редакторе» — всё из текста «Чтения базы» (радуга, пробелы, сворачивание, выравнивание) и редактор форм (formxml.rs: дерево Form.xml, эскиз, правка элементов). 0.6.0 (19.12.2026): новый раздел «Редактор» — рабочая область как в 1C:EDT (проекты XML/EDT, правка модулей с проверкой на лету, сборка .cf/.cfe/.epf/.erf конвертером без 1С; логика — workspace.rs, окно — sec_editor.rs). 0.2.0 (11.12.2026): окно 1studio на egui + ui-kit (этап 2) над общим ядром и командной строкой (этап 1, 0.1.0). Код старых программ скопирован (docs/ORIGINS.md), сами они не менялись.</p>
-<svg viewBox="0 0 1300 744" xmlns="http://www.w3.org/2000/svg" font-size="13">
-  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>
+<svg viewBox="0 0 1300 834" xmlns="http://www.w3.org/2000/svg" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0891b2"/></marker></defs>
   <!-- old apps -->
   <text x="20" y="24" class="b" fill="#64748b">Было (работают до замены)</text>
   <g>
@@ -46,7 +46,7 @@
     <rect x="932" y="170" width="168" height="44" rx="8" class="card"/><text x="1016" y="188" text-anchor="middle" class="b">Проверка кода</text><text x="1016" y="204" text-anchor="middle" class="m">«1studio check» → отчёт</text>
     <rect x="1112" y="170" width="168" height="44" rx="8" class="card"/><text x="1196" y="188" text-anchor="middle" class="b">Руководство, настройки</text><text x="1196" y="204" text-anchor="middle" class="m">всё в одном месте</text>
   </g>
-  <g transform="translate(0,104)">
+  <g transform="translate(0,194)">
   <!-- app -->
   <rect x="20" y="134" width="1260" height="84" rx="12" fill="var(--app-bg)" stroke="var(--app)" stroke-width="2"/>
   <text x="40" y="158" class="b" fill="#2563eb">apps/1studio-cli → 1studio-cli (один файл)  ·  edtconv (тот же конвертер, старое имя)</text>
@@ -81,12 +81,26 @@
     <rect x="1110" y="430" width="150" height="96" rx="9" class="card"/><text x="1185" y="452" text-anchor="middle" class="b">сведения</text><text x="1185" y="472" text-anchor="middle" class="m">файловая база,</text><text x="1185" y="489" text-anchor="middle" class="m">выгрузка конфигурации,</text><text x="1185" y="506" text-anchor="middle" class="m">расширения (ibcmd)</text>
   </g>
   </g>
-  <g transform="translate(0,104)">
+  <g transform="translate(0,194)">
   <!-- later -->
   <rect x="20" y="562" width="1260" height="62" rx="12" fill="#faf5ff" stroke="var(--later)" stroke-width="1.6" stroke-dasharray="6 4"/>
   <text x="40" y="586" class="b" fill="#9333ea">Дальше</text>
   <text x="40" y="606" class="m">этап 3 — один MCP, одна папка настроек и данных, одна проверка BSL (bsl-check вместо onec-check), замена старых программ у пользователя</text>
   <text x="40" y="620" class="m">сделано в 0.2.0: окно (этап 2), base convert через onec-convert для готовых направлений (ST-4), сборка Linux + Windows (scripts/release.sh)</text>
+  </g>
+  <!-- onec-reader-ui: shared egui UI of the window; used by apps/1studio, uses onec-1cd, onec-convert, onec-core, ui-kit -->
+  <g>
+    <path d="M820 226 V242" stroke="#0891b2" stroke-width="1.6" fill="none" marker-end="url(#t)"/>
+    <rect x="600" y="244" width="440" height="62" rx="9" class="card" style="stroke:#0891b2;stroke-width:2"/>
+    <text x="820" y="265" text-anchor="middle" class="b">onec-reader-ui — общий интерфейс окна (egui)</text>
+    <text x="820" y="283" text-anchor="middle" class="m">окно 1C_Reader как библиотека: kit, theme, icons, i18n (strings.tsv),</text>
+    <text x="820" y="298" text-anchor="middle" class="m">редактор и просмотр кода (editor, code); + ui-kit · для apps/1studio</text>
+    <g stroke="#0891b2" stroke-width="1.6" fill="none" stroke-dasharray="5 3">
+      <path d="M657 306 V452" marker-end="url(#t)"/>
+      <path d="M862 306 V452" marker-end="url(#t)"/>
+      <path d="M1000 306 V320 H1067 V420 H1032 V582" marker-end="url(#t)"/>
+    </g>
+    <text x="1050" y="290" class="m" fill="#0e7490">→ onec-convert, onec-1cd, onec-core</text>
   </g>
 </svg>
 
@@ -96,6 +110,6 @@
   <tr><td>onec-convert / bsl-check / onec-1cd / onestudio-cli / onestudio (окно, логика без окна)</td><td>39 / 26 / 31 / 19 / 17</td></tr>
   <tr><td>Всего</td><td>308 прошли (0.4.1), 0 упали, 9 пропущены (нужна 1С; нет фикстуры в git Converter; примеры в документации)</td></tr>
 </table>
-<p class="foot">Обновлено 12.12.2026. Источник правды — README.md, MAP.md, docs/ORIGINS.md. Схема обновляется при каждом изменении состава крейтов.</p>
+<p class="foot">Обновлено 26.12.2026 (onec-reader-ui на схеме; решения — <a href="adr/README.md">docs/adr</a>). Источник правды — README.md, MAP.md, docs/ORIGINS.md. Схема обновляется при каждом изменении состава крейтов.</p>
 </body>
 </html>

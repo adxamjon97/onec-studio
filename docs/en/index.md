@@ -7,6 +7,7 @@ English · [Русский](../ru/index.md) · [Özbekça](../uz/index.md)
 - [Which file for which system](platforms.md) — Linux packages, Windows, macOS, Nix, what was tested.
 - [Speed and memory against ibcmd, 1C:EDT and BSL LS](../comparison.html) ([full table](../comparison-fair.html)).
 - [Architecture](../architecture.html) — crates and how they fit together.
+- [Architecture decision records](../adr/README.md) — why the core, MCP, checker and converter are built the way they are.
 - [Strict types in BSL](../strict-types.md) (in Russian).
 - [Changelog](../../CHANGELOG.md) · [Contributing](../../CONTRIBUTING.md) · [Licences](../../NOTICE.md)
 

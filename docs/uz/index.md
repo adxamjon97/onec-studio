@@ -7,6 +7,7 @@
 - [Qaysi tizim uçun qaysi fayl](platforms.md) — Linux paketlari, Windows, macOS, Nix.
 - [ibcmd, 1C:EDT va BSL LS bilan tezlik va xotira soliştiruvi](../comparison.html) ([töliq jadval](../comparison-fair.html)).
 - [Tuzilişi](../architecture.html) — kreytlar va ularning boğlanişi.
+- [Arxitektura qarorlari (ADR)](../adr/README.md) — yadro, MCP, tekşiruv va konvertor nega şunday qurilgani (inglizça).
 - [BSL dagi qatʼiy turlar](../strict-types.md) (rusça).
 - [Özgarişlar tarixi](../../CHANGELOG.md) · [Qanday yordam beriş](../../CONTRIBUTING.md) · [Litsenziyalar](../../NOTICE.md)
 

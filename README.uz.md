@@ -85,7 +85,7 @@ Oyna ham barça buyruqlarni bajaradi: `1studio <buyruq> …` = `1studio-cli <buy
 
 [docs/uz](docs/uz/index.md): [qöllanma](docs/uz/guide.md), [muharrir](docs/uz/editor.md),
 [qaysi tizim uçun qaysi fayl](docs/uz/platforms.md), [tezlik va xotira](docs/comparison.html),
-[tuzilişi](docs/architecture.html), [özgarişlar tarixi](CHANGELOG.md).
+[tuzilişi](docs/architecture.html), [arxitektura qarorlari](docs/adr/README.md), [özgarişlar tarixi](CHANGELOG.md).
 
 ## Holati
 
