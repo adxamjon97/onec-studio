@@ -34,6 +34,8 @@ pub struct Args {
     pub check: Option<PathBuf>,
     /// Open this product in «Yuklab olish» (from the cache; nothing is fetched).
     pub product: Option<String>,
+    /// Open this module (.bsl) in «Redaktor» (for scripted checks).
+    pub open: Option<PathBuf>,
     pub size: Option<(f32, f32)>,
 }
 
@@ -57,6 +59,7 @@ impl Args {
                 "--base" => a.base = Some(need(&mut it, x)?),
                 "--check" => a.check = Some(PathBuf::from(need(&mut it, x)?)),
                 "--product" => a.product = Some(need(&mut it, x)?),
+                "--open" => a.open = Some(PathBuf::from(need(&mut it, x)?)),
                 "--size" => {
                     let v = need(&mut it, x)?;
                     let (w, h) = v.split_once('x').ok_or(tr("--size: ШИРИНАxВЫСОТА"))?;
@@ -68,6 +71,9 @@ impl Args {
         }
         if a.file.is_some() && a.section.is_none() {
             a.section = Some(Section::Reader);
+        }
+        if a.open.is_some() && a.section.is_none() {
+            a.section = Some(Section::Editor);
         }
         Ok(a)
     }
@@ -129,6 +135,10 @@ impl Studio {
         if let Some(f) = args.file {
             s.reader.open_at(ctx, f, args.table, args.record);
         }
+        if let Some(p) = args.open
+            && let Err(e) = s.editor.open_file(&p) {
+                s.toast_bad(ctx, tr("Модуль не открылся"), e);
+            }
         if let Some(p) = args.check {
             s.check.path = p.display().to_string();
             s.check.start(ctx);

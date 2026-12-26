@@ -14,6 +14,7 @@ use onec_core::{ConfigSummary, FileFacts, Infobase, Platform};
 use onec_reader_ui::theme::{GAP, T_META, T_SMALL, T_TITLE, TOP};
 use onec_reader_ui::{icons, kit};
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -63,7 +64,13 @@ pub struct Bases {
     pub failures: HashMap<String, Failure>,
     /// «Проверить запуск»: the checks of a base, made when it is selected or the button is pressed.
     pub checks: HashMap<String, Vec<Finding>>,
+    /// What the rows show besides the names, for the list as read and the platforms found (see [`Bases::rows`]).
+    rows: Option<(RowsKey, Arc<Vec<bases::RowFacts>>)>,
 }
+
+/// What the facts of the rows depend on besides the list: the number of platforms found and the platforms chosen
+/// for bases.
+type RowsKey = (usize, std::collections::BTreeMap<String, String>);
 
 impl Bases {
     pub fn new(cfg: &Config) -> Bases {
@@ -88,6 +95,7 @@ impl Bases {
             runs: vec![],
             failures: HashMap::new(),
             checks: HashMap::new(),
+            rows: None,
         };
         b.reload();
         b
@@ -96,6 +104,7 @@ impl Bases {
     /// Reads the list again (it is small: no thread needed).
     pub fn reload(&mut self) {
         self.checks.clear();
+        self.rows = None;
         self.missing = !self.path.exists();
         if self.missing {
             self.list.clear();
@@ -144,11 +153,21 @@ impl Bases {
 
     /// The platform `ib` starts with: the one chosen in the window, else by its mask.
     pub fn platform_for(&self, cfg: &Config, ib: &Infobase) -> Option<Platform> {
-        if let Some(v) = cfg.base_platform.get(&ib.name)
-            && let Some(p) = self.platforms.iter().find(|p| &p.version_text() == v) {
-                return Some(p.clone());
+        bases::platform_for(&self.platforms, &cfg.base_platform, ib).cloned()
+    }
+
+    /// The facts of the rows ([`bases::row_facts`]), worked out again when the list is read again, the
+    /// platforms are found again or a platform is chosen for a base.
+    pub fn rows(&mut self, cfg: &Config) -> Arc<Vec<bases::RowFacts>> {
+        let key = (self.platforms.len(), cfg.base_platform.clone());
+        match &self.rows {
+            Some((k, r)) if *k == key && r.len() == self.list.len() => r.clone(),
+            _ => {
+                let r = Arc::new(bases::row_facts(&self.list, &self.platforms, &cfg.base_platform));
+                self.rows = Some((key, r.clone()));
+                r
             }
-        onec_core::pick_platform(&self.platforms, &ib.version).cloned()
+        }
     }
 }
 
@@ -281,6 +300,7 @@ impl Studio {
                 widgets::empty(&mut c, left, icons::DATABASE, t, tr("Добавьте базу кнопкой «Новая база»"));
             }
             let searching = !self.bases.query.trim().is_empty();
+            let facts = self.bases.rows(&self.cfg);
             egui::ScrollArea::vertical().id_salt("bases-list").auto_shrink([false, false]).show(&mut c, |ui| {
                 for g in &groups {
                     let mut indent = 0.0;
@@ -305,20 +325,16 @@ impl Studio {
                             "web" => icons::LINK,
                             _ => icons::DATABASE,
                         };
-                        let plat = match self.bases.platform_for(&self.cfg, b) {
-                            Some(p) => p.version_text(),
-                            None => bases::platform_label(&self.bases.platforms, &b.version),
-                        };
-                        let ok = self.bases.platform_for(&self.cfg, b).is_some();
+                        let Some(f) = facts.get(i) else { continue };
                         let sel = self.bases.selected.as_deref() == Some(b.name.as_str());
                         let r = Row {
                             glyph,
                             title: &b.name,
                             sub: &b.location(),
-                            right: &plat,
-                            right_color: (!ok).then_some(l.warn),
+                            right: &f.platform,
+                            right_color: (!f.ok).then_some(l.warn),
                             selected: sel,
-                            dim: !b.exists(),
+                            dim: !f.exists,
                             indent,
                         }
                         .show(ui, widgets::id(("base", i)));
