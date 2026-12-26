@@ -85,7 +85,7 @@ SmartScreen может предупредить. Проверяйте файлы
 
 [docs/ru](docs/ru/index.md): [руководство](docs/ru/guide.md), [редактор](docs/ru/editor.md),
 [какой файл для какой системы](docs/ru/platforms.md), [скорость и память](docs/comparison.html),
-[устройство](docs/architecture.html), [история изменений](CHANGELOG.md).
+[устройство](docs/architecture.html), [архитектурные решения](docs/adr/README.md), [история изменений](CHANGELOG.md).
 
 ## Состояние
 

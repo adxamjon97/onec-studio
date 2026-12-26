@@ -85,7 +85,7 @@ The window runs every command too: `1studio <command> …` = `1studio-cli <comma
 
 [docs/en](docs/en/index.md): the [user guide](docs/en/guide.md), the [editor](docs/en/editor.md),
 [which file for which system](docs/en/platforms.md), [speed and memory](docs/comparison.html),
-[architecture](docs/architecture.html), [changelog](CHANGELOG.md).
+[architecture](docs/architecture.html), [decision records](docs/adr/README.md), [changelog](CHANGELOG.md).
 
 ## Status
 
