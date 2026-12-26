@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="2.18">
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<ChildItems>
+		<InputField name="Сумма" id="1">
+			<DataPath>Сумма</DataPath>
+			<ContextMenu name="СуммаКонтекстноеМеню" id="2"/>
+			<ExtendedTooltip name="СуммаРасширеннаяПодсказка" id="3"/>
+		</InputField>
+		<Table name="Товары" id="4">
+			<DataPath>Товары</DataPath>
+			<ChildItems>
+				<InputField name="ТоварыЦена" id="5">
+					<DataPath>Товары.Цена</DataPath>
+				</InputField>
+			</ChildItems>
+		</Table>
+		<Button name="Пересчитать" id="6"/>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:CatalogObject.Валюты</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+		<Attribute name="Сумма" id="2">
+			<Type>
+				<v8:Type>xs:decimal</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="Товары" id="3">
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Цена" id="1">
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+	</Attributes>
+</Form>

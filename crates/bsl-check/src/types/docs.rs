@@ -87,6 +87,8 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
     // the keys being read and where they go: a parameter (index) or the return value
     let mut fields: BTreeMap<String, TySet> = BTreeMap::new();
     let mut owner: Option<Option<usize>> = None;
+    // the last `* Ключ` line: `- Тип` under it is one more type of that key (`Some(None)` — a deeper level, skipped)
+    let mut last_field: Option<Option<String>> = None;
     let flush = |d: &mut TypedDoc, owner: &mut Option<Option<usize>>, fields: &mut BTreeMap<String, TySet>| {
         if let Some(o) = owner.take() {
             let f = std::mem::take(fields);
@@ -107,6 +109,7 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
             continue;
         }
         if let Some(s) = header(t) {
+            last_field = None;
             flush(&mut d, &mut owner, &mut fields);
             sec = s;
             continue;
@@ -114,6 +117,7 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
         // `* Ключ - Тип - описание` (one star: the first level; deeper levels are skipped)
         if let Some(rest) = t.strip_prefix('*') {
             if rest.starts_with('*') || owner.is_none() {
+                last_field = Some(None);
                 continue;
             }
             let (name, after) = rest.split_once('-').unwrap_or((rest, ""));
@@ -123,8 +127,41 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
             if ty_text.is_empty() {
                 d.untyped_fields.push((name.clone(), *row));
             }
+            last_field = Some(Some(name.clone()));
             fields.insert(name, if ty_text.is_empty() { TySet::any() } else { parse(ty_text.trim_end_matches(':')) });
             continue;
+        }
+        // `//          - СписокЗначений - ...`: one more type of the parameter or the return value above
+        if let Some(rest) = t.strip_prefix('-') {
+            let ty_text = rest.trim().split(" - ").next().unwrap_or("").trim().trim_end_matches(':');
+            if !ty_text.is_empty() {
+                let ty = parse(ty_text);
+                match &last_field {
+                    Some(Some(k)) => {
+                        if let Some(f) = fields.get_mut(k) {
+                            *f = if f.unknown() { ty } else { f.union(&ty) };
+                        }
+                        continue;
+                    }
+                    Some(None) => continue,
+                    None => {}
+                }
+                match (sec, owner) {
+                    (Sec::Params, Some(Some(i))) => {
+                        if let Some(p) = d.params.get_mut(i) {
+                            p.1 = if p.2 { p.1.union(&ty) } else { ty };
+                            p.2 = true;
+                        }
+                        continue;
+                    }
+                    (Sec::Returns, _) if d.returns_given => {
+                        d.returns = d.returns.union(&ty);
+                        owner = Some(None);
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
         }
         let low = t.to_lowercase();
         match sec {
@@ -132,6 +169,7 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
                 if let Some((name, rest)) = t.split_once('-') {
                     let name = name.trim();
                     if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                        last_field = None;
                         flush(&mut d, &mut owner, &mut fields);
                         let ty = rest.split(" - ").next().unwrap_or("").trim();
                         let given = !ty.is_empty();
@@ -148,6 +186,7 @@ pub fn read(lines: &[(usize, String)]) -> TypedDoc {
                 // continuation lines of a description do not start with a type: only the first line counts,
                 // and the lines `Тип - ...` of a list of variants
                 if !d.returns_given || t.contains(" - ") || t.ends_with(':') {
+                    last_field = None;
                     flush(&mut d, &mut owner, &mut fields);
                     let ty = types_of_line(t);
                     if !ty.unknown() || low.starts_with("см.") || low.starts_with("произвольный") {
@@ -233,5 +272,19 @@ mod tests {
         assert_eq!(d.returns.text(), "Массив Из Строка");
         let d = doc("// Возвращаемое значение:\n//  Структура:\n//  * Имя - Строка - имя.\n");
         assert_eq!(d.returns.tys[0].fields.as_ref().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn reads_types_on_the_next_lines() {
+        // the types of a parameter and of the return value one a line: `- Тип - описание`
+        let d = doc("// Параметры:\n//  Список - Массив\n//         - СписокЗначений - коллекция.\n//  Б - Число - б.\n// Возвращаемое значение:\n//  Строка - текст\n//  - Неопределено - нет.\n");
+        assert_eq!(d.params[0].1.text(), "Массив, СписокЗначений");
+        assert_eq!(d.params[1].1.text(), "Число");
+        assert_eq!(d.returns.text(), "Строка, Неопределено");
+        // under a key: one more type of the key, not of the value
+        let d = doc("// Возвращаемое значение:\n//  Структура:\n//   * Ждать - Число\n//           - Неопределено - сколько ждать.\n//   * Имя - Строка - имя.\n");
+        assert_eq!(d.returns.text(), "Структура");
+        let f = d.returns.tys[0].fields.as_ref().unwrap();
+        assert_eq!((f["Ждать"].text(), f["Имя"].text()), ("Число, Неопределено".to_string(), "Строка".to_string()));
     }
 }

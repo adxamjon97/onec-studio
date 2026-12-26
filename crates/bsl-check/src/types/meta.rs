@@ -462,7 +462,7 @@ pub fn export_names(text: &str) -> Vec<String> {
 }
 
 /// A type of the XML dump (`xs:string`, `cfg:CatalogRef.X`).
-fn xml_type(t: &str) -> Option<Ty> {
+pub(crate) fn xml_type(t: &str) -> Option<Ty> {
     let t = t.trim();
     let (ns, n) = t.split_once(':').unwrap_or(("", t));
     Some(match (ns, n) {
@@ -479,7 +479,7 @@ fn xml_type(t: &str) -> Option<Ty> {
 }
 
 /// The text of every `<tag>...</tag>` inside `text`.
-fn all<'a>(text: &'a str, tag: &str) -> Vec<&'a str> {
+pub(crate) fn all<'a>(text: &'a str, tag: &str) -> Vec<&'a str> {
     let (open, close) = (format!("<{tag}"), format!("</{tag}>"));
     let mut out = Vec::new();
     let mut at = 0;
@@ -505,7 +505,7 @@ fn all<'a>(text: &'a str, tag: &str) -> Vec<&'a str> {
     out
 }
 
-fn first<'a>(text: &'a str, tag: &str) -> &'a str {
+pub(crate) fn first<'a>(text: &'a str, tag: &str) -> &'a str {
     all(text, tag).into_iter().next().unwrap_or("").trim()
 }
 
@@ -578,7 +578,7 @@ fn first_props(text: &str) -> &str {
     all(text, "Properties").into_iter().next().unwrap_or(text)
 }
 
-fn mdo_type(t: &str) -> Option<Ty> {
+pub(crate) fn mdo_type(t: &str) -> Option<Ty> {
     let t = t.trim();
     Some(match t {
         "String" => Ty::named("Строка"),
