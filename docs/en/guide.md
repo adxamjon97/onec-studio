@@ -108,7 +108,11 @@ A workspace as in 1C:EDT: a folder of projects that are edited as sources and bu
 Checks .bsl files and whole projects with the rules of edtconv check: errors and warnings, an HTML report.
 ## How to check
 - Set a file, an XML dump folder or an EDT project and press «Check». The time it will take is estimated first.
-- Findings come as a table in pages of 200 rows («First», «Back», «Forward», «Last»): buttons by severity with counts (blockers and critical ones on by default), a search by rule, module and text; a click opens the module at the line.
+- At the top, three counters: «Errors», «Warnings», «Style and hints»; a click on a counter leaves only its findings, another click shows all. Below, three tabs of one filter:
+  - «By rule» (opens first): rule, severity, findings, share and modules; a click on a rule shows its findings; «Export to JSON» saves the table to a file;
+  - «By module»: each module with its errors, warnings and style; a click shows the module's findings;
+  - «Findings»: a search by file, rule and text, a rule picker, the findings grouped by module in pages of 200 (100 or 500 at the bottom right). The filters that are on show above the list; «×» removes one, «Reset all» all of them.
+- A click on a finding opens the module on the right at its line; F8 goes to the next finding, Shift+F8 to the previous one; «Open in editor» opens the file in the system's editor. The report is read and filtered off the window's thread: the 387 000 findings of a large configuration do not slow the window down.
 ## Rules
 - Your own rules live in the project's .edtconv/rules (JSON) and are picked up automatically.
 - Strict typing (`//@strict-types`): the types of expressions are inferred as EDT does — platform types and functions (Russian and English names), configuration objects, form modules (attributes, `ThisForm`, `Items`), query columns with their types; unknown types are not checked. Details: [strict-types.md](../strict-types.md) (in Russian).

@@ -6,7 +6,7 @@ use onestudio::app::Args;
 use onestudio::bases::{self, Kind, NewBase};
 use onestudio::config::{Config, Launch, Section};
 use onestudio::proc::{self, ChildJob};
-use onestudio::report::{Filter, PAGE, Page, Report, Severity, excerpt};
+use onestudio::report::{Filter, Group, PAGE, Page, Report, Severity, excerpt, module_title};
 use onestudio::sec_convert::{args as conv_args, conversions, suggest_dst};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -253,23 +253,88 @@ fn check_report_list_and_filters() {
     assert_eq!(r.short_path(&r.findings[0]), "CommonModules/A/Ext/Module.bsl");
     assert_eq!(r.path(&r.findings[2]), "/x/dump/Forms/B/Module.bsl");
     assert_eq!(r.findings.iter().map(|f| f.severity).collect::<Vec<_>>(), [Severity::Blocker, Severity::Minor, Severity::Minor]);
-    // by default only blockers and critical findings are shown; the counts say what the other buttons would add
-    let all = Filter { show: [true; 5], text: String::new() };
+    assert_eq!(r.findings.iter().map(|f| f.group).collect::<Vec<_>>(), [Group::Error, Group::Style, Group::Style]);
+    assert_eq!(r.totals(), [1, 0, 2]);
+    assert_eq!(r.rules, ["ParseError", "LineLength"]);
+    // nothing on: everything; the counters count what each group has
     let v = r.view(&Filter::default());
-    assert_eq!((v.rows.clone(), v.counts), (vec![0], [1, 0, 0, 2, 0]));
-    assert_eq!(r.view(&all).rows, [0, 1, 2]);
-    let mut minor = Filter { show: [false; 5], text: String::new() };
-    minor.set(Severity::Minor, true);
-    assert!(minor.on(Severity::Minor) && !minor.on(Severity::Blocker));
-    assert_eq!(r.view(&minor).rows, [1, 2]);
+    assert_eq!((v.rows.clone(), v.counts, v.modules), (vec![0, 1, 2], [1, 0, 2], 2));
+    assert_eq!(v.per_file, [2, 1]);
+    // a counter on: only its group, the counters still say what the others would add
+    let mut style = Filter::default();
+    style.toggle(Group::Style);
+    assert!(style.on(Group::Style) && style.lets(Group::Style) && !style.lets(Group::Error));
+    let v = r.view(&style);
+    assert_eq!((v.rows.clone(), v.counts), (vec![1, 2], [1, 0, 2]));
     // the search looks in the rule, the module path and the message, any case, all words
-    assert_eq!(r.view(&Filter { text: "forms длинная".into(), ..all.clone() }).rows, [2]);
-    assert_eq!(r.view(&Filter { text: "LINELENGTH".into(), ..all.clone() }).rows, [1, 2]);
-    let v = r.view(&Filter { text: "linelength".into(), ..Filter::default() });
-    assert_eq!((v.rows.clone(), v.counts), (vec![], [0, 0, 0, 2, 0]));
-    assert!(r.view(&Filter { text: "forms parseerror".into(), ..all }).rows.is_empty());
+    assert_eq!(r.view(&Filter { text: "forms длинная".into(), ..Filter::default() }).rows, [2]);
+    assert_eq!(r.view(&Filter { text: "LINELENGTH".into(), ..Filter::default() }).rows, [1, 2]);
+    assert!(r.view(&Filter { text: "forms parseerror".into(), ..Filter::default() }).rows.is_empty());
+    // a rule and a module
+    let v = r.view(&Filter { rule: Some(1), ..Filter::default() });
+    assert_eq!((v.rows.clone(), v.counts, v.modules), (vec![1, 2], [0, 0, 2], 2));
+    // the rule table leaves the rule part out (so the other rules stay in it), the module table the module part
+    assert_eq!(v.by_rule.iter().map(|x| (x.rule, x.findings, x.modules)).collect::<Vec<_>>(), [(1, 2, 2), (0, 1, 1)]);
+    let v = r.view(&Filter { module: Some(1), ..Filter::default() });
+    assert_eq!(v.rows, [2]);
+    assert_eq!(v.by_rule.iter().map(|x| (x.rule, x.findings)).collect::<Vec<_>>(), [(1, 1)]);
+    assert_eq!(v.by_module.iter().map(|m| (m.file, m.by_group, m.total())).collect::<Vec<_>>(), [(0, [1, 0, 1], 2), (1, [0, 0, 1], 1)]);
+    assert!(!Filter::default().is_set() && Filter { module: Some(0), ..Filter::default() }.is_set());
     assert_eq!(r.by_rule(), [("LineLength".to_string(), 2), ("ParseError".to_string(), 1)]);
+    // «Выгрузить в JSON»
+    let names = std::collections::HashMap::from([("LineLength".to_string(), "Длина строки".to_string())]);
+    let j: serde_json::Value = serde_json::from_str(&r.rules_json(&r.view(&Filter::default()), &names)).unwrap();
+    assert_eq!(j["rules"][0]["rule"], "LineLength");
+    assert_eq!(j["rules"][0]["name"], "Длина строки");
+    assert_eq!(j["rules"][0]["group"], "style");
+    assert_eq!(j["rules"][0]["share"], 66.7);
+    assert_eq!(j["rules"][1]["modules"], 1);
     assert!(Report::parse("not json").is_err());
+}
+
+/// Findings of a module are by line, whatever order the report has; F8 / Shift+F8 walk the shown ones.
+#[test]
+fn findings_by_line_and_f8() {
+    let json = r#"{"input":"/d","files":[{"path":"/d/A.bsl","issues":[
+      {"rule":"B","level":"warning","severity":"MAJOR","line":9,"column":1},
+      {"rule":"A","level":"error","severity":"CRITICAL","line":3,"column":1},
+      {"rule":"C","level":"warning","severity":"INFO","line":5,"column":1}]},
+     {"path":"/d/B.bsl","issues":[{"rule":"A","level":"error","line":1,"column":1}]}]}"#;
+    let r = Report::parse(json).unwrap();
+    assert_eq!(r.findings.iter().map(|f| f.issue.line).collect::<Vec<_>>(), [3, 5, 9, 1]);
+    assert_eq!(r.findings.iter().map(|f| f.group).collect::<Vec<_>>(), [Group::Error, Group::Style, Group::Warning, Group::Error]);
+    let v = r.view(&Filter::default());
+    assert_eq!(v.step(None, false), Some(0));
+    assert_eq!(v.step(None, true), Some(3));
+    assert_eq!(v.step(Some(0), false), Some(1));
+    assert_eq!(v.step(Some(3), false), Some(3), "at the end it stays");
+    assert_eq!(v.step(Some(0), true), Some(0));
+    // errors only: from a finding that is not shown, to the next one that is
+    let mut e = Filter::default();
+    e.toggle(Group::Error);
+    let v = r.view(&e);
+    assert_eq!(v.rows, [0, 3]);
+    assert_eq!(v.step(Some(1), false), Some(3));
+    assert_eq!(v.step(Some(1), true), Some(0));
+    assert_eq!((v.position(3), v.position(1)), (Some(1), None));
+    assert_eq!(r.view(&Filter { text: "nothing".into(), ..Filter::default() }).step(None, false), None);
+}
+
+#[test]
+fn module_titles_for_people() {
+    assert_eq!(module_title("Documents/Заказ/Forms/ФормаДокумента/Ext/Form/Module.bsl"), "Документ.Заказ · Форма ФормаДокумента");
+    assert_eq!(module_title("Documents/Заказ/Ext/ObjectModule.bsl"), "Документ.Заказ · МодульОбъекта");
+    assert_eq!(module_title("Catalogs/Товары/Ext/ManagerModule.bsl"), "Справочник.Товары · МодульМенеджера");
+    assert_eq!(module_title("CommonModules/ОбщегоНазначения/Ext/Module.bsl"), "ОбщийМодуль.ОбщегоНазначения");
+    assert_eq!(module_title("CommonForms/Вопрос/Ext/Form/Module.bsl"), "ОбщаяФорма.Вопрос · МодульФормы");
+    assert_eq!(module_title("InformationRegisters/Цены/Ext/RecordSetModule.bsl"), "РегистрСведений.Цены · МодульНабораЗаписей");
+    assert_eq!(module_title("Catalogs/Товары/Commands/Печать/Ext/CommandModule.bsl"), "Справочник.Товары · Команда Печать");
+    // EDT: src/<Kind>/<Object>/…
+    assert_eq!(module_title("src/Documents/Заказ/Forms/Форма/Module.bsl"), "Документ.Заказ · Форма Форма");
+    assert_eq!(module_title("src/CommonModules/Сервер/Module.bsl"), "ОбщийМодуль.Сервер");
+    // anything else stays
+    assert_eq!(module_title("Module.bsl"), "Module.bsl");
+    assert_eq!(module_title("scripts/run.os"), "scripts/run.os");
 }
 
 #[test]
@@ -304,6 +369,26 @@ fn pages_of_200_rows() {
     assert_eq!(Page::of(400, 1, PAGE).count, 2);
     assert_eq!(Page::of(401, 1, PAGE).count, 3);
     assert_eq!(Page::of(5, 0, 0).to, 1, "a page has at least one row");
+}
+
+/// The page bar of the mockup: `‹ 1 2 [3] 4 … 63 ›`; pages from 0, `None` is «…».
+#[test]
+fn page_buttons() {
+    let b = |n, c| Page::of(c * 200, n, 200).buttons();
+    assert_eq!(b(2, 63), [Some(0), Some(1), Some(2), Some(3), Some(4), None, Some(62)]);
+    assert_eq!(b(0, 63), [Some(0), Some(1), Some(2), Some(3), Some(4), None, Some(62)]);
+    assert_eq!(b(30, 63), [Some(0), None, Some(29), Some(30), Some(31), None, Some(62)]);
+    assert_eq!(b(62, 63), [Some(0), None, Some(58), Some(59), Some(60), Some(61), Some(62)]);
+    assert_eq!(b(4, 63), [Some(0), None, Some(3), Some(4), Some(5), None, Some(62)]);
+    assert_eq!(b(1, 5), [Some(0), Some(1), Some(2), Some(3), Some(4)]);
+    assert_eq!(Page::of(0, 0, 200).buttons(), [Some(0)]);
+    // never more than 7 buttons
+    for c in 1..80 {
+        for n in 0..c {
+            let v = b(n, c);
+            assert!(v.len() <= 7 && v.contains(&Some(n)) && v[0] == Some(0) && *v.last().unwrap() == Some(c - 1), "{n}/{c}: {v:?}");
+        }
+    }
 }
 
 /// A big configuration gives 300 000+ findings: the filter and the pages are made once per change, not per frame,
@@ -349,7 +434,7 @@ fn check_view_of_a_large_report_is_quick() {
     let v = r.view(&Filter::default());
     let view = t.elapsed();
     let t = Instant::now();
-    let s = r.view(&Filter { text: "cycle module1".into(), show: [true; 5] });
+    let s = r.view(&Filter { text: "cycle module1".into(), ..Filter::default() });
     let search = t.elapsed();
     let p = Page::of(v.rows.len(), 3, PAGE);
     eprintln!(
