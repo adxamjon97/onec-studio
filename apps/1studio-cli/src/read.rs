@@ -2,7 +2,7 @@
 //! tests. Never writes to the .1CD. Ported from 1C_Reader apps/onec-reader-cli/src/main.rs.
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
-use onec_1cd::{check, config, export, modules, refs, Db, NameMap, NoProgress, Table};
+use onec_1cd::{check, config, export, modcache, modules, refs, Db, NameMap, NoProgress, Table};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -394,8 +394,19 @@ pub fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
             if table != "CONFIG" {
                 eprintln!("CONFIG пустая, показана конфигурация из {table}");
             }
-            let nm = NameMap::build(&db, &NoProgress).unwrap_or_default();
-            let mods = modules::list(&db, table, &nm, &NoProgress)?;
+            // the list of this very base file is kept in the cache: names and module files are read once
+            let cache = onec_core::paths::cache_dir().join("modules");
+            let mods = match modcache::load_list(&db, table, &cache) {
+                Some(m) => m,
+                None => {
+                    let nm = NameMap::build(&db, &NoProgress).unwrap_or_default();
+                    let m = modules::list(&db, table, &nm, &NoProgress)?;
+                    if let Err(e) = modcache::save_list(&db, table, &cache, &m) {
+                        eprintln!("кэш списка модулей не записан: {e:#}");
+                    }
+                    m
+                }
+            };
             if let Some(s) = show {
                 let m = mods
                     .iter()
