@@ -56,7 +56,7 @@ fn report_of_cfg83_names_its_subsystems() {
     let files = v["files"].as_array().unwrap();
     assert!(!files.is_empty());
     let of = |part: &str| -> Option<Vec<u64>> {
-        files.iter().find(|f| f["path"].as_str().unwrap().contains(part)).map(|f| {
+        files.iter().find(|f| f["path"].as_str().unwrap().replace('\\', "/").contains(part)).map(|f| {
             f["subsystems"].as_array().map(|a| a.iter().map(|x| x.as_u64().unwrap()).collect()).unwrap_or_default()
         })
     };
@@ -97,7 +97,7 @@ fn nested_subsystems_and_uuid_items() {
     let v = report(&d);
     assert_eq!(v["subsystems"], serde_json::json!(["НСИ", "Продажи", "Продажи.Розница"]));
     let subs_of = |part: &str| {
-        let f = v["files"].as_array().unwrap().iter().find(|f| f["path"].as_str().unwrap().contains(part)).unwrap();
+        let f = v["files"].as_array().unwrap().iter().find(|f| f["path"].as_str().unwrap().replace('\\', "/").contains(part)).unwrap();
         f["subsystems"].clone()
     };
     assert_eq!(subs_of("Товары/Ext"), serde_json::json!([0, 2]), "by name and by UUID; the UUID of no object stays out");
