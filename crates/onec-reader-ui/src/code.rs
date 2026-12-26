@@ -46,7 +46,13 @@ pub enum FormMode {
 #[derive(Default)]
 pub struct Code {
     pub modules: Option<Arc<Vec<Module>>>,
-    pub job: Option<Job<(&'static str, Vec<Module>)>>,
+    /// The list: its table, the modules, and whether objects already have their names (see `named`).
+    pub job: Option<Job<(&'static str, Vec<Module>, bool)>>,
+    /// The list has the names of objects. Without the name map it is shown at once with uuids for names and
+    /// named in the background once the map is read (`name_job`); the index of methods and the export wait.
+    named: bool,
+    /// Naming the list: the named list and where each module went (`moved[old] = new`).
+    name_job: Option<Job<(Vec<Module>, Vec<usize>)>>,
     /// The table the modules come from: CONFIG, or CONFIGSAVE when CONFIG is empty; "" in an empty base.
     pub table: &'static str,
     pub error: Option<String>,
@@ -121,6 +127,60 @@ pub struct Code {
     pub props: Option<((String, String), Props)>,
 }
 
+impl Code {
+    /// The list was named and sorted again: what points at a module by its place follows it
+    /// (`moved[old] = new`); what was worked out from the old order is worked out again.
+    fn moved(&mut self, moved: &[usize]) {
+        let to = |i: usize| moved.get(i).copied().unwrap_or(i);
+        self.chosen = self.chosen.map(to);
+        if let Some(t) = self.text.as_mut() {
+            t.0 = to(t.0);
+        }
+        if let Some(f) = self.form.as_mut() {
+            f.0 = to(f.0);
+        }
+        self.edits = std::mem::take(&mut self.edits).into_iter().map(|(i, v)| (to(i), v)).collect();
+        if let Some(d) = self.diags.as_mut() {
+            d.0 = to(d.0);
+        }
+        if let Some(j) = self.check_job.as_mut() {
+            j.0 = to(j.0);
+        }
+        self.auto_checked = self.auto_checked.map(to);
+        self.recheck = self.recheck.map(to);
+        for h in &mut self.history {
+            h.0 = to(h.0);
+        }
+        if let Some(u) = self.uses.as_mut() {
+            for x in &mut u.1 {
+                x.module = to(x.module);
+            }
+        }
+        // a search running over the old list would answer with old places
+        self.uses_job = None;
+        self.index = None;
+        self.index_job = None;
+        // «#m<i>» and «#<i>/<line>»: folded outlines under a module
+        self.outline_closed = std::mem::take(&mut self.outline_closed)
+            .into_iter()
+            .map(|k| {
+                if let Some(n) = k.strip_prefix("#m").and_then(|n| n.parse::<usize>().ok()) {
+                    return format!("#m{}", to(n));
+                }
+                if let Some((n, line)) = k.strip_prefix('#').and_then(|r| r.split_once('/')) {
+                    if let Ok(n) = n.parse::<usize>() {
+                        return format!("#{}/{line}", to(n));
+                    }
+                }
+                k
+            })
+            .collect();
+        self.shown = None;
+        self.hay = None;
+        self.rows = None;
+    }
+}
+
 fn filter_id() -> Id {
     Id::NULL.with("code-filter")
 }
@@ -130,9 +190,10 @@ impl App {
         if let Some(r) = self.code.job.as_mut().and_then(Job::poll) {
             self.code.job = None;
             match r {
-                Ok((t, m)) => {
+                Ok((t, m, named)) => {
                     self.code.table = t;
                     self.code.modules = Some(Arc::new(m));
+                    self.code.named = named;
                 }
                 Err(e) if jobs::cancelled(&e) => {}
                 Err(e) => {
@@ -142,33 +203,65 @@ impl App {
                 }
             }
         }
-        // the list needs the names of objects: it is read once they are known
+        // the list does not wait for the names of objects: from the cache it has them, else it is read with uuids
+        // for names and named once the name map is there
         if self.code.modules.is_none() && self.code.job.is_none() && self.code.error.is_none() {
-            if let (Some(db), Some(names)) = (self.db.clone(), self.names.clone()) {
+            if let Some(db) = self.db.clone() {
+                let names = self.names.clone();
                 self.code.job = Some(Job::spawn(
                     ctx,
                     tr("модули конфигурации"),
                     move |p| {
                         if db.is_sources() {
-                            return Ok((onec_1cd::sources::TABLE, onec_1cd::sources::modules(&db.path)?));
+                            return Ok((onec_1cd::sources::TABLE, onec_1cd::sources::modules(&db.path)?, true));
                         }
                         match onec_1cd::config::main_table(&db) {
                             Some(t) => {
                                 // the list of this very base file is kept in the cache
                                 let cache = onec_core::paths::cache_dir().join("modules");
                                 if let Some(m) = onec_1cd::modcache::load_list(&db, t, &cache) {
-                                    return Ok((t, m));
+                                    return Ok((t, m, true));
                                 }
+                                let Some(names) = names else {
+                                    return Ok((t, modules::list_unnamed(&db, t, p)?, false));
+                                };
                                 let m = modules::list(&db, t, &names, p)?;
                                 let _ = onec_1cd::modcache::save_list(&db, t, &cache, &m);
-                                Ok((t, m))
+                                Ok((t, m, true))
                             }
-                            None => Ok(("", Vec::new())),
+                            None => Ok(("", Vec::new(), true)),
                         }
                     },
                 ));
-            } else if self.names_error.is_some() {
-                self.code.error = self.names_error.clone();
+            }
+        }
+        if let Some(r) = self.code.name_job.as_mut().and_then(Job::poll) {
+            self.code.name_job = None;
+            match r {
+                Ok((m, moved)) => {
+                    self.code.modules = Some(Arc::new(m));
+                    self.code.named = true;
+                    self.code.moved(&moved);
+                }
+                Err(e) if jobs::cancelled(&e) => {}
+                Err(_) => self.code.named = true,
+            }
+        }
+        if !self.code.named && self.code.name_job.is_none() {
+            if let (Some(db), Some(mods)) = (self.db.clone(), self.code.modules.clone()) {
+                if let Some(names) = self.names.clone() {
+                    let t = self.code.table;
+                    self.code.name_job = Some(Job::spawn(ctx, tr("модули конфигурации"), move |_| {
+                        let mut m = (*mods).clone();
+                        let moved = modules::apply_names(&mut m, &names);
+                        let cache = onec_core::paths::cache_dir().join("modules");
+                        let _ = onec_1cd::modcache::save_list(&db, t, &cache, &m);
+                        Ok((m, moved))
+                    }));
+                } else if self.names_error.is_some() {
+                    // no names: the list stays with uuids
+                    self.code.named = true;
+                }
             }
         }
         // studio: the tree of objects and subsystems, once the modules are there
@@ -177,7 +270,7 @@ impl App {
             self.meta = Some(Arc::new(r.unwrap_or_default()));
             self.code.shown = None;
         }
-        if self.meta.is_none() && self.meta_job.is_none() && self.code.modules.is_some() && !self.code.table.is_empty() {
+        if self.meta.is_none() && self.meta_job.is_none() && self.code.modules.is_some() && self.code.named && !self.code.table.is_empty() {
             if let (Some(db), Some(names)) = (self.db.clone(), self.names.clone()) {
                 let t = self.code.table;
                 self.meta_job = Some(Job::spawn(ctx, tr("объекты и подсистемы"), move |_| {
@@ -196,7 +289,7 @@ impl App {
                 self.code.index = Some(Arc::new(v));
             }
         }
-        if self.code.index.is_none() && self.code.index_job.is_none() {
+        if self.code.index.is_none() && self.code.index_job.is_none() && self.code.named {
             if let (Some(db), Some(mods)) = (self.db.clone(), self.code.modules.clone()) {
                 if !mods.is_empty() {
                     let t = self.code.table;
@@ -1030,7 +1123,7 @@ impl App {
 
     fn export_button(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let Some(db) = self.db.clone() else { return };
-        let ready = self.code.modules.as_ref().is_some_and(|m| !m.is_empty());
+        let ready = self.code.named && self.code.modules.as_ref().is_some_and(|m| !m.is_empty());
         let r = kit::btn(tr("Выгрузить все…"))
             .icon(icons::DOWNLOAD)
             .enabled(ready && self.task.is_none())
@@ -2878,5 +2971,37 @@ fn kind_word(k: &forms::Kind) -> &'static str {
         Kind::Hyperlink => tr("гиперссылка"),
         Kind::Table => tr("таблица"),
         Kind::Unknown => tr("элемент"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn places_follow_the_modules_when_the_list_is_named() {
+        let mut c = Code {
+            chosen: Some(0),
+            auto_checked: Some(2),
+            history: vec![(1, 7), (0, 3)],
+            ..Default::default()
+        };
+        c.edits.insert(1, Arc::new(vec!["x".into()]));
+        c.uses = Some(("w".into(), vec![Use { module: 2, line: 1, text: String::new() }], false));
+        c.outline_closed.insert("#m0".into());
+        c.outline_closed.insert("#1/12".into());
+        c.outline_closed.insert("Справочники".into());
+        c.shown = Some((String::new(), Arc::new(vec![0, 1, 2])));
+        // 0 -> 2, 1 -> 0, 2 -> 1
+        c.moved(&[2, 0, 1]);
+        assert_eq!(c.chosen, Some(2));
+        assert_eq!(c.auto_checked, Some(1));
+        assert_eq!(c.history, vec![(0, 7), (2, 3)]);
+        assert!(c.edits.contains_key(&0) && c.edits.len() == 1);
+        assert_eq!(c.uses.as_ref().unwrap().1[0].module, 1);
+        let mut keys: Vec<&str> = c.outline_closed.iter().map(String::as_str).collect();
+        keys.sort();
+        assert_eq!(keys, ["#0/12", "#m2", "Справочники"]);
+        assert!(c.shown.is_none());
     }
 }
