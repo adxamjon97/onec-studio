@@ -847,12 +847,13 @@ fn extension_from_edt_is_built_as_edt_exports_it() {
     let edt = d.join("edt");
     let o = edtconv(&[&"xml2edt", &"--no-keep", &src, &edt]);
     assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
-    // EDT itself holds no width 0 of a chart field (EMF's default)
+    // EDT holds no width 0 of a chart field (EMF's default), and xml2edt writes none; nor the 50 of a missing width
     let form = edt.join("src/DataProcessors/Панель/Forms/Форма/Form.form");
     let t = read(&form);
-    let n = t.matches("<width>0</width>").count();
-    assert_eq!(n, 1, "{t}");
-    std::fs::write(&form, t.replace("<width>0</width>", "")).unwrap();
+    let field = &t[t.find("<type>ChartField</type>").expect("chart field")..];
+    let field = &field[..field.find("</items>").unwrap()];
+    assert!(!field.contains("<width>"), "{field}");
+    assert!(field.contains("<height>"), "{field}");
     let o = edtconv(&[&"edt2cfe", &edt, &d.join("e.cfe")]);
     assert!(matches!(code(&o), 0 | 3), "{}", err(&o));
     let e = order(&d.join("e.cfe"), "e");

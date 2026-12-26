@@ -1500,6 +1500,12 @@ fn node(
             ext.push(tx("behavior", "Auto"));
             continue;
         }
+        // A chart field's width 0 is EMF's default, which EDT does not write (the platform builds such a field from
+        // EDT as Width 0, and edt2xml reads the missing width back so); the width the XML leaves out is the 50
+        // injected below, which EDT does write.
+        if ctx_key == "ChartField" && p.local == "Width" && p.text == "0" && p.children.is_empty() {
+            continue;
+        }
         if let Some(d) = s.get("emfDefault").and_then(|e| e.get(&p.local)) {
             if !d.is_null() && d.as_str() == Some(p.text.as_str()) && p.children.is_empty() {
                 continue;
