@@ -290,6 +290,39 @@ fn check_report_list_and_filters() {
     assert_eq!(j["rules"][0]["share"], 66.7);
     assert_eq!(j["rules"][1]["modules"], 1);
     assert!(Report::parse("not json").is_err());
+    // an old report: no subsystems, nothing breaks
+    assert!(r.subsystems.is_empty() && r.file_subsystems(0).is_empty());
+}
+
+/// The subsystem filter (ST-21): a subsystem takes the modules of the subsystems under it too.
+#[test]
+fn check_report_subsystem_filter() {
+    let json = r#"{"input":"/d","checkedFiles":4,"subsystems":["Продажи","Продажи.Розница","Склад","Продажник"],
+     "files":[
+      {"path":"/d/Catalogs/A/Ext/ObjectModule.bsl","subsystems":[0],"issues":[{"rule":"R1","level":"warning","severity":"MAJOR","line":1,"column":1}]},
+      {"path":"/d/Documents/B/Ext/ObjectModule.bsl","subsystems":[1,2],"issues":[{"rule":"R2","level":"error","severity":"BLOCKER","line":1,"column":1}]},
+      {"path":"/d/CommonModules/C/Ext/Module.bsl","issues":[{"rule":"R1","level":"warning","severity":"MINOR","line":2,"column":1}]},
+      {"path":"/d/Reports/D/Ext/ObjectModule.bsl","subsystems":[3,99],"issues":[{"rule":"R1","level":"warning","severity":"MINOR","line":3,"column":1}]}]}"#;
+    let r = Report::parse(json).unwrap();
+    assert_eq!(r.subsystems.len(), 4);
+    assert_eq!(r.file_subsystems(1), [1, 2]);
+    assert_eq!(r.file_subsystems(3), [3], "an index out of the list is dropped");
+    assert_eq!(r.subsystem_name(1), ("Розница", 1));
+    assert_eq!(r.subsystem_name(0), ("Продажи", 0));
+    let rows = |s: u32| r.view(&Filter { subsystem: Some(s), ..Filter::default() }).rows;
+    assert_eq!(rows(0), [0, 1], "Продажи holds Продажи.Розница, not Продажник");
+    assert_eq!(rows(1), [1]);
+    assert_eq!(rows(2), [1]);
+    assert_eq!(rows(3), [3]);
+    assert_eq!(r.files_in_subsystem(0), [true, true, false, false]);
+    // with the other parts of the filter; the counters and tables count within the subsystem
+    let f = Filter { subsystem: Some(0), rule: Some(0), ..Filter::default() };
+    let v = r.view(&f);
+    assert_eq!(v.rows, [0]);
+    assert_eq!(v.counts, [0, 1, 0]);
+    assert_eq!(v.by_rule.iter().map(|x| (x.rule, x.findings)).collect::<Vec<_>>(), [(0, 1), (1, 1)]);
+    assert_eq!(v.by_module.iter().map(|m| m.file).collect::<Vec<_>>(), [0]);
+    assert!(f.is_set() && Filter { subsystem: Some(2), ..Filter::default() }.is_set());
 }
 
 /// Findings of a module are by line, whatever order the report has; F8 / Shift+F8 walk the shown ones.
@@ -422,9 +455,13 @@ fn check_view_of_a_large_report_is_quick() {
                         )
                     })
                     .collect();
-                files.push(format!(r#"{{"path":"/x/dump/CommonModules/Module{f}/Ext/Module.bsl","issues":[{}]}}"#, issues.join(",")));
+                // 40 subsystems with 10 nested in each: most modules in one or two of them
+                let subs = if f % 10 == 0 { String::new() } else { format!(r#","subsystems":[{},{}]"#, f % 440, (f * 7) % 440) };
+                files.push(format!(r#"{{"path":"/x/dump/CommonModules/Module{f}/Ext/Module.bsl","issues":[{}]{subs}}}"#, issues.join(",")));
             }
-            format!(r#"{{"input":"/x/dump","checkedFiles":8500,"files":[{}]}}"#, files.join(","))
+            let names: Vec<String> =
+                (0..40).flat_map(|t| std::iter::once(format!(r#""Раздел{t}""#)).chain((0..10).map(move |c| format!(r#""Раздел{t}.Часть{c}""#)))).collect();
+            format!(r#"{{"input":"/x/dump","checkedFiles":8500,"subsystems":[{}],"files":[{}]}}"#, names.join(","), files.join(","))
         }
     };
     let t = Instant::now();
@@ -436,13 +473,23 @@ fn check_view_of_a_large_report_is_quick() {
     let t = Instant::now();
     let s = r.view(&Filter { text: "cycle module1".into(), ..Filter::default() });
     let search = t.elapsed();
+    // the subsystem with the most modules (with the ones under it)
+    let top = (0..r.subsystems.len() as u32).max_by_key(|&i| r.files_in_subsystem(i).iter().filter(|&&b| b).count());
+    let t = Instant::now();
+    let sub = top.map(|i| r.view(&Filter { subsystem: Some(i), ..Filter::default() }));
+    let by_sub = t.elapsed();
+    let with_subs = (0..r.files.len() as u32).filter(|&f| !r.file_subsystems(f).is_empty()).count();
     let p = Page::of(v.rows.len(), 3, PAGE);
     eprintln!(
-        "findings {}: parse {parse:?}, filter {view:?} → {} rows ({:?}), search {search:?} → {} rows, page {}/{} rows {}..{}",
+        "findings {}: parse {parse:?}, filter {view:?} → {} rows ({:?}), search {search:?} → {} rows, subsystem {by_sub:?} → {} rows \
+         ({} subsystems, {with_subs} of {} modules in one), page {}/{} rows {}..{}",
         r.findings.len(),
         v.rows.len(),
         v.counts,
         s.rows.len(),
+        sub.as_ref().map_or(0, |v| v.rows.len()),
+        r.subsystems.len(),
+        r.files.len(),
         p.number + 1,
         p.count,
         p.from,
@@ -452,6 +499,10 @@ fn check_view_of_a_large_report_is_quick() {
     assert_eq!(v.counts.iter().sum::<usize>(), r.findings.len());
     assert!(view < Duration::from_millis(500), "filter {view:?}");
     assert!(search < Duration::from_millis(1500), "search {search:?}");
+    assert!(by_sub < Duration::from_millis(500), "subsystem {by_sub:?}");
+    if let Some(v) = &sub {
+        assert!(!v.rows.is_empty() && v.rows.len() < r.findings.len());
+    }
     assert!(p.to - p.from <= PAGE);
 }
 
