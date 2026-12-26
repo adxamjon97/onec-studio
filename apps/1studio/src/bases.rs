@@ -49,6 +49,41 @@ pub fn platform_label(platforms: &[Platform], mask: &str) -> String {
     }
 }
 
+/// The platform `ib` starts with: the one chosen for it in the window (`chosen`: base name → version), else by
+/// its mask.
+pub fn platform_for<'a>(platforms: &'a [Platform], chosen: &std::collections::BTreeMap<String, String>, ib: &Infobase) -> Option<&'a Platform> {
+    if let Some(v) = chosen.get(&ib.name)
+        && let Some(p) = platforms.iter().find(|p| &p.version_text() == v) {
+            return Some(p);
+        }
+    pick_platform(platforms, &ib.version)
+}
+
+/// What a row of the list shows besides the name: the platform (or why there is none), whether it is found,
+/// whether the folder of a file base is there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RowFacts {
+    pub platform: String,
+    pub ok: bool,
+    pub exists: bool,
+}
+
+/// The facts of every row of the list, in its order. They look at the disk (the client of each platform, the
+/// folder of each file base: on a network share a look can take long), so the window works them out once per
+/// reading of the list, not in every frame.
+pub fn row_facts(list: &[Infobase], platforms: &[Platform], chosen: &std::collections::BTreeMap<String, String>) -> Vec<RowFacts> {
+    list.iter()
+        .map(|b| {
+            let p = platform_for(platforms, chosen, b);
+            RowFacts {
+                platform: p.map_or_else(|| platform_label(platforms, &b.version), Platform::version_text),
+                ok: p.is_some(),
+                exists: b.exists(),
+            }
+        })
+        .collect()
+}
+
 /// The command that starts `ib`: the launcher's defaults (Taxi in kiosk mode for 1C:Enterprise when `kiosk`).
 pub fn command(platform: &Platform, ib: &Infobase, mode: Mode, launch: &Launch) -> Result<Vec<String>, String> {
     let mut ib = ib.clone();

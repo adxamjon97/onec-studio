@@ -8,7 +8,7 @@ use crate::{icons, App};
 use eframe::egui::{self, text::LayoutJob, vec2, Color32, FontId, Id, Rect, Sense, TextFormat};
 
 /// Colours of code.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Hash, PartialEq)]
 pub struct Palette {
     pub keyword: Color32,
     pub string: Color32,
@@ -240,6 +240,47 @@ pub fn bracket_depths(lines: &[String]) -> Vec<usize> {
         }
     }
     out
+}
+
+/// A whole text of code in colours, lines one under the other, not wrapped.
+pub fn colored(text: &str, p: &Palette, font: &FontId) -> LayoutJob {
+    let mut job = LayoutJob::default();
+    let mut depth = 0;
+    for (k, line) in text.split('\n').enumerate() {
+        if k > 0 {
+            job.append("\n", 0.0, TextFormat { font_id: font.clone(), ..Default::default() });
+        }
+        append_at(&mut job, line, p, font, &mut depth);
+    }
+    job.wrap.max_width = f32::INFINITY;
+    job
+}
+
+/// [`colored`], kept while the text, the colours and the font stay the same: an editor lays its text out in every
+/// frame, and colouring a module of thousands of lines took ~10 ms each time (ST-24). The laying out itself is
+/// kept by egui (by the hash of the job).
+#[derive(Default)]
+pub struct ColoredCache {
+    key: u64,
+    job: Option<std::sync::Arc<LayoutJob>>,
+}
+
+impl ColoredCache {
+    pub fn get(&mut self, text: &str, p: &Palette, font: &FontId) -> std::sync::Arc<LayoutJob> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (text, p, font).hash(&mut h);
+        let key = h.finish();
+        match &self.job {
+            Some(j) if self.key == key => j.clone(),
+            _ => {
+                let j = std::sync::Arc::new(colored(text, p, font));
+                self.key = key;
+                self.job = Some(j.clone());
+                j
+            }
+        }
+    }
 }
 
 /// One line of code in colours.
@@ -1065,6 +1106,22 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colored_text_kept_while_the_same() {
+        let c = Color32::GRAY;
+        let p = Palette { keyword: Color32::RED, string: c, comment: c, number: c, directive: c, name: c, punct: c, brackets: None };
+        let font = FontId::monospace(13.0);
+        let mut cache = ColoredCache::default();
+        let a = cache.get("Если А Тогда\n\tБ = 1;\nКонецЕсли;", &p, &font);
+        assert_eq!(a.text, "Если А Тогда\n\tБ = 1;\nКонецЕсли;");
+        assert_eq!(*a, colored(&a.text, &p, &font));
+        assert!(std::sync::Arc::ptr_eq(&a, &cache.get(&a.text, &p, &font)), "the same text: from the cache");
+        assert!(!std::sync::Arc::ptr_eq(&a, &cache.get("Если А Тогда", &p, &font)), "another text");
+        let other = Palette { keyword: Color32::BLUE, ..p };
+        let b = cache.get("Если А Тогда", &other, &font);
+        assert_eq!(b.sections[0].format.color, Color32::BLUE, "other colours: coloured again");
+    }
 
     #[test]
     fn colours_queries_inside_strings() {

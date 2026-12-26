@@ -68,6 +68,10 @@ pub struct Doc {
     /// The form of a form module (its Form.xml), and whether the form is shown instead of the module.
     pub form: Option<FormDoc>,
     pub show_form: bool,
+    /// The text in colours, kept while it is the same.
+    colored: editor::ColoredCache,
+    /// «Magic» at work: the edit it started from and the aligned text.
+    magic: Option<(u64, Task<String>)>,
     /// Completion: open (typing goes on narrowing it), its list, the chosen row, a row clicked with the mouse.
     auto: bool,
     forced: bool,
@@ -212,6 +216,8 @@ impl Doc {
             want_destroys: false,
             form: FormDoc::open(path),
             show_form: false,
+            colored: Default::default(),
+            magic: None,
             auto: false,
             forced: false,
             pop: vec![],
@@ -260,7 +266,15 @@ impl Doc {
             if now - self.edited_at >= CHECK_PAUSE {
                 let (path, text) = (self.path.display().to_string(), self.text.clone());
                 let n = self.edits;
-                self.check = Some((n, Task::spawn("check", crate::task::repainter(ctx), move |_| Ok(onec_convert::api::check_module(&path, &text)))));
+                self.check = Some((n, Task::spawn("check", crate::task::repainter(ctx), move |_| {
+                    let t = std::time::Instant::now();
+                    let found = onec_convert::api::check_module(&path, &text);
+                    // STUDIO_FRAMES=1: how long the check of the module took (it runs beside the frames)
+                    if std::env::var_os("STUDIO_FRAMES").is_some() {
+                        eprintln!("module check: {:.1} ms, {} lines, {} findings", t.elapsed().as_secs_f64() * 1000.0, text.lines().count(), found.len());
+                    }
+                    Ok(found)
+                })));
             } else {
                 ctx.request_repaint_after_secs((CHECK_PAUSE - (now - self.edited_at)) as f32 + 0.01);
             }
@@ -410,6 +424,21 @@ impl Editor {
                 return Some(i);
             }
         self.selected
+    }
+
+    /// Opens a module file as a tab (`--open`, for scripted checks): its project is the project of the workspace
+    /// it lies in, else its own folder.
+    pub fn open_file(&mut self, path: &Path) -> Result<(), String> {
+        if self.tabs.items.iter().any(|d| d.path == path) {
+            self.tabs.open_existing(|d| d.path == path);
+            return Ok(());
+        }
+        let project = self.projects.iter().map(|p| p.root.clone()).find(|r| path.starts_with(r));
+        let project = project.or_else(|| path.parent().map(Path::to_path_buf)).unwrap_or_default();
+        let title = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let d = Doc::open(path, &project, title)?;
+        self.tabs.open(d, |d| d.path == path);
+        Ok(())
     }
 
     /// Opens a module as a tab (or shows its tab).
@@ -1496,21 +1525,15 @@ impl Studio {
         let mut buf = view.text.clone();
         let mut changed = false;
         let mut fold_click = None;
+        let mut colored = std::mem::take(&mut d.colored);
         sa.show(&mut inner, |ui| {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
                 let (g, _) = ui.allocate_exact_size(vec2(gutter, row_h * view.lines.len() as f32 + 8.0), Sense::hover());
+                // the coloured text is kept while it is the same (scrolling, the blink of the cursor)
                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32| {
-                    let mut job = LayoutJob::default();
-                    let mut depth = 0;
-                    for (k, line) in text.as_str().split('\n').enumerate() {
-                        if k > 0 {
-                            job.append("\n", 0.0, TextFormat { font_id: font.clone(), ..Default::default() });
-                        }
-                        editor::append_at(&mut job, line, &pal, &font, &mut depth);
-                    }
-                    job.wrap.max_width = f32::INFINITY;
-                    ui.fonts_mut(|f| f.layout_job(job))
+                    let job = colored.get(text.as_str(), &pal, &font);
+                    ui.fonts_mut(|f| f.layout_job((*job).clone()))
                 };
                 let out = egui::TextEdit::multiline(&mut buf)
                     .id(text_id)
@@ -1609,6 +1632,7 @@ impl Studio {
                 }
             });
         });
+        d.colored = colored;
         if pop_clicked.is_some() {
             d.pop_click = pop_clicked;
         }
@@ -1737,6 +1761,24 @@ impl Studio {
         let Some(d) = self.editor.tabs.get_mut() else { return };
         let mut settings = false;
         let mut formatted = None;
+        if let Some((n, t)) = d.magic.as_mut()
+            && let Some(r) = t.poll() {
+                let n = *n;
+                d.magic = None;
+                if let Ok(new) = r
+                    && n == d.edits {
+                        formatted = Some(new != d.text);
+                        if new != d.text {
+                            d.text = new;
+                            if !d.folds.is_empty() {
+                                d.folds.clear();
+                                d.refold = true;
+                            }
+                            d.edits += 1;
+                            d.edited_at = ctx.input(|i| i.time);
+                        }
+                    }
+            }
         let mut copied = false;
         u.horizontal(|ui| {
             if d.form.is_some() {
@@ -1759,19 +1801,14 @@ impl Studio {
                 d.folds.clear();
                 d.refold = true;
             }
-            if kit::icon_btn(icons::WAND_SPARKLES, tr("Выровнять код по правилам из настроек: отступы по блокам, пробелы вместо табуляции, пустые строки у блоков, вид запросов, пробел после запятой")).small().show(ui).clicked() {
-                let lines: Vec<&str> = d.text.split('\n').collect();
-                let new = onec_1cd::format::format(&lines, &rules).join("\n");
-                formatted = Some(new != d.text);
-                if new != d.text {
-                    d.text = new;
-                    if !d.folds.is_empty() {
-                        d.folds.clear();
-                        d.refold = true;
-                    }
-                    d.edits += 1;
-                    d.edited_at = ui.input(|i| i.time);
-                }
+            // «Magic» aligns the text in the background (a module of thousands of lines takes tens of ms): the
+            // frame of the click stays short; the text typed meanwhile wins over the aligned one
+            if kit::icon_btn(icons::WAND_SPARKLES, tr("Выровнять код по правилам из настроек: отступы по блокам, пробелы вместо табуляции, пустые строки у блоков, вид запросов, пробел после запятой")).small().enabled(d.magic.is_none()).show(ui).clicked() {
+                let (text, rules) = (d.text.clone(), rules.clone());
+                d.magic = Some((d.edits, Task::spawn("magic", crate::task::repainter(ui.ctx()), move |_| {
+                    let lines: Vec<&str> = text.split('\n').collect();
+                    Ok(onec_1cd::format::format(&lines, &rules).join("\n"))
+                })));
             }
             if kit::icon_btn(icons::TABLE_2, tr("Конструктор запроса (Ctrl+Shift+Q): курсор в тексте запроса — правка его, в пустом месте — новый запрос")).small().show(ui).clicked() {
                 d.want_query = true;

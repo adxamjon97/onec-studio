@@ -101,6 +101,11 @@ fn window_args() {
     assert!(Args::parse(&["--section".into(), "x".into()]).is_err());
     assert!(Args::parse(&["--what".into()]).is_err());
     assert!(Args::parse(&["--record".into(), "a".into()]).is_err());
+    // a module to open: the editor is shown unless another section is asked for
+    let a = Args::parse(&["--open".into(), "/p/Module.bsl".into()]).unwrap();
+    assert_eq!((a.section, a.open.as_deref()), (Some(Section::Editor), Some(std::path::Path::new("/p/Module.bsl"))));
+    assert_eq!(Args::parse(&["--open".into(), "m.bsl".into(), "--section".into(), "check".into()]).unwrap().section, Some(Section::Check));
+    assert!(Args::parse(&["--open".into()]).is_err());
 }
 
 #[test]
@@ -157,6 +162,28 @@ fn platform_labels_and_launch_command() {
     assert_eq!(d, ["/opt/onec/8.3.25.1394/client", "DESIGNER", r#"/F"/b/demo""#, r#"/N"Админ""#]);
     // the designer never gets the kiosk switches
     assert!(!bases::command(&ps[0], &b, Mode::Designer, &Launch::default()).unwrap().contains(&"/iTaxi".to_string()));
+}
+
+#[test]
+fn row_facts_of_the_base_list() {
+    let d = tempfile::tempdir().unwrap();
+    let here = d.path().join("here");
+    std::fs::create_dir_all(&here).unwrap();
+    let mut a = ib("Есть", "/", &here.display().to_string());
+    a.version = "8.3".into();
+    let mut b = ib("Нет папки", "/", &d.path().join("gone").display().to_string());
+    b.version = "8.2".into();
+    let c = Infobase::new("Сервер", &[("Srvr", "srv"), ("Ref", "base")]);
+    let ps = vec![platform(&[8, 3, 25, 1394]), platform(&[8, 5, 4, 2072])];
+    let mut chosen = std::collections::BTreeMap::new();
+    chosen.insert("Сервер".to_string(), "8.5.4.2072".to_string());
+    let f = bases::row_facts(&[a.clone(), b, c], &ps, &chosen);
+    let want = [("8.3.25.1394", true, true), ("нет платформы 8.2", false, false), ("8.5.4.2072", true, true)];
+    let got: Vec<(&str, bool, bool)> = f.iter().map(|r| (r.platform.as_str(), r.ok, r.exists)).collect();
+    assert_eq!(got, want);
+    // the platform chosen in the window wins over the mask
+    chosen.insert("Есть".to_string(), "8.5.4.2072".to_string());
+    assert_eq!(bases::platform_for(&ps, &chosen, &a).map(Platform::version_text).as_deref(), Some("8.5.4.2072"));
 }
 
 #[test]
