@@ -486,6 +486,14 @@ pub(crate) fn par_map<T: Send>(
 
 /// Every module of the configuration in `table` (CONFIG or CONFIGSAVE), sorted by class and object.
 pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<Vec<Module>> {
+    let mut out = list_unnamed(db, table, p)?;
+    apply_names(&mut out, names);
+    Ok(out)
+}
+
+/// The module list without the name map: objects, forms and commands are named by their uuid. It does not wait
+/// for [`NameMap::build`]; [`apply_names`] later gives the very list [`list`] gives.
+pub fn list_unnamed(db: &Db, table: &str, p: &dyn Progress) -> Result<Vec<Module>> {
     let Some(root) = config::read_file(db, table, "root")? else {
         bail!("в {table} нет конфигурации (файла root): база пустая или конфигурация не загружена")
     };
@@ -554,7 +562,6 @@ pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<V
         })
     };
     let files = config::read_files_filtered(db, table, wanted, p)?;
-    let name_of = |u: &str| names.names.get(u).cloned().unwrap_or_else(|| u.to_string());
     let files: Vec<&StoredFile> = files.iter().filter(|f| !f.data.is_empty()).collect();
     // only which entry holds the text: the texts themselves are read when a module is opened
     let entries = par_map(files.len(), p, |i| module_entry(&files[i].inflated()))?;
@@ -585,7 +592,7 @@ pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<V
                 };
                 Module {
                     class: class.clone(),
-                    object: name_of(u),
+                    object: u.to_string(),
                     kind,
                     file: f.name.clone(),
                     entry,
@@ -599,8 +606,8 @@ pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<V
                 };
                 Module {
                     class,
-                    object: name_of(&parent),
-                    kind: format!("{what} {}", name_of(u)),
+                    object: parent.clone(),
+                    kind: format!("{what} {u}"),
                     file: f.name.clone(),
                     entry,
                     owner: parent.clone(),
@@ -609,9 +616,47 @@ pub fn list(db: &Db, table: &str, names: &NameMap, p: &dyn Progress) -> Result<V
         };
         out.push(m);
     }
-    out.sort_by(|a, b| (&a.class, &a.object, &a.kind).cmp(&(&b.class, &b.object, &b.kind)));
+    sort(&mut out);
     p.step(4, 4);
     Ok(out)
+}
+
+/// The order of the list: class, object, what it is; the file only settles ties.
+fn key(m: &Module) -> (&str, &str, &str, &str) {
+    (&m.class, &m.object, &m.kind, &m.file)
+}
+
+fn sort(mods: &mut [Module]) {
+    mods.sort_by(|a, b| key(a).cmp(&key(b)));
+}
+
+/// Names the objects, forms and commands of a list from [`list_unnamed`] (a uuid without a name stays) and sorts
+/// it again. Returns where each module went: `moved[old] = new`.
+pub fn apply_names(mods: &mut Vec<Module>, names: &NameMap) -> Vec<usize> {
+    let name = |s: &mut String| {
+        if let Some(n) = names.names.get(s.as_str()) {
+            s.clone_from(n);
+        }
+    };
+    for m in mods.iter_mut() {
+        name(&mut m.object);
+        if let Some((what, u)) = m.kind.split_once(' ') {
+            if (what == "Форма" || what == "Команда") && is_uuid(u) {
+                let mut u = u.to_string();
+                name(&mut u);
+                m.kind = format!("{what} {u}");
+            }
+        }
+    }
+    let mut order: Vec<usize> = (0..mods.len()).collect();
+    order.sort_by(|&a, &b| key(&mods[a]).cmp(&key(&mods[b])));
+    let mut moved = vec![0; mods.len()];
+    for (new, &old) in order.iter().enumerate() {
+        moved[old] = new;
+    }
+    let mut old: Vec<Option<Module>> = std::mem::take(mods).into_iter().map(Some).collect();
+    *mods = order.iter().map(|&i| old[i].take().expect("each index once")).collect();
+    moved
 }
 
 /// Modules of the configuration object.

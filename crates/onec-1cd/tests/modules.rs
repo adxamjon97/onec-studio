@@ -198,3 +198,126 @@ fn cache_keeps_list_and_methods_until_the_base_changes() {
     drop(f);
     assert!(modcache::load_list(&db, "CONFIG", &cache).is_none());
 }
+
+#[test]
+fn list_without_names_named_later_is_the_named_list() {
+    let db = base("modules-unnamed.1CD");
+    let named = modules::list(&db, "CONFIG", &names(), &NoProgress).unwrap();
+    let mut m = modules::list_unnamed(&db, "CONFIG", &NoProgress).unwrap();
+    assert_eq!(m.len(), named.len());
+    // objects and forms are shown by their uuid until the names come
+    assert!(m.iter().any(|x| x.object == CAT));
+    assert!(m.iter().any(|x| x.kind == format!("Форма {FORM}")));
+    let before = m.clone();
+    let moved = modules::apply_names(&mut m, &names());
+    assert_eq!(m, named);
+    // every module is found where it went
+    for (old, &new) in moved.iter().enumerate() {
+        assert_eq!(m[new].file, before[old].file);
+        assert_eq!(m[new].entry, before[old].entry);
+    }
+    // a uuid without a name stays as it is
+    let mut m = before.clone();
+    modules::apply_names(&mut m, &NameMap::default());
+    assert_eq!(m, before);
+}
+
+#[test]
+fn cache_sweep_removes_gone_old_and_extra_files() {
+    use onec_1cd::modcache;
+    use std::time::{Duration, SystemTime};
+    let cache = tmp("modules-sweep");
+    let _ = std::fs::remove_dir_all(&cache);
+    let age = |p: &std::path::Path, days: u64| {
+        let f = std::fs::OpenOptions::new().append(true).open(p).unwrap();
+        f.set_modified(SystemTime::now() - Duration::from_secs(days * 24 * 3600)).unwrap();
+    };
+    let files = || -> Vec<std::path::PathBuf> {
+        let mut v: Vec<_> = std::fs::read_dir(&cache).unwrap().map(|e| e.unwrap().path()).collect();
+        v.sort();
+        v
+    };
+    // a base that goes away: its files go at the next write
+    let gone = base("modules-sweep-gone.1CD");
+    let m = modules::list(&gone, "CONFIG", &names(), &NoProgress).unwrap();
+    modcache::save_list(&gone, "CONFIG", &cache, &m).unwrap();
+    let v = modules::method_index(&gone, "CONFIG", &m, &NoProgress).unwrap();
+    modcache::save_methods(&gone, "CONFIG", &cache, &m, &v).unwrap();
+    assert_eq!(files().len(), 2);
+    std::fs::remove_file(&gone.path).unwrap();
+    // a file not ours stays; an old half-written file goes, a fresh one stays
+    std::fs::write(cache.join("readme.txt"), "x").unwrap();
+    std::fs::write(cache.join("a.tmp1"), "x").unwrap();
+    std::fs::write(cache.join("b.tmp2"), "x").unwrap();
+    age(&cache.join("a.tmp1"), 1);
+
+    let db = base("modules-sweep.1CD");
+    let m = modules::list(&db, "CONFIG", &names(), &NoProgress).unwrap();
+    modcache::save_list(&db, "CONFIG", &cache, &m).unwrap();
+    // the files of the gone base are removed: the new list, the fresh tmp file and the foreign file stay
+    assert_eq!(files().len(), 3);
+    assert!(cache.join("readme.txt").exists() && cache.join("b.tmp2").exists() && !cache.join("a.tmp1").exists());
+    let list = files().into_iter().find(|p| p.extension().unwrap() == "modules").unwrap();
+
+    // not used for longer than MAX_AGE: removed by the next write of another entry
+    let v = modules::method_index(&db, "CONFIG", &m, &NoProgress).unwrap();
+    age(&list, 31);
+    modcache::save_methods(&db, "CONFIG", &cache, &m, &v).unwrap();
+    assert!(!list.exists());
+    assert!(modcache::load_methods(&db, "CONFIG", &cache, &m).is_some());
+
+    // a file read from the cache counts as used
+    modcache::save_list(&db, "CONFIG", &cache, &m).unwrap();
+    age(&list, 31);
+    assert!(modcache::load_list(&db, "CONFIG", &cache).is_some());
+    let meth = files().into_iter().find(|p| p.extension().unwrap() == "methods").unwrap();
+    modcache::sweep(&cache, &meth, SystemTime::now(), modcache::MAX_AGE, modcache::MAX_BYTES);
+    assert!(list.exists());
+
+    // over the size: the least recently used goes first, the file just written stays
+    age(&list, 2);
+    let size = std::fs::metadata(&meth).unwrap().len();
+    modcache::sweep(&cache, &meth, SystemTime::now(), modcache::MAX_AGE, size + 4);
+    assert!(!list.exists() && meth.exists());
+    assert!(cache.join("readme.txt").exists());
+}
+
+/// Timing on a real base, by hand: `MODULES_BASE=<file .1CD> cargo test --release -p onec-1cd --test modules
+/// -- --ignored --nocapture`. The window showed the list after the name map and the list one after the other;
+/// now it shows the list without names, and names it when the map comes.
+#[test]
+#[ignore]
+fn measure_list_before_names() {
+    let Some(path) = std::env::var_os("MODULES_BASE") else { return };
+    let db = Db::open(&path).unwrap();
+    let t = onec_1cd::config::main_table(&db).unwrap();
+    let now = std::time::Instant::now;
+    let a = now();
+    let nm = NameMap::build(&db, &NoProgress).unwrap();
+    let names_s = a.elapsed().as_secs_f64();
+    let a = now();
+    let named = modules::list(&db, t, &nm, &NoProgress).unwrap();
+    let list_s = a.elapsed().as_secs_f64();
+    let a = now();
+    let mut m = modules::list_unnamed(&db, t, &NoProgress).unwrap();
+    let unnamed_s = a.elapsed().as_secs_f64();
+    let a = now();
+    modules::apply_names(&mut m, &nm);
+    let apply_s = a.elapsed().as_secs_f64();
+    assert_eq!(m, named);
+    let cache = tmp("modules-measure");
+    onec_1cd::modcache::save_list(&db, t, &cache, &m).unwrap();
+    let a = now();
+    let cached = onec_1cd::modcache::load_list(&db, t, &cache).unwrap();
+    let cache_s = a.elapsed().as_secs_f64();
+    assert_eq!(cached, m);
+    println!(
+        "modules {}: names {names_s:.2} s, list {list_s:.2} s, unnamed list {unnamed_s:.2} s, naming {apply_s:.3} s, cache {cache_s:.3} s",
+        m.len()
+    );
+    println!(
+        "list on screen, cache miss: before {:.2} s (names + list), after {unnamed_s:.2} s; cache hit: before {:.2} s, after {cache_s:.3} s",
+        names_s + list_s,
+        names_s + cache_s
+    );
+}
