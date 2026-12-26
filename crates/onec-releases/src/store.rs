@@ -6,9 +6,12 @@
 //! * `catalog.json`   — the last product, release and file lists read from the site.
 //! * `downloads.json` — files fetched by 1C_Loader.
 //!
-//! Each file is written whole to a temporary name and renamed, so a crash never leaves half a file.
+//! Each file is written whole to a temporary name of its own and renamed, so a crash never leaves half a file;
+//! changes go through `update_*` under a file lock ([`onec_core::fsutil`]), so the window and the CLI never
+//! wipe out each other's changes.
 
 use crate::model::{Downloaded, FileEntry, Product, Release};
+use onec_core::fsutil;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
 use std::fs;
@@ -154,24 +157,35 @@ impl Store {
     }
 
     fn read<T: DeserializeOwned + Default>(&self, name: &str) -> T {
-        fs::read(self.dir.join(name))
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default()
+        fsutil::read_json(&self.dir.join(name))
     }
 
     fn write<T: Serialize>(&self, name: &str, v: &T) -> io::Result<()> {
-        let tmp = self.dir.join(format!(".{name}.tmp"));
-        fs::write(&tmp, serde_json::to_vec_pretty(v)?)?;
-        fs::rename(tmp, self.dir.join(name))
+        fsutil::write_json_locked(&self.dir.join(name), v)
+    }
+
+    /// Reads the file under the lock, lets `f` change it, writes it back; returns what is now saved.
+    fn update<T, E>(&self, name: &str, f: impl FnOnce(&mut T) -> Result<(), E>) -> io::Result<Result<T, E>>
+    where
+        T: Serialize + DeserializeOwned + Default,
+    {
+        fsutil::update_json_locked(&self.dir.join(name), f)
     }
 
     pub fn settings(&self) -> Settings {
         self.read("settings.json")
     }
 
+    /// Replaces the whole file: what another process saved in between is lost — change settings
+    /// with [`Store::update_settings`].
     pub fn save_settings(&self, s: &Settings) -> io::Result<()> {
         self.write("settings.json", s)
+    }
+
+    /// Changes the saved settings: `f` gets what is in the file now (under the lock), so changes another
+    /// process made meanwhile stay. Returns the saved settings; `f`'s refusal saves nothing.
+    pub fn update_settings(&self, f: impl FnOnce(&mut Settings) -> Result<(), String>) -> Result<Settings, String> {
+        self.update("settings.json", f).map_err(|e| e.to_string())?
     }
 
     pub fn catalog(&self) -> Catalog {
@@ -182,16 +196,33 @@ impl Store {
         self.write("catalog.json", c)
     }
 
+    /// Changes the cached catalog under the lock; returns the saved catalog.
+    pub fn update_catalog(&self, f: impl FnOnce(&mut Catalog)) -> io::Result<Catalog> {
+        self.update("catalog.json", |c| {
+            f(c);
+            Ok::<_, io::Error>(())
+        })?
+    }
+
+    /// Changes the download records under the lock.
+    pub fn update_downloads(&self, f: impl FnOnce(&mut Vec<Downloaded>)) -> io::Result<Vec<Downloaded>> {
+        self.update("downloads.json", |all| {
+            f(all);
+            Ok::<_, io::Error>(())
+        })?
+    }
+
     pub fn downloads(&self) -> Vec<Downloaded> {
         self.read("downloads.json")
     }
 
     /// Records a finished download, replacing an older record of the same file.
     pub fn add_download(&self, d: Downloaded) -> io::Result<()> {
-        let mut all = self.downloads();
-        all.retain(|x| !(x.nick == d.nick && x.version == d.version && x.path == d.path));
-        all.push(d);
-        self.write("downloads.json", &all)
+        self.update_downloads(|all| {
+            all.retain(|x| !(x.nick == d.nick && x.version == d.version && x.path == d.path));
+            all.push(d);
+        })
+        .map(drop)
     }
 
     pub fn replace_downloads(&self, all: &[Downloaded]) -> io::Result<()> {
@@ -200,11 +231,13 @@ impl Store {
 
     /// Drops records whose file is gone from disk; returns how many.
     pub fn prune_downloads(&self) -> io::Result<usize> {
-        let mut all = self.downloads();
-        let before = all.len();
-        all.retain(|d| Path::new(&d.file).is_file());
-        self.write("downloads.json", &all)?;
-        Ok(before - all.len())
+        let mut gone = 0;
+        self.update_downloads(|all| {
+            let before = all.len();
+            all.retain(|d| Path::new(&d.file).is_file());
+            gone = before - all.len();
+        })?;
+        Ok(gone)
     }
 }
 

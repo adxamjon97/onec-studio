@@ -5,7 +5,6 @@
 //! copied with the right size is kept), checked by size, and only then deleted at the source;
 //! `downloads.json` follows the move.
 
-use crate::model::Downloaded;
 use crate::store::{Library, Settings, Store};
 use serde::Serialize;
 use std::fs;
@@ -258,13 +257,15 @@ pub fn move_release(store: &Store, s: &Settings, nick: &str, version: &str, from
 
 /// Downloads under `from` now live under `to`.
 fn repoint(store: &Store, from: &Path, to: &Path) -> std::io::Result<()> {
-    let mut all: Vec<Downloaded> = store.downloads();
-    for d in &mut all {
-        if let Ok(rest) = Path::new(&d.file).strip_prefix(from) {
-            d.file = to.join(rest).display().to_string();
-        }
-    }
-    store.replace_downloads(&all)
+    store
+        .update_downloads(|all| {
+            for d in all {
+                if let Ok(rest) = Path::new(&d.file).strip_prefix(from) {
+                    d.file = to.join(rest).display().to_string();
+                }
+            }
+        })
+        .map(drop)
 }
 
 /// Deletes a release folder from a library and its download records.
@@ -280,13 +281,13 @@ pub fn delete_release(store: &Store, s: &Settings, lib: &str, nick: &str, versio
     if let Some(parent) = dir.parent() {
         let _ = fs::remove_dir(parent);
     }
-    let all: Vec<Downloaded> = store.downloads().into_iter().filter(|d| !Path::new(&d.file).starts_with(&dir)).collect();
-    store.replace_downloads(&all).map_err(|e| e.to_string())
+    store.update_downloads(|all| all.retain(|d| !Path::new(&d.file).starts_with(&dir))).map(drop).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Downloaded;
 
     fn setup() -> (tempfile::TempDir, Store, Settings) {
         let tmp = tempfile::tempdir().unwrap();

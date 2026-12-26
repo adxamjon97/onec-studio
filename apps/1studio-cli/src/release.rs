@@ -522,42 +522,46 @@ pub fn execute(app: &mut App, cmd: Cmd, as_json: bool, out: &mut dyn Write) -> R
             Ok(())
         }
         Cmd::Config { set } => {
-            for kv in &set {
-                let (k, v) = kv.split_once('=').ok_or_else(|| format!("нужно key=value: {kv}"))?;
-                let s = &mut app.settings;
-                match k {
-                    "download_dir" => onec_releases::library::set_default_path(s, v),
-                    "site" => s.site = v.into(),
-                    "interval_ms" => {
-                        let ms: u64 = v.parse().map_err(|_| format!("число: {v}"))?;
-                        // Polite floor: never faster than two requests a second.
-                        s.interval_ms = ms.max(500);
-                    }
-                    "platform_root" => s.platform_roots.push(v.into()),
-                    "edt_root" => s.edt_roots.push(v.into()),
-                    "template_root" => s.template_roots.push(v.into()),
-                    "standard_roots" => s.standard_roots = v != "false" && v != "0",
-                    "templates_dir" => s.templates_dir = v.into(),
-                    "ibases_path" => s.ibases_path = v.into(),
-                    "portable" => {
-                        if v != "on" && v != "true" && v != "1" {
-                            return Err("portable=on (выключить: удалите 1studio.portable и папку data рядом с программой)".into());
-                        }
-                        let dir = app.store.make_portable().map_err(|e| e.to_string())?;
-                        if onec_releases::env("HOME").is_none() {
-                            app.store = onec_releases::store::Store::open(&dir).map_err(|e| e.to_string())?;
-                        }
-                        eprintln!("Переносной режим включён: данные — {} (если ONEC_LOADER_HOME не задан).", dir.display());
-                    }
-                    "alias" => {
-                        let (n, f) = v.split_once(':').ok_or("alias=NICK:Папка")?;
-                        s.aliases.insert(n.into(), f.into());
-                    }
-                    _ => return Err(format!("неизвестный ключ: {k}")),
+            let pairs = set.iter().map(|kv| kv.split_once('=').ok_or_else(|| format!("нужно key=value: {kv}"))).collect::<Result<Vec<_>, _>>()?;
+            // Portable mode first: the other changes then go to the new data folder.
+            for &(_, v) in pairs.iter().filter(|(k, _)| *k == "portable") {
+                if v != "on" && v != "true" && v != "1" {
+                    return Err("portable=on (выключить: удалите 1studio.portable и папку data рядом с программой)".into());
                 }
+                let dir = app.store.make_portable().map_err(|e| e.to_string())?;
+                if onec_releases::env("HOME").is_none() {
+                    app.store = onec_releases::store::Store::open(&dir).map_err(|e| e.to_string())?;
+                }
+                eprintln!("Переносной режим включён: данные — {} (если ONEC_LOADER_HOME не задан).", dir.display());
             }
-            if !set.is_empty() {
-                app.store.save_settings(&app.settings).map_err(|e| e.to_string())?;
+            if !pairs.is_empty() {
+                // Changes the settings as saved now (under a file lock): the window's changes stay.
+                app.edit_settings(|s| {
+                    for &(k, v) in &pairs {
+                        match k {
+                            "download_dir" => onec_releases::library::set_default_path(s, v),
+                            "site" => s.site = v.into(),
+                            "interval_ms" => {
+                                let ms: u64 = v.parse().map_err(|_| format!("число: {v}"))?;
+                                // Polite floor: never faster than two requests a second.
+                                s.interval_ms = ms.max(500);
+                            }
+                            "platform_root" => s.platform_roots.push(v.into()),
+                            "edt_root" => s.edt_roots.push(v.into()),
+                            "template_root" => s.template_roots.push(v.into()),
+                            "standard_roots" => s.standard_roots = v != "false" && v != "0",
+                            "templates_dir" => s.templates_dir = v.into(),
+                            "ibases_path" => s.ibases_path = v.into(),
+                            "portable" => {}
+                            "alias" => {
+                                let (n, f) = v.split_once(':').ok_or("alias=NICK:Папка")?;
+                                s.aliases.insert(n.into(), f.into());
+                            }
+                            _ => return Err(format!("неизвестный ключ: {k}")),
+                        }
+                    }
+                    Ok(())
+                })?;
             }
             let mut v = serde_json::to_value(&app.settings).unwrap();
             v["data_dir"] = json!(app.store.dir().display().to_string());
