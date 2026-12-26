@@ -1,5 +1,6 @@
 //! Named workspaces: a configuration dump on disk, optionally tied to a work copy of an infobase.
-//! Stored in `$ONEC_WORK/workspaces.json` (default `~/.cache/onec-mod/work`).
+//! Stored in `$ONEC_WORK/workspaces.json` (default `~/.cache/onec-mod/work`); changed under a lock, since
+//! several MCP server processes may share it.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -66,14 +67,21 @@ impl Registry {
         Ok(serde_json::from_str(&s)?)
     }
 
-    fn save(&self, all: &BTreeMap<String, Workspace>) -> Result<()> {
-        if let Some(d) = self.file.parent() {
-            fs::create_dir_all(d)?;
-        }
-        let tmp = self.file.with_extension("json.tmp");
-        fs::write(&tmp, serde_json::to_string_pretty(all)?)?;
-        fs::rename(tmp, &self.file)?;
-        Ok(())
+    /// Reads the registry, lets `f` change it and writes it back, all under a lock on
+    /// `.workspaces.json.lock`: several MCP servers may run at once, and the re-read under the lock keeps
+    /// a workspace another one attached in between. The new text goes through a temporary file of this
+    /// process. A broken registry is an error, not an empty one, so nothing is wiped out.
+    fn update(&self, f: impl FnOnce(&mut BTreeMap<String, Workspace>)) -> Result<()> {
+        onec_core::fsutil::locked(&self.file, || -> Result<()> {
+            let mut all = self.all()?;
+            f(&mut all);
+            onec_core::fsutil::write_atomic(
+                &self.file,
+                serde_json::to_string_pretty(&all)?.as_bytes(),
+            )
+            .with_context(|| format!("write {}", self.file.display()))
+        })
+        .with_context(|| format!("lock {}", self.file.display()))?
     }
 
     /// Register an existing dump folder (read-only workspace).
@@ -83,14 +91,14 @@ impl Registry {
             .canonicalize()
             .with_context(|| format!("no such folder: {}", src.display()))?;
         Dump::open(&src)?;
-        let mut all = self.all()?;
         let ws = Workspace {
             src,
             infobase: None,
             source: None,
         };
-        all.insert(name.to_string(), ws.clone());
-        self.save(&all)?;
+        self.update(|all| {
+            all.insert(name.to_string(), ws.clone());
+        })?;
         Ok(ws)
     }
 
