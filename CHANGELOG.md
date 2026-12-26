@@ -23,6 +23,14 @@
   platform's .cfe in all forms and the subsystem.
   An EDT project made by an older version with `.xml-keep` may show `xml-keep-stale` for a borrowed form: run xml2edt
   again with this version.
+- **Modules of a .1CD faster** (ST-20): the module list no longer makes the module texts, unpacking and the method
+  index run on several threads, and the list and methods are cached per base file (used only while its path, size and
+  time match). On a 5 GB base with 8 671 modules: `read modules` 7.3 → 4.0 s, 0.3 s from the cache; the window's list
+  3.6 → 1.2 s and method index 7.0 → 0.9 s. The output is byte for byte the same.
+- **Strict typing, wider** (ST-29): form modules know the form's attributes and items (`Form.xml`, EDT `Form.form`),
+  query results know their column types from the metadata (with `Null` for outer joins), and the platform list grows
+  from 37 to 56 types, 185 to 778 members and 108 to 173 functions, with English names. Fewer false findings
+  (`ЧтениеJSON.ОткрытьПоток`, English code, multi-line types in descriptions, hierarchical reference methods).
 
 ## 0.18.0 — 25.12.2026
 
