@@ -791,7 +791,11 @@ pub fn search(ui: &mut Ui, id: Id, text: &mut String, hint: &str, width: f32) ->
                 .color(l.text3),
         )
         .desired_width(inner.width());
-    let response = ui.put(inner, edit);
+    // in a child: `put` would move the cursor to the end of the text part, and what follows in a row would be
+    // laid over the «×» (the cursor stays after the whole box, where `allocate_exact_size` put it)
+    let response = ui
+        .new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::centered_and_justified(egui::Direction::TopDown)))
+        .add(edit);
     let submitted = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     if clear {
         let x = Rect::from_center_size(
