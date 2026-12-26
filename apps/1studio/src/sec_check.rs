@@ -59,6 +59,7 @@ pub struct Check {
     pub rule_query: String,
     pub module_query: String,
     rule_menu: bool,
+    sub_menu: bool,
     size_menu: bool,
     runs: u32,
     /// How long the last check took, for the summary.
@@ -88,6 +89,7 @@ impl Check {
             rule_query: String::new(),
             module_query: String::new(),
             rule_menu: false,
+            sub_menu: false,
             size_menu: false,
             runs: 0,
             took: String::new(),
@@ -759,6 +761,7 @@ fn modules_tab(u: &mut egui::Ui, l: &Look, c: &mut Check, rep: &Report) {
 fn findings_tab(u: &mut egui::Ui, l: &Look, fx: &onec_reader_ui::fx::Fx, c: &mut Check, rep: &Report) {
     let ctx = u.ctx().clone();
     let mut rule_anchor = Rect::NOTHING;
+    let mut sub_anchor = Rect::NOTHING;
     u.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         kit::search(ui, id("check-search"), &mut c.filter.text, tr("Файл, правило, текст"), 240.0);
@@ -768,6 +771,15 @@ fn findings_tab(u: &mut egui::Ui, l: &Look, fx: &onec_reader_ui::fx::Fx, c: &mut
         rule_anchor = r.rect;
         if r.clicked() {
             c.rule_menu = !c.rule_menu;
+        }
+        // the subsystems of the configuration (a report of a module or a plain folder has none)
+        if !rep.subsystems.is_empty() {
+            let sub = c.filter.subsystem.map(|s| rep.subsystem_name(s).0).unwrap_or(tr("все"));
+            let r = select_btn(ui, l, &format!("{}: {sub}", tr("Подсистема")), 280.0);
+            sub_anchor = r.rect;
+            if r.clicked() {
+                c.sub_menu = !c.sub_menu;
+            }
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let t = trf("замечаний: {} · модулей: {}", &[&kit::num(c.view.rows.len() as u64), &kit::num(c.view.modules as u64)]);
@@ -797,6 +809,29 @@ fn findings_tab(u: &mut egui::Ui, l: &Look, fx: &onec_reader_ui::fx::Fx, c: &mut
     if let Some(r) = chosen {
         c.filter.rule = r;
     }
+    // the subsystem menu: «all» and the tree of subsystems; one takes the subsystems under it too
+    let mut chosen: Option<Option<u32>> = None;
+    kit::popover(&ctx, fx, id("check-sub-menu"), &mut c.sub_menu, sub_anchor, false, 320.0, |ui| {
+        let mut done = false;
+        if kit::menu_item(ui, None, tr("Все подсистемы"), Some(c.filter.subsystem.is_none())).clicked() {
+            chosen = Some(None);
+            done = true;
+        }
+        egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+            for s in 0..rep.subsystems.len() as u32 {
+                let (name, depth) = rep.subsystem_name(s);
+                let text = format!("{}{name}", "    ".repeat(depth));
+                if kit::menu_item(ui, None, &text, Some(c.filter.subsystem == Some(s))).clicked() {
+                    chosen = Some(Some(s));
+                    done = true;
+                }
+            }
+        });
+        done
+    });
+    if let Some(s) = chosen {
+        c.filter.subsystem = s;
+    }
     u.add_space(8.0);
 
     // the chips of the filter
@@ -818,6 +853,11 @@ fn findings_tab(u: &mut egui::Ui, l: &Look, fx: &onec_reader_ui::fx::Fx, c: &mut
                 && filter_chip(ui, l, &module_title(rep.short(m)))
             {
                 c.filter.module = None;
+            }
+            if let Some(s) = c.filter.subsystem
+                && filter_chip(ui, l, &format!("{}: {}", tr("Подсистема"), rep.subsystems.get(s as usize).map_or("", String::as_str)))
+            {
+                c.filter.subsystem = None;
             }
             if !c.filter.text.trim().is_empty() && filter_chip(ui, l, &format!("«{}»", c.filter.text.trim())) {
                 c.filter.text.clear();

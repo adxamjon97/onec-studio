@@ -27,6 +27,9 @@ pub struct Issue {
 struct File {
     path: String,
     issues: Vec<Issue>,
+    /// The subsystems holding the file's object (indexes into `Raw::subsystems`); none in old reports.
+    #[serde(default)]
+    subsystems: Vec<u32>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -48,6 +51,9 @@ struct Raw {
     checked_files: usize,
     #[serde(default)]
     totals: Totals,
+    /// Full names, `Продажи.Розница`; none in old reports and for a module or a plain folder.
+    #[serde(default)]
+    subsystems: Vec<String>,
 }
 
 /// How bad a finding is, from the worst (SonarQube's severity).
@@ -149,6 +155,10 @@ pub struct Report {
     pub rule_group: Vec<Group>,
     /// By file, then by line.
     pub findings: Vec<Finding>,
+    /// The configuration's subsystems, full names (`Продажи`, `Продажи.Розница`); empty when the report has none.
+    pub subsystems: Vec<String>,
+    /// By file: the subsystems that hold its object directly.
+    file_subs: Vec<Vec<u32>>,
     /// Lower-case `rule\nmessage` of each finding and the lower-case path of each file: what the search looks in.
     hay: Vec<String>,
     file_hay: Vec<String>,
@@ -163,6 +173,8 @@ pub struct Filter {
     pub rule: Option<u32>,
     /// One module (`Report::files` index).
     pub module: Option<u32>,
+    /// One subsystem (`Report::subsystems` index) with the subsystems under it.
+    pub subsystem: Option<u32>,
     /// Words, all of which are in the rule, the module path or the message (any case).
     pub text: String,
 }
@@ -345,9 +357,12 @@ impl Report {
         let mut rules: Vec<String> = Vec::new();
         let mut rule_group = Vec::new();
         let mut rule_ids: HashMap<String, u32> = HashMap::new();
+        let mut file_subs = Vec::with_capacity(raw.files.len());
         for mut f in raw.files {
             let file = files.len() as u32;
             files.push(f.path);
+            f.subsystems.retain(|&s| (s as usize) < raw.subsystems.len());
+            file_subs.push(f.subsystems);
             f.issues.sort_by_key(|i| (i.line, i.column));
             for issue in f.issues {
                 let severity = Severity::of(&issue.severity, &issue.level);
@@ -376,9 +391,31 @@ impl Report {
             rules,
             rule_group,
             findings,
+            subsystems: raw.subsystems,
+            file_subs,
             hay,
             file_hay,
         })
+    }
+
+    /// The subsystems a file's object is in directly (`Report::subsystems` indexes).
+    pub fn file_subsystems(&self, file: u32) -> &[u32] {
+        self.file_subs.get(file as usize).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The short name of a subsystem (`Розница`) and how deep it is (0 for a top one).
+    pub fn subsystem_name(&self, s: u32) -> (&str, usize) {
+        let full = self.subsystems.get(s as usize).map(String::as_str).unwrap_or("");
+        (full.rsplit('.').next().unwrap_or(full), full.matches('.').count())
+    }
+
+    /// By file: whether its object is in subsystem `s` or one under it. Once per filter change, so the
+    /// filter asks O(1) per finding.
+    pub fn files_in_subsystem(&self, s: u32) -> Vec<bool> {
+        let Some(name) = self.subsystems.get(s as usize) else { return vec![false; self.files.len()] };
+        let prefix = format!("{name}.");
+        let under: Vec<bool> = self.subsystems.iter().map(|n| n == name || n.starts_with(&prefix)).collect();
+        self.file_subs.iter().map(|l| l.iter().any(|&t| under[t as usize])).collect()
     }
 
     /// The full path of a finding's module.
@@ -418,7 +455,13 @@ impl Report {
         let mut rule_m = vec![0usize; self.rules.len()];
         let mut rule_last = vec![u32::MAX; self.rules.len()];
         let mut mods = vec![[0usize; 3]; self.files.len()];
+        let in_sub = f.subsystem.map(|s| self.files_in_subsystem(s));
         for (i, x) in self.findings.iter().enumerate() {
+            if let Some(ok) = &in_sub
+                && !ok[x.file as usize]
+            {
+                continue;
+            }
             if !words.is_empty() {
                 let (h, fh) = (&self.hay[i], &self.file_hay[x.file as usize]);
                 if !words.iter().all(|w| h.contains(w.as_str()) || fh.contains(w.as_str())) {

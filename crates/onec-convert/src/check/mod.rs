@@ -8,6 +8,7 @@ pub mod rule_docs;
 pub mod rules;
 pub mod structure;
 pub mod handlers;
+pub mod subsystems;
 
 use anyhow::Result;
 use serde_json::{json, Value};
@@ -411,8 +412,11 @@ pub fn bsl_ls_json(input: &Path, reports: &[FileReport], date: &str) -> Value {
 }
 
 /// edtconv's own report (`--report`): what 1C_mod and other programs read. Stable fields; lines and columns
-/// from 1, end exclusive.
+/// from 1, end exclusive. A configuration with subsystems adds `subsystems` (full names, `Продажи.Розница`) and
+/// per file `subsystems` (indexes into it, the subsystems that hold the file's object directly); both are left
+/// out when empty.
 pub fn report_json(input: &Path, reports: &[FileReport]) -> Value {
+    let subs = subsystems::Subsystems::load(input);
     let mut totals = (0usize, 0usize);
     let files: Vec<Value> = reports
         .iter()
@@ -433,14 +437,25 @@ pub fn report_json(input: &Path, reports: &[FileReport]) -> Value {
                     })
                 })
                 .collect();
-            json!({"path": r.path.to_string_lossy(), "issues": issues})
+            let mut f = json!({"path": r.path.to_string_lossy(), "issues": issues});
+            if let Some(s) = &subs {
+                let of = s.of_path(r.path.strip_prefix(input).unwrap_or(&r.path));
+                if !of.is_empty() {
+                    f["subsystems"] = json!(of);
+                }
+            }
+            f
         })
         .collect();
-    json!({
+    let mut v = json!({
         "tool": "edtconv", "version": env!("CARGO_PKG_VERSION"), "input": input.to_string_lossy(),
         "files": files, "checkedFiles": reports.len(),
         "totals": {"error": totals.0, "warning": totals.1},
-    })
+    });
+    if let Some(s) = subs {
+        v["subsystems"] = json!(s.names);
+    }
+    v
 }
 
 /// `--profile perf`: our rules about speed and the BSL LS rules tagged PERFORMANCE (data/bsl-rules.json).
