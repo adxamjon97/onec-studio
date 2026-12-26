@@ -111,7 +111,7 @@ Checks .bsl files and whole projects with the rules of edtconv check: errors and
 - Findings come as a table in pages of 200 rows («First», «Back», «Forward», «Last»): buttons by severity with counts (blockers and critical ones on by default), a search by rule, module and text; a click opens the module at the line.
 ## Rules
 - Your own rules live in the project's .edtconv/rules (JSON) and are picked up automatically.
-- Strict typing (`//@strict-types`): method descriptions and parameter types are checked; inferring the types of expressions, as EDT does, is not done yet.
+- Strict typing (`//@strict-types`): the types of expressions are inferred as EDT does — platform types and functions (Russian and English names), configuration objects, form modules (attributes, `ThisForm`, `Items`), query columns with their types; unknown types are not checked. Details: [strict-types.md](../strict-types.md) (in Russian).
 
 # settings | Settings
 Every setting of the application in one place; changes apply at once and are saved.

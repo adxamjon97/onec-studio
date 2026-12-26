@@ -4,8 +4,10 @@
 //!
 //! The pass goes through each method top to bottom: a variable has the type of its last assignment, a
 //! parameter the type of its description, a branch does not undo what it assigned. A type the check does
-//! not know (a form, a defined type, an external object) fits everything: no finding is made on a guess.
+//! not know (a defined type, an external object) fits everything: no finding is made on a guess. A form module
+//! sees its form (`ЭтаФорма`, the attributes, `Элементы`) as its form file describes it.
 use super::docs::{self, TypedDoc};
+use super::form::{self, Form, Raw};
 use super::meta::{self, Meta, Role};
 use super::platform;
 use super::{canon, meet, Ty, TySet};
@@ -75,6 +77,10 @@ struct Pass<'a> {
     meta: Option<Arc<Meta>>,
     /// The module of an object (`Catalogs/X/Ext/ObjectModule.bsl`): its type, for `ЭтотОбъект` and its attributes.
     this: Option<String>,
+    /// A form module: `ЭтаФорма` (with the attributes and `Элементы` as its fields), from the form file.
+    form: Option<Ty>,
+    /// The method being gone through sees the form (not `&НаСервереБезКонтекста`).
+    form_on: bool,
     sigs: HashMap<String, Sig>,
     out: Vec<Finding>,
     vars: HashMap<String, Var>,
@@ -175,7 +181,8 @@ pub fn strings_of_dates_and_numbers(m: &Module) -> Vec<(usize, usize, String)> {
 fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
     meta::set_current(cfg.clone());
     let this = cfg.as_ref().and_then(|c| this_type(&m.path, c));
-    let mut p = Pass { m, meta: cfg, this, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), bools: vec![], strings: vec![], uses: vec![], returns: None };
+    let form = form::for_module(&m.path).map(|f| form_type(&f, cfg.as_deref()));
+    let mut p = Pass { m, meta: cfg, this, form, form_on: true, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), bools: vec![], strings: vec![], uses: vec![], returns: None };
     let methods = m.methods();
     let docs: Vec<Option<TypedDoc>> = methods.iter().map(|f| docs::typed_doc(m, f)).collect();
     for (f, d) in methods.iter().zip(&docs) {
@@ -211,6 +218,7 @@ fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
     // the module's own statements (after the methods): only for the uses of platform members
     p.vars.clear();
     p.returns = None;
+    p.form_on = true;
     let kept = p.out.len();
     for st in named(m.tree.root_node()) {
         if crate::module::is_statement(st.kind()) {
@@ -299,6 +307,11 @@ impl<'a> Pass<'a> {
 
     fn method(&mut self, f: Method<'a>, d: TypedDoc) {
         self.vars.clear();
+        // `&НаСервереБезКонтекста`: no form attributes or items there
+        self.form_on = !f.annotations().iter().any(|a| {
+            let t = lc(self.m.src(*a));
+            t.contains("безконтекста") || t.contains("nocontext")
+        });
         for (key, row) in &d.untyped_fields {
             let line_start = self.m.text.split('\n').take(*row).map(|l| l.len() + 1).sum::<usize>();
             let len = self.m.text.split('\n').nth(*row).map_or(0, |l| l.trim_end_matches('\r').len());
@@ -631,7 +644,7 @@ impl<'a> Pass<'a> {
                     // assigning a key a structure does not have fails at run time: as reading it
                     let want = self.member(&base, &name, false, None, sel, ks[0]);
                     // `Запрос.Текст = "ВЫБРАТЬ ..."`: the columns of the result
-                    if lc(&name) == "текст" && base.tys.len() == 1 && base.tys[0].key() == "запрос" {
+                    if matches!(lc(&name).as_str(), "текст" | "text") && base.tys.len() == 1 && base.tys[0].key() == "запрос" {
                         let cols = self.query_columns(right);
                         if let Some(var) = self.var_of(ks[0]) {
                             if let Some(t0) = self.vars.get_mut(&var).and_then(|v| v.ty.tys.first_mut()) {
@@ -640,7 +653,9 @@ impl<'a> Pass<'a> {
                         }
                     }
                     // an attribute of a configuration object has the type of the configuration
-                    let typed_attr = base.tys.len() == 1 && meta::split_type(&base.tys[0].name).is_some_and(|x| x.1 == Role::Object);
+                    let typed_attr = base.tys.len() == 1
+                        && (meta::split_type(&base.tys[0].name).is_some_and(|x| x.1 == Role::Object)
+                            || (base.tys[0].key() == "данныеформыструктура" && base.tys[0].fields.as_ref().is_some_and(|f| f.keys().any(|k| lc(k) == lc(&name)))));
                     if typed_attr && !want.unknown() && !only_undefined(&t) && !meet(&t, &want) {
                         self.report(PROPERTY_VALUE_TYPE, right, format!("Реквизиту «{name}» типа «{}» присваивается «{}»", want.text(), t.text()));
                     }
@@ -739,12 +754,25 @@ impl<'a> Pass<'a> {
         if !matches!(x.kind(), "string" | "multiline_string") {
             return None;
         }
-        let cols = super::query::columns(&super::query::literal_text(self.m.src(x)))?;
-        Some(cols.into_iter().map(|c| (c, TySet::any())).collect())
+        let meta = self.meta.clone();
+        let resolve = |dir: &str, obj: &str, table: Option<&str>, path: &[&str]| match &meta {
+            Some(m) => query_field(m, dir, obj, table, path),
+            None => TySet::any(),
+        };
+        let cols = super::query::typed_columns(&super::query::literal_text(self.m.src(x)), &resolve)?;
+        Some(cols.into_iter().collect())
     }
 
     /// In an object module: `ЭтотОбъект`, and the attributes of the object by their names.
     fn this_member(&mut self, name: &str, at: Node<'a>) -> Option<TySet> {
+        if let (Some(f), true) = (&self.form, self.form_on) {
+            let l = lc(name);
+            if matches!(l.as_str(), "этаформа" | "thisform") {
+                return Some(TySet::one(f.clone()));
+            }
+            // an attribute or `Элементы`; another name (a platform property of the form...) is not read here
+            return f.fields.as_ref().and_then(|x| x.iter().find(|(k, _)| lc(k) == l)).map(|(_, t)| t.clone());
+        }
         let this = self.this.clone()?;
         if matches!(lc(name).as_str(), "этотобъект" | "thisobject") {
             return Some(TySet::of(&this));
@@ -954,7 +982,7 @@ impl<'a> Pass<'a> {
             "property" => {
                 let name = self.m.src(sel).to_string();
                 // `Таблица.Колонки.Добавить(...)`: the columns are no longer those of the query
-                if lc(&name) == "колонки" {
+                if matches!(lc(&name).as_str(), "колонки" | "columns") {
                     if let Some(var) = self.var_of(base_node) {
                         if let Some(v) = self.vars.get_mut(&var) {
                             for t in &mut v.ty.tys {
@@ -1008,7 +1036,8 @@ impl<'a> Pass<'a> {
             return;
         }
         let t = &base.tys[0];
-        let m = lc(method);
+        // `Добавить` / `Add`: the Russian name
+        let m = platform::member_key(&t.name, method);
         match (t.key().as_str(), m.as_str()) {
             ("массив" | "списокзначений", "добавить" | "вставить") => {
                 let value = if m == "добавить" { args.first() } else { args.get(1) };
@@ -1222,6 +1251,9 @@ impl<'a> Pass<'a> {
                             ("Скопировать", "@object"), ("УстановитьПометкуУдаления", ""), ("ПолучитьСсылкуНового", "@ref"), ("УстановитьСсылкуНового", ""),
                             ("УстановитьНовыйКод", ""), ("УстановитьНовыйНомер", ""), ("ПолучитьФорму", ""), ("ВыбратьИзменения", ""), ("Модифицированность", "Булево"),
                             ("ОбменДанными", ""), ("ПолучитьВремя", "Дата"), ("УстановитьВремя", ""), ("Движения", ""), ("ДополнительныеСвойства", "Структура"),
+                            // hierarchical catalogs and charts, documents (the platform's context help)
+                            ("Уровень", "Число"), ("ПолныйКод", "Строка"), ("ПолноеНаименование", "Строка"), ("ПринадлежитЭлементу", "Булево"),
+                            ("МоментВремени", ""), ("ПолучитьМакет", ""), ("УстановитьКомментарийВерсииИсторииДанных", ""),
                         ];
                         if let Some((_, r)) = std.iter().find(|(n, _)| lc(n) == key) {
                             return Lookup::Found(sub(r));
@@ -1254,7 +1286,8 @@ impl<'a> Pass<'a> {
         // a query with a known text: its result, selection and table have its columns
         if let Some(cols) = &t.fields {
             let with = |name: &str| Ty { name: name.into(), item: None, fields: Some(cols.clone()) };
-            match (t.key().as_str(), key.as_str(), method) {
+            let rkey = platform::member_key(&t.name, name);
+            match (t.key().as_str(), rkey.as_str(), method) {
                 ("запрос", "выполнить", true) => return Lookup::Found(TySet::one(with("РезультатЗапроса"))),
                 ("результатзапроса", "выбрать", true) | ("выборкаизрезультатазапроса", "выбрать", true) => return Lookup::Found(TySet::one(with("ВыборкаИзРезультатаЗапроса"))),
                 ("результатзапроса", "выгрузить", true) => {
@@ -1262,14 +1295,21 @@ impl<'a> Pass<'a> {
                     return Lookup::Found(TySet::one(Ty { name: "ТаблицаЗначений".into(), item: Some(Box::new(TySet::one(row))), fields: None }));
                 }
                 ("выборкаизрезультатазапроса" | "строкатаблицызначений", _, false) => {
-                    return match cols.keys().find(|k| lc(k) == key) {
-                        Some(_) => Lookup::Found(TySet::any()),
+                    return match cols.iter().find(|(k, _)| lc(k) == key) {
+                        Some((_, ty)) => Lookup::Found(ty.clone()),
                         // a member of the platform type (Выборка.Количество...) is not a column
                         None if platform::info(&t.name).is_some_and(|i| i.members.contains_key(&key)) => Lookup::Unknown,
                         None => Lookup::Missing(format!("{} (колонки запроса: {})", t.name, cols.keys().cloned().collect::<Vec<_>>().join(", "))),
                     };
                 }
                 _ => {}
+            }
+        }
+        // form data, the form and its items: the fields read from the form and the configuration; any other
+        // name may be added by code (a platform member keeps its type)
+        if !method && matches!(t.key().as_str(), "данныеформыструктура" | "данныеформыэлементколлекции" | "формаклиентскогоприложения" | "всеэлементыформы") {
+            if let Some((_, ty)) = t.fields.as_ref().and_then(|f| f.iter().find(|(k, _)| lc(k) == key)) {
+                return Lookup::Found(ty.clone());
             }
         }
         // a row of a tabular section: its columns
@@ -1335,6 +1375,135 @@ fn this_type(path: &str, cfg: &Meta) -> Option<String> {
     let obj = kind.object?;
     cfg.object(kind, name)?;
     Some(format!("{}.{name}", obj.0))
+}
+
+/// A field of the query language in English (`Ref`, `Description`) by its Russian name.
+fn query_word(w: &str) -> &str {
+    match w.to_lowercase().as_str() {
+        "ref" => "Ссылка",
+        "code" => "Код",
+        "description" => "Наименование",
+        "date" => "Дата",
+        "number" => "Номер",
+        "posted" => "Проведен",
+        "deletionmark" => "ПометкаУдаления",
+        "parent" => "Родитель",
+        "owner" => "Владелец",
+        "isfolder" => "ЭтоГруппа",
+        "predefined" => "Предопределенный",
+        "linenumber" => "НомерСтроки",
+        _ => w,
+    }
+}
+
+/// The type of a field of a table the query reads (`Справочник.Валюты`, field path `Курс`, `Родитель.Код`):
+/// from the configuration; a field it does not show — not known. A field through a reference may be NULL.
+fn query_field(m: &Meta, dir: &str, obj: &str, table: Option<&str>, path: &[&str]) -> TySet {
+    let Some(kind) = meta::KINDS.iter().find(|k| k.dir == dir) else { return TySet::any() };
+    let Some(first) = path.first().map(|w| query_word(w)) else { return TySet::any() };
+    let ref_t = kind.reference.map(|r| format!("{}.{obj}", r.0));
+    if m.object(kind, obj).is_none() {
+        return TySet::any();
+    }
+    let mut t = match table {
+        Some(tab) => {
+            let Some(o) = m.object(kind, obj) else { return TySet::any() };
+            match first {
+                "Ссылка" => ref_t.as_deref().map(TySet::of).unwrap_or_else(TySet::any),
+                "НомерСтроки" => TySet::of("Число"),
+                f => o.tables.iter().find(|(n, _)| lc(n) == lc(tab)).and_then(|(_, cols)| cols.iter().find(|(n, _)| lc(n) == lc(f))).map(|(_, t)| t.clone()).unwrap_or_else(TySet::any),
+            }
+        }
+        None => object_field(m, kind, obj, first),
+    };
+    // `Т.Контрагент.ИНН`: through a reference (an empty one gives NULL)
+    for seg in &path[1..] {
+        if t.unknown() || t.tys.len() != 1 {
+            return TySet::any();
+        }
+        let Some((k, Role::Ref, o)) = meta::split_type(&t.tys[0].name) else { return TySet::any() };
+        t = object_field(m, k, &o, query_word(seg));
+        if t.unknown() {
+            return t;
+        }
+        t = t.union(&TySet::of("Null"));
+    }
+    t
+}
+
+/// A standard field or an attribute of an object of the configuration.
+fn object_field(m: &Meta, kind: &meta::Kind, obj: &str, field: &str) -> TySet {
+    let Some(o) = m.object(kind, obj) else { return TySet::any() };
+    if let Some((_, r)) = kind.standard.iter().find(|(n, _)| lc(n) == lc(field)) {
+        return match *r {
+            "@ref" => kind.reference.map(|x| TySet::of(&format!("{}.{obj}", x.0))).unwrap_or_else(TySet::any),
+            "" => TySet::any(),
+            x => super::parse(x),
+        };
+    }
+    if lc(field) == "ссылка" {
+        return kind.reference.map(|x| TySet::of(&format!("{}.{obj}", x.0))).unwrap_or_else(TySet::any);
+    }
+    o.attrs.iter().find(|(n, _)| lc(n) == lc(field)).map(|(_, t)| t.clone()).unwrap_or_else(TySet::any)
+}
+
+/// `ЭтаФорма` of a form module: the form with its attributes and `Элементы` (the items by their kinds) as fields.
+fn form_type(f: &Form, cfg: Option<&Meta>) -> Ty {
+    let mut fields = BTreeMap::new();
+    for (name, raws) in &f.attrs {
+        let mut set = TySet::default();
+        for r in raws {
+            let one = match r {
+                Raw::Ty(t) => TySet::one(t.clone()),
+                Raw::Object(o) => TySet::one(form_object(o, cfg)),
+                Raw::Table(cols) => TySet::one(form_collection(cols.clone())),
+                Raw::Tree => TySet::of("ДанныеФормыДерево"),
+                Raw::List => TySet::of("СписокЗначений"),
+                Raw::DynamicList => TySet::of("ДинамическийСписок"),
+                Raw::Unknown => TySet::any(),
+            };
+            set = set.union(&one);
+        }
+        if set.tys.is_empty() {
+            set.any = true;
+        }
+        fields.insert(name.clone(), set);
+    }
+    let items: BTreeMap<String, TySet> = f.items.iter().map(|(n, k)| (n.clone(), TySet::of(k))).collect();
+    let items = TySet::one(Ty { name: "ВсеЭлементыФормы".into(), item: None, fields: Some(items) });
+    fields.entry("Элементы".into()).or_insert(items);
+    Ty { name: "ФормаКлиентскогоПриложения".into(), item: None, fields: Some(fields) }
+}
+
+/// A collection of form data (a table attribute, a tabular section of the main attribute) with these columns.
+fn form_collection(mut cols: BTreeMap<String, TySet>) -> Ty {
+    cols.entry("НомерСтроки".into()).or_insert_with(|| TySet::of("Число"));
+    let row = Ty { name: "ДанныеФормыЭлементКоллекции".into(), item: None, fields: Some(cols) };
+    Ty { name: "ДанныеФормыКоллекция".into(), item: Some(Box::new(TySet::one(row))), fields: None }
+}
+
+/// The form data of a configuration object (`Объект` of an item form): its attributes and tabular sections.
+fn form_object(obj_type: &str, cfg: Option<&Meta>) -> Ty {
+    let unknown = Ty { name: "ДанныеФормыСтруктура".into(), item: None, fields: None };
+    let Some((kind, _, name)) = meta::split_type(obj_type) else { return unknown };
+    let Some(obj) = cfg.and_then(|c| c.object(kind, &name)) else { return unknown };
+    let ref_t = kind.reference.map(|r| format!("{}.{name}", r.0));
+    let mut fields = BTreeMap::new();
+    for (n, r) in kind.standard {
+        let t = match *r {
+            "@ref" => ref_t.as_deref().map(TySet::of).unwrap_or_else(TySet::any),
+            "" => TySet::any(),
+            x => super::parse(x),
+        };
+        fields.insert(n.to_string(), t);
+    }
+    for (n, t) in &obj.attrs {
+        fields.insert(n.clone(), t.clone());
+    }
+    for (n, cols) in &obj.tables {
+        fields.insert(n.clone(), TySet::one(form_collection(cols.clone())));
+    }
+    Ty { name: "ДанныеФормыСтруктура".into(), item: None, fields: Some(fields) }
 }
 
 /// Joins the variables of another branch into these.

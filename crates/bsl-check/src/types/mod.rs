@@ -6,6 +6,7 @@
 //! * [`docs`]: the types of a method description (`Параметры:`, `Возвращаемое значение:`, `* Ключ - Тип`)
 //! * [`infer`]: the types of expressions and variables through a method, and what is wrong with them
 pub mod docs;
+pub mod form;
 pub mod infer;
 pub mod meta;
 pub mod platform;
@@ -155,6 +156,10 @@ fn fits(h: &Ty, w: &Ty) -> bool {
     }
     // a type the check does not know (a defined type, a form, an external object...) may be anything
     if !known(&h.name) || !known(&w.name) {
+        return true;
+    }
+    // form data goes where the object is described (`Объект` of a form for `СправочникОбъект.X`)
+    if platform::info(&h.name).is_some_and(|i| i.loose) || platform::info(&w.name).is_some_and(|i| i.loose) {
         return true;
     }
     // СправочникСсылка.X fits СправочникСсылка and ЛюбаяСсылка

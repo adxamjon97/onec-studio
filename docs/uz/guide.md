@@ -111,7 +111,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Eslatmalar 200 qatorli sahifalar jadvalida («Birinçi», «Orqaga», «Oldinga», «Oxirgi»): muhimlik böyiça hisoblagiçli tugmalar (sukut böyiça bloklovçi va kritiklar yoqilgan), qoida, modul va matn böyiça qidiruv; bosilsa modul kerakli satrda oçiladi.
 ## Qoidalar
 - Öz qoidalaringiz loyihaning .edtconv/rules jildida (JSON) turadi va avtomatik olinadi.
-- Qatʼiy turlaş (`//@strict-types`): metod tavsiflari va parametr turlari tekşiriladi; EDT dagi kabi ifoda turlarini çiqariş hozirça yöq.
+- Qatʼiy turlaş (`//@strict-types`): ifoda turlari EDT dagi kabi çiqariladi — platforma turlari va funksiyalari (ruscha va inglizça nomlar), konfiguratsiya obyektlari, forma modullari (rekvizitlar, `ЭтаФорма`, `Элементы`), sörov ustunlari turlari bilan; nomaʼlum turlar tekşirilmaydi. Batafsil: [strict-types.md](../strict-types.md) (rusça).
 
 # settings | Sozlamalar
 Ilovaning barça sozlamalari bir joyda; özgarişlar darhol qöllanadi va saqlanadi.

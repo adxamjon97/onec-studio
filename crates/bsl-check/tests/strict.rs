@@ -183,3 +183,52 @@ fn arguments_comments_skips_and_multiline_keys() {
     let code = format!("{doc}{DOC}Процедура П()\n\tФ(1, // первое\n\t\t\"с\");\n\tФ(, \"с\");\n\tС = Новый Структура(\"А,\n\t|Б\", 1, 2);\n\tХ = С.Б;\n\tЗаполнить(С);\n\tУ = С.В;\nКонецПроцедуры\n");
     assert!(rules(&code).is_empty(), "{:#?}", found(&code));
 }
+
+#[test]
+fn english_names_of_platform_members_and_functions() {
+    // the same code written in English: members and functions are found by either name
+    let code = format!("{DOC}Procedure P()\n\tA = New Array;\n\tC = A.Count() + A.UBound();\n\tI = A.Find(1);\n\tQ = New Query;\n\tQ.Text = \"SELECT T.Ref AS Ref FROM Catalog.X AS T\";\n\tS = Q.Execute().Select();\n\tWhile S.Next() Do\n\t\tR = S.Ref;\n\t\tW = S.Wrong;\n\tEndDo;\n\tT = Q.Execute().Unload();\n\tT.GroupBy(\"Ref\");\n\tN = StrLen(5);\n\tD = BegOfDay(CurrentDate());\n\tB = A.Nope();\nEndProcedure\n");
+    let f = found(&code);
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    assert_eq!(r, [infer::PROPERTY_NOT_FOUND, infer::INVOCATION_PARAMETER_TYPE, infer::METHOD_NOT_FOUND], "{f:#?}");
+    assert!(f[0].1.contains("колонки запроса: Ref"), "{f:#?}");
+    assert!(f[1].1.contains("СтрДлина"), "{f:#?}");
+}
+
+#[test]
+fn more_platform_types() {
+    let code = format!("{DOC}Процедура П()\n\tФ = Новый Файл(\"x\");\n\tР = Ф.Размер() + 1;\n\tИ = Ф.ИмяБезРасширения + Ф.Расширение;\n\tЕсли Ф.Существует() И Ф.ЭтоФайл() Тогда\n\t\tФ.Удалить();\n\tКонецЕсли;\n\tТ = Новый ТекстовыйДокумент;\n\tТ.ДобавитьСтроку(\"а\");\n\tС = СтрДлина(Т.ПолучитьТекст()) + Т.КоличествоСтрок();\n\tЧ = Новый ЧтениеXML;\n\tЧ.УстановитьСтроку(\"<a/>\");\n\tПока Ч.Прочитать() Цикл\n\t\tИмя = Ч.ЛокальноеИмя;\n\t\tЗ = Ч.ЗначениеАтрибута(\"b\");\n\tКонецЦикла;\n\tЗапись = Новый ЗаписьXML;\n\tЗапись.УстановитьСтроку();\n\tЗапись.ЗаписатьНачалоЭлемента(\"a\");\n\tЗапись.ЗаписатьКонецЭлемента();\n\tХ = СтрДлина(Запись.Закрыть());\n\tСоединение = Новый HTTPСоединение(\"host\");\n\tОтвет = Соединение.ПолучитьЗаголовки(Новый HTTPЗапрос(\"/\"));\n\tК = Ответ.КодСостояния + 1;\n\tТело = Ответ.ПолучитьТелоКакДвоичныеДанные();\n\tРазмер = Тело.Размер();\n\tДля Каждого Найденный Из НайтиФайлы(\"/tmp\", \"*\") Цикл\n\t\tП = Найденный.ПолноеИмя;\n\t\tН = Найденный.Владелец;\n\tКонецЦикла;\n\tБ = ПолучитьДвоичныеДанныеИзBase64Строки(1);\n\tЗапрос = Новый Запрос(\"ВЫБРАТЬ 1 КАК А\");\n\tРезультат = Запрос.Выполнить();\n\tЕсли Не Результат.Пустой() Тогда\n\t\tВ = Результат.Выбрать();\n\tКонецЕсли;\nКонецПроцедуры\n");
+    let f = found(&code);
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    // Файл has no Удалить, a found file has no Владелец, Base64 wants a string; the query result is not «may be Неопределено»
+    assert_eq!(r, [infer::METHOD_NOT_FOUND, infer::PROPERTY_NOT_FOUND, infer::INVOCATION_PARAMETER_TYPE], "{f:#?}");
+    assert!(f[0].1.contains("«Файл»") && f[1].1.contains("«Файл»"), "{f:#?}");
+}
+
+#[test]
+fn form_module_attributes_and_items() {
+    let cfg = Meta::at(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/strict/cfg"), false);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/strict/cfg/Catalogs/Валюты/Forms/ФормаЭлемента/Ext/Form/Module.bsl");
+    let fill = "// З.\n//\n// Параметры:\n//  О - СправочникОбъект.Валюты - о.\n//\n&НаСервере\nПроцедура Заполнить(О)\nКонецПроцедуры\n\n";
+    let text = format!("//@strict-types\n\n{fill}{DOC}&НаКлиенте\nПроцедура П()\n\tС = Сумма + 1;\n\tСумма = \"много\";\n\tОбъект.Курс = \"x\";\n\tК = Объект.Курс + 1;\n\tН = СтрДлина(Объект.Курс);\n\tДля Каждого Стр Из Объект.История Цикл\n\t\tД = НачалоДня(Стр.Дата);\n\t\tХ = Стр.Что;\n\tКонецЦикла;\n\tОбъект.История.Добавить().Дата = ТекущаяДата();\n\tОбъект.История.ВыгрузитьКолонку(\"Дата\");\n\tНовая = Объект.История.Добавить();\n\tДН = НачалоДня(Новая.Дата) + СтрДлина(Новая.НомерСтроки);\n\tЭлементы.Сумма.Видимость = Ложь;\n\tЛ = СтрДлина(Элементы.Сумма.Заголовок) + Элементы.Товары.ТекущаяСтрока;\n\tЭлементы.Сумма.ОбновитьТекстРедактирования();\n\tЭлементы.Новое.Видимость = Истина;\n\tТ = СтрДлина(ЭтаФорма.Сумма);\n\tЗаполнить(Объект);\n\tСтроки = Товары.НайтиСтроки(Новый Структура(\"Цена\", 1));\n\tЦ = Строки[0].Цена + Товары[0].Цена;\n\tЭтаФорма.Модифицированность = Истина;\nКонецПроцедуры\n\n{DOC}&НаСервереБезКонтекста\nПроцедура Б()\n\tСумма = \"строка\";\n\tОбъект = 1;\nКонецПроцедуры\n");
+    let m = Module::parse(path.to_str().unwrap(), &text);
+    let f: Vec<(String, String)> = run(&m, Some(cfg)).into_iter().map(|f| (f.rule.to_string(), format!("{} | {}", &text[f.at.0..f.at.1], f.msg))).collect();
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    // a typed attribute, a typed attribute of the main object, a number to СтрДлина three times (the row added to
+    // a tabular section keeps its columns); the form data passed for the object, an unknown item, a member of form
+    // data the table does not list (descriptions write ДанныеФормыКоллекция for rows too) are not reported
+    assert_eq!(r, [infer::PROPERTY_VALUE_TYPE, infer::PROPERTY_VALUE_TYPE, infer::INVOCATION_PARAMETER_TYPE, infer::INVOCATION_PARAMETER_TYPE, infer::INVOCATION_PARAMETER_TYPE], "{f:#?}");
+    assert!(f[3].1.contains("Новая.НомерСтроки"), "{f:#?}");
+}
+
+#[test]
+fn query_column_types() {
+    let text = "\"ВЫБРАТЬ\n\t|\tВ.Ссылка КАК Валюта,\n\t|\tВ.Курс,\n\t|\tВ.Наименование,\n\t|\tЕСТЬNULL(И.Дата, ДАТАВРЕМЯ(1, 1, 1)) КАК Дата,\n\t|\tКОЛИЧЕСТВО(И.НомерСтроки) КАК Записей,\n\t|\tТ.Что КАК Что\n\t|ИЗ\n\t|\tСправочник.Валюты КАК В\n\t|\tЛЕВОЕ СОЕДИНЕНИЕ Справочник.Валюты.История КАК И\n\t|\tПО И.Ссылка = В.Ссылка\n\t|\tЛЕВОЕ СОЕДИНЕНИЕ ВТ КАК Т\n\t|\tПО ИСТИНА\"";
+    let code = format!("{DOC}Процедура П()\n\tЗапрос = Новый Запрос({text});\n\tВыборка = Запрос.Выполнить().Выбрать();\n\tПока Выборка.Следующий() Цикл\n\t\tД = СтрДлина(Выборка.Курс);\n\t\tН = СтрДлина(Выборка.Наименование);\n\t\tК = Выборка.Валюта.Курс + Выборка.Записей;\n\t\tХ = Выборка.Валюта.Нет;\n\t\tГ = Год(Выборка.Дата);\n\t\tЧ = СтрДлина(Выборка.Что) + Выборка.Что;\n\tКонецЦикла;\n\tДля Каждого Стр Из Запрос.Выполнить().Выгрузить() Цикл\n\t\tС = СтрДлина(Стр.Курс);\n\t\tС = СтрДлина(Стр.Наименование);\n\tКонецЦикла;\nКонецПроцедуры\n");
+    let f = found(&code);
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    // a number to СтрДлина from the selection and from the table, a field the catalog does not have; the
+    // name, the date with ЕСТЬNULL and a column of a temporary table are fine
+    assert_eq!(r, [infer::INVOCATION_PARAMETER_TYPE, infer::PROPERTY_NOT_FOUND, infer::INVOCATION_PARAMETER_TYPE], "{f:#?}");
+    assert!(f[1].1.contains("СправочникСсылка.Валюты"), "{f:#?}");
+}
