@@ -2,6 +2,22 @@
 
 ## Next
 
+- **Check window: subsystem filter** (ST-21): the check report lists the configuration's subsystems (XML dump and
+  EDT, nested ones too) and each module's subsystems; «Subsystem: all ▾» next to the rule picker, with a filter chip. A
+  subsystem includes its nested ones; old reports still open.
+- **Strict typing, further** (ST-29): form properties without `ЭтаФорма.`, temporary tables of a query batch,
+  `ОБЪЕДИНИТЬ`, and query text built from variables in one method. On a large configuration: 98 new findings, all
+  checked true; on the extension none new. Fixed on the way: a select list starting with a string, `ИТОГИ` columns,
+  a variable passed to a method of the module that assigns it.
+- **Window speed** (ST-24): the editor keeps its coloured text instead of making it every frame (scrolling 6 800 lines:
+  worst frame 30 → 9 ms), «Magic» aligns in the background, the base list no longer looks at the disk for every row
+  every frame (1 000 bases: search 22 → 10 ms). `scripts/frames-test.sh` runs the window on large synthetic data in a
+  container and fails on a frame over 50 ms.
+- **Settings written safely by the window and the CLI together**: a test showed 341 of 450 changes lost when three
+  processes saved the release settings; now every write takes a file lock, re-reads the file and uses its own temp
+  name (also the window's settings, the Reader's settings and the first-start move of the folder).
+- xml2edt no longer writes `<width>0</width>` for a chart field, as EDT exports it.
+- Docs: architecture decisions 0001–0005 restored in `docs/adr`; `onec-reader-ui` on the architecture page.
 - **«Проверка кода» as in the approved mockup** (ST-21): three counters that filter (errors, warnings, style and
   hints); three tabs of one filter: «By rule» (opens first: rule, severity, findings, share, modules; export to JSON),
   «By module», and the findings grouped by module in pages of 200 (100/500) with numbered page buttons; a rule picker,
