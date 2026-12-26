@@ -3445,7 +3445,7 @@ dependencies = [
 
 [[package]]
 name = "onestudio"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "anyhow",
  "dirs",
@@ -3469,7 +3469,7 @@ dependencies = [
 
 [[package]]
 name = "onestudio-cli"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "anyhow",
  "clap",

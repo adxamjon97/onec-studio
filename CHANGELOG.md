@@ -1,7 +1,14 @@
 # CHANGELOG — 1Studio
 
-## Next
+## 0.19.0 — 26.12.2026
 
+- **Release tree in «Загрузки» draws only the rows in sight**: the open tree is one list of rows kept until the catalog,
+  the search or the open groups change; with 3 000 products and 1 000 versions no frame after start is over 8 ms. A
+  product chosen from outside (`--product`, «Установить платформу») is scrolled into view. The search field's «×» no
+  longer covers the next button (the shared search field leaves room for itself).
+- **ibases.v8i and the MCP workspaces written under a lock**: race tests lost 108 of 181 bases and 195 of 300
+  workspaces with three processes; now each change takes a lock, re-reads the file and writes through its own temp
+  name (1C's own launcher does not take our lock). The list keeps its BOM and line breaks.
 - **Check window: subsystem filter** (ST-21): the check report lists the configuration's subsystems (XML dump and
   EDT, nested ones too) and each module's subsystems; «Subsystem: all ▾» next to the rule picker, with a filter chip. A
   subsystem includes its nested ones; old reports still open.
