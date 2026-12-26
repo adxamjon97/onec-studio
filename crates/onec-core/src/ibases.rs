@@ -1,6 +1,7 @@
 //! `ibases.v8i`: the infobase list 1C's own launcher keeps. Read as an INI file (UTF-8 with or
 //! without a BOM, or UTF-16LE); written back line by line so everything we do not touch stays as it
-//! was. Every write keeps the previous file as `ibases.v8i.bak` and replaces the list atomically.
+//! was. Every write keeps the previous file as `ibases.v8i.bak` and replaces the list atomically; our own
+//! processes change it one at a time under a lock (see `change_raw`), which 1C's launcher does not take.
 //!
 //! One module for 1C_Launcher (full records: connection, client, parameters; create and update)
 //! and 1C_Loader (a list view without credentials; add an existing base, remove from the list).
@@ -8,6 +9,7 @@
 
 use crate::Result;
 use crate::folders::read_1c_text;
+use crate::fsutil;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -254,22 +256,31 @@ fn read_raw(path: &Path) -> Raw {
     }
 }
 
+/// Reads the list, lets `f` change it and writes it back, holding [`fsutil::locked`] on `.ibases.v8i.lock`
+/// the whole time: the list is re-read under the lock, so a change another of our processes (the window,
+/// the CLI, the MCP server) made in between is never wiped out. The lock only orders our own processes:
+/// 1C's launcher does not know it and may still rewrite the list at any moment, as it always could.
+/// When `f` refuses, nothing is written.
+fn change_raw(path: &Path, f: impl FnOnce(&mut Raw) -> Result<()>) -> Result<()> {
+    fsutil::locked(path, || {
+        let mut raw = read_raw(path);
+        f(&mut raw)?;
+        write_raw(path, &raw)
+    })
+    .map_err(|e| format!("{}: {e}", path.display()))?
+}
+
 /// Writes the list back (UTF-8 with a BOM, as 1C does) after copying the old one to `.bak`;
-/// the new text goes to a temporary file first, then replaces the list in one step.
+/// the new text goes to a temporary file of this process first ([`fsutil::write_atomic`]), then replaces
+/// the list in one step. Call it only inside [`change_raw`].
 fn write_raw(path: &Path, raw: &Raw) -> Result<()> {
     if path.exists() {
         let mut bak = path.as_os_str().to_owned();
         bak.push(".bak");
         std::fs::copy(path, PathBuf::from(bak)).map_err(|e| format!("резервная копия списка: {e}"))?;
-    } else if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     let text = format!("\u{feff}{}{}", raw.lines.join(raw.nl), raw.nl);
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    fsutil::write_atomic(path, text.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn check_name(name: &str) -> Result<()> {
@@ -298,33 +309,34 @@ pub fn save_infobase(path: &Path, name: &str, fields: &[(&str, &str)], create: b
         return Err("перевод строки в значении недопустим".into());
     }
     check_name(name)?;
-    let mut raw = read_raw(path);
-    match (create, section_range(&raw.lines, name)) {
-        (true, Some(_)) => return Err(format!("база «{name}» уже есть в списке")),
-        (false, None) => return Err(format!("базы «{name}» нет в списке")),
-        (true, None) => {
-            raw.lines.push(format!("[{name}]"));
-            raw.lines.push(format!("ID={}", uuid::Uuid::new_v4()));
-            raw.lines.extend(
-                fields
-                    .iter()
-                    .filter(|(_, v)| !v.is_empty())
-                    .map(|(k, v)| format!("{k}={v}")),
-            );
-        }
-        (false, Some((at, end))) => {
-            let start = at + 1;
-            let mut sec: Vec<String> = raw.lines[start..end].to_vec();
-            for (k, v) in fields {
-                sec.retain(|l| !l.split('=').next().is_some_and(|key| key.trim().eq_ignore_ascii_case(k)));
-                if !v.is_empty() {
-                    sec.push(format!("{k}={v}"));
-                }
+    change_raw(path, |raw| {
+        match (create, section_range(&raw.lines, name)) {
+            (true, Some(_)) => return Err(format!("база «{name}» уже есть в списке")),
+            (false, None) => return Err(format!("базы «{name}» нет в списке")),
+            (true, None) => {
+                raw.lines.push(format!("[{name}]"));
+                raw.lines.push(format!("ID={}", uuid::Uuid::new_v4()));
+                raw.lines.extend(
+                    fields
+                        .iter()
+                        .filter(|(_, v)| !v.is_empty())
+                        .map(|(k, v)| format!("{k}={v}")),
+                );
             }
-            raw.lines.splice(start..end, sec);
+            (false, Some((at, end))) => {
+                let start = at + 1;
+                let mut sec: Vec<String> = raw.lines[start..end].to_vec();
+                for (k, v) in fields {
+                    sec.retain(|l| !l.split('=').next().is_some_and(|key| key.trim().eq_ignore_ascii_case(k)));
+                    if !v.is_empty() {
+                        sec.push(format!("{k}={v}"));
+                    }
+                }
+                raw.lines.splice(start..end, sec);
+            }
         }
-    }
-    write_raw(path, &raw)
+        Ok(())
+    })
 }
 
 /// Adds an existing base to the list with 1C's usual keys (the base itself is not created or touched).
@@ -353,10 +365,11 @@ pub fn add_infobase(path: &Path, name: &str, connect: &str, folder: &str) -> Res
 
 /// Removes a base from the list only: its files stay where they are.
 pub fn remove_infobase(path: &Path, name: &str) -> Result<()> {
-    let mut raw = read_raw(path);
-    let (at, end) = section_range(&raw.lines, name).ok_or_else(|| format!("базы «{name}» нет в списке"))?;
-    raw.lines.drain(at..end);
-    write_raw(path, &raw)
+    change_raw(path, |raw| {
+        let (at, end) = section_range(&raw.lines, name).ok_or_else(|| format!("базы «{name}» нет в списке"))?;
+        raw.lines.drain(at..end);
+        Ok(())
+    })
 }
 
 /// Where a base is: what the edit form changes in `Connect=` (other keys of it, `Usr`/`Pwd` too, stay as they are).
@@ -435,34 +448,35 @@ pub fn edit_infobase(path: &Path, name: &str, e: &BaseEdit) -> Result<()> {
     if !e.version.trim().is_empty() && !e.version.trim().chars().all(|c| c.is_ascii_digit() || c == '.') {
         return Err(format!("версия платформы {:?}: нужна маска вида 8.3 или 8.3.24", e.version.trim()));
     }
-    let mut raw = read_raw(path);
-    let (at, end) = section_range(&raw.lines, name).ok_or_else(|| format!("базы «{name}» нет в списке"))?;
-    if new_name != name && section_range(&raw.lines, new_name).is_some() {
-        return Err(format!("база «{new_name}» уже есть в списке"));
-    }
-    let mut sec: Vec<String> = raw.lines[at + 1..end].to_vec();
-    let key_of = |l: &str| l.split('=').next().unwrap_or("").trim().to_lowercase();
-    if let Some(loc) = &e.location {
-        let i = sec.iter().position(|l| key_of(l) == "connect").ok_or("у базы нет строки Connect")?;
-        let old = sec[i].split_once('=').map(|x| x.1).unwrap_or("").to_string();
-        sec[i] = format!("Connect={}", new_connect(&old, loc)?);
-    }
-    let folder = if e.folder.trim().is_empty() { "/".to_string() } else { e.folder.trim().to_string() };
-    let folder = if folder.starts_with('/') { folder } else { format!("/{folder}") };
-    for (k, v) in [("Folder", folder.as_str()), ("Version", e.version.trim()), ("App", e.app.trim()), ("AdditionalParameters", e.params.trim())] {
-        let lk = k.to_lowercase();
-        match sec.iter().position(|l| key_of(l) == lk) {
-            Some(i) if v.is_empty() => {
-                sec.remove(i);
-            }
-            Some(i) => sec[i] = format!("{k}={v}"),
-            None if !v.is_empty() => sec.push(format!("{k}={v}")),
-            None => {}
+    change_raw(path, |raw| {
+        let (at, end) = section_range(&raw.lines, name).ok_or_else(|| format!("базы «{name}» нет в списке"))?;
+        if new_name != name && section_range(&raw.lines, new_name).is_some() {
+            return Err(format!("база «{new_name}» уже есть в списке"));
         }
-    }
-    raw.lines[at] = format!("[{new_name}]");
-    raw.lines.splice(at + 1..end, sec);
-    write_raw(path, &raw)
+        let mut sec: Vec<String> = raw.lines[at + 1..end].to_vec();
+        let key_of = |l: &str| l.split('=').next().unwrap_or("").trim().to_lowercase();
+        if let Some(loc) = &e.location {
+            let i = sec.iter().position(|l| key_of(l) == "connect").ok_or("у базы нет строки Connect")?;
+            let old = sec[i].split_once('=').map(|x| x.1).unwrap_or("").to_string();
+            sec[i] = format!("Connect={}", new_connect(&old, loc)?);
+        }
+        let folder = if e.folder.trim().is_empty() { "/".to_string() } else { e.folder.trim().to_string() };
+        let folder = if folder.starts_with('/') { folder } else { format!("/{folder}") };
+        for (k, v) in [("Folder", folder.as_str()), ("Version", e.version.trim()), ("App", e.app.trim()), ("AdditionalParameters", e.params.trim())] {
+            let lk = k.to_lowercase();
+            match sec.iter().position(|l| key_of(l) == lk) {
+                Some(i) if v.is_empty() => {
+                    sec.remove(i);
+                }
+                Some(i) => sec[i] = format!("{k}={v}"),
+                None if !v.is_empty() => sec.push(format!("{k}={v}")),
+                None => {}
+            }
+        }
+        raw.lines[at] = format!("[{new_name}]");
+        raw.lines.splice(at + 1..end, sec);
+        Ok(())
+    })
 }
 
 /// 1C's quoted value syntax cannot carry a quote inside a value.
