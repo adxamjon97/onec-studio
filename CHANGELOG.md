@@ -2,11 +2,13 @@
 
 ## Next
 
-- **«Проверка кода» on a large report** (ST-21): the findings are a table in pages of 200 rows («First», «Back»,
-  «Forward», «Last», «Shown N–M of K»), with buttons by severity and their counts (blockers and critical findings
-  on by default; major, minor and info on request) and one search by rule, module and text. The filter and the
-  pages are made once per change, not per frame: the 329 000 findings of the test configuration no longer slow the
-  window down. The report keeps one path per module instead of one per finding.
+- **«Проверка кода» as in the approved mockup** (ST-21): three counters that filter (errors, warnings, style and
+  hints); three tabs of one filter: «By rule» (opens first: rule, severity, findings, share, modules; export to JSON),
+  «By module», and the findings grouped by module in pages of 200 (100/500) with numbered page buttons; a rule picker,
+  filter chips with «Reset all»; the module on the right at the line of the finding, with BSL colours, and F8 /
+  Shift+F8 to the next / previous finding. The report (165 MB, 387 000 findings on a large configuration, 0.9 s to read)
+  is read and filtered off the window's thread: a filter 9 ms, a search 25 ms, the window keeps its frame rate. Findings
+  of a module are by line.
 - cf → XML of a large configuration in one thread: peak memory 0.87–1.03 → 0.72 GB (ibcmd 0.73 GB), the same files
   (ST-38c). The file is mapped to find its streams instead of read whole, and a binary template (drivers of 30–100 MB)
   is decoded straight from its stream instead of through four copies of itself.

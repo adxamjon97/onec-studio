@@ -239,31 +239,14 @@ cf/cfe/epf/erf ↔ XML-выгрузка ↔ проект EDT, без платф�
 Выберите, что проверить	Choose what to check	Nimani tekşirişni tanlang
 Замечания появятся здесь; щелчок — строка модуля	Issues will appear here; click to go to the module line	Eslatmalar şu yerda paydo böladi; bosiş — modul qatori
 Текст модуля	Module text	Modul matni
-Поиск: правило, модуль, текст	Search: rule, module, text	Qidiruv: qoida, modul, matn
-замечаний {}	findings {}	eslatmalar {}
 проверено за {}	checked in {}	{} da tekşirildi
-Показано {}–{} из {}	Showing {}–{} of {}	{}–{} körsatilmoqda, jami {}
 Нет замечаний по фильтру	No findings match the filter	Filtrga mos eslatma yöq
-Блокирующие	Blockers	Bloklovçilar
-Критичные	Critical	Kritiklar
-Важные	Major	Muhimlar
-Мелкие	Minor	Maydalar
-Инфо	Info	Info
-Блокирующая	Blocker	Bloklovçi
-Критичная	Critical	Kritik
-Важная	Major	Muhim
-Мелкая	Minor	Mayda
 Важность	Severity	Muhimlik
 Правило	Rule	Qoida
 Строка	Line	Qator
 Первая	First	Birinçi
-Назад	Back	Orqaga
-Вперёд	Forward	Oldinga
-Последняя	Last	Oxirgi
 Выберите замечание	Select an issue	Eslatmani tanlang
 Здесь откроется модуль на строке замечания	The module will open here at the issue line	Bu yerda modul eslatma qatorida oçiladi
-Открыть модуль в редакторе	Open module in editor	Modulni muharrirda oçiş
-файлов {} · ошибок {} · предложений {} · {}	files {} · errors {} · suggestions {} · {}	fayllar {} · xatolar {} · takliflar {} · {}
 код {}: {}	code {}: {}	kod {}: {}
 Проверка · {}	Check · {}	Tekşiruv · {}
 файлов {}	files {}	fayllar {}
@@ -1113,3 +1096,46 @@ git add и git commit отмеченных файлов; отправку (push)
 Таблицы: {}. Ctrl+Z — вернуть как было	Tables: {}. Ctrl+Z to undo	Jadvallar: {}. Ctrl+Z — avvalgi holatga qaytariş
 Номера пакетов сдвинулись: проверьте ВыполнитьПакет()	The batch numbers moved: check ВыполнитьПакет()	Paket raqamlari siljidi: ВыполнитьПакет() ni tekşiring
 УНИЧТОЖИТЬ расставлены	DROP placed	УНИЧТОЖИТЬ qöyildi
+F8; предыдущее — Shift+F8	F8; previous — Shift+F8	F8; oldingisi — Shift+F8
+замечаний: {}	findings: {}	eslatmalar: {}
+замечаний: {} · модулей: {}	findings: {} · modules: {}	eslatmalar: {} · modullar: {}
+модулей: {} · по числу замечаний	modules: {} · by number of findings	modullar: {} · eslatmalar soni böyiça
+на странице: {}	per page: {}	sahifada: {}
+правил: {} · по числу замечаний	rules: {} · by number of findings	qoidalar: {} · eslatmalar soni böyiça
+Все правила	All rules	Barça qoidalar
+Выгрузить в JSON	Export to JSON	JSON ga çiqariş
+Доля	Share	Uluş
+Замечаний	Findings	Eslatmalar
+Замечания	Findings	Eslatmalar
+Здесь откроется модуль на строке замечания; F8 — следующее	The module opens here at the line of the finding; F8 — the next one	Bu yerda modul eslatma qatorida oçiladi; F8 — keyingisi
+Измените поиск или сбросьте фильтры	Change the search or reset the filters	Qidiruvni özgartiring yoki filtrlarni tozalang
+Модулей	Modules	Modullar
+Не удалось сохранить	Could not save	Saqlab bölmadi
+Нет замечаний	No findings	Eslatmalar yöq
+Открыть в редакторе	Open in editor	Muharrirda oçiş
+Открыть модуль в редакторе системы	Open the module in the system editor	Modulni tizim muharririda oçiş
+Ошибки	Errors	Xatolar
+По модулям	By module	Modullar böyiça
+По правилам	By rule	Qoidalar böyiça
+Показаны {}–{} из {}	Showing {}–{} of {}	{}–{} körsatilgan, jami {}
+Правило или описание	Rule or description	Qoida yoki tavsif
+Предупреждение	Warning	Ogohlantiriş
+Предупреждения	Warnings	Ogohlantirişlar
+Предыдущая страница	Previous page	Oldingi sahifa
+Сбросить все	Reset all	Hammasini tozalaş
+Следующая страница	Next page	Keyingi sahifa
+Следующее замечание	Next finding	Keyingi eslatma
+Стиль	Style	Uslub
+Стиль и подсказки	Style and hints	Uslub va maslahatlar
+Таблица правил сохранена	Rule table saved	Qoidalar jadvali saqlandi
+Убрать этот фильтр	Remove this filter	Bu filtrni olib taşlaş
+Файл, правило, текст	File, rule, text	Fayl, qoida, matn
+Фильтры:	Filters:	Filtrlar:
+Читаю отчёт…	Reading the report…	Hisobot öqilmoqda…
+Щелчок по модулю — его замечания	Click a module for its findings	Modulni bosing — uning eslatmalari
+Щелчок по правилу — его замечания	Click a rule for its findings	Qoidani bosing — uning eslatmalari
+Щелчок — показать все	Click to show all	Bosing — hammasini körsatiş
+Щелчок — только эти	Click to show only these	Bosing — faqat şular
+все	all	hammasi
+всего замечаний: {}	findings in all: {}	jami eslatmalar: {}
+файлов {} · ошибок {} · предупреждений {} · стиль {} · {}	files {} · errors {} · warnings {} · style {} · {}	fayllar {} · xatolar {} · ogohlantirişlar {} · uslub {} · {}

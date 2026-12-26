@@ -108,7 +108,11 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 .bsl fayllar va butun loyihalarni edtconv check qoidalari bilan tekşiradi: xatolar va ogohlantirişlar, HTML hisobot.
 ## Qanday tekşiriladi
 - Fayl, XML eksport jildi yoki EDT loyihasini körsating va «Tekşiriş» ni bosing. Tekşiruv vaqti oldindan baholanadi.
-- Eslatmalar 200 qatorli sahifalar jadvalida («Birinçi», «Orqaga», «Oldinga», «Oxirgi»): muhimlik böyiça hisoblagiçli tugmalar (sukut böyiça bloklovçi va kritiklar yoqilgan), qoida, modul va matn böyiça qidiruv; bosilsa modul kerakli satrda oçiladi.
+- Yuqorida uçta hisoblagiç: «Xatolar», «Ogohlantirişlar», «Uslub va maslahatlar»; hisoblagiç bosilsa faqat uning eslatmalari qoladi, yana bosilsa hammasi körinadi. Pastda bitta filtrning uçta yorliği:
+  - «Qoidalar böyiça» (birinçi oçiladi): qoida, muhimlik, eslatmalar soni, uluşi va modullar soni; qoida bosilsa uning eslatmalari; «JSON ga çiqariş» jadvalni faylga saqlaydi;
+  - «Modullar böyiça»: har bir modul va uning xatolari, ogohlantirişlari, uslubi; bosilsa modul eslatmalari;
+  - «Eslatmalar»: fayl, qoida va matn böyiça qidiruv, qoida tanlaş, modullar böyiça guruhlangan eslatmalar 200 talik sahifalarda (pastda öngda 100 yoki 500). Yoqilgan filtrlar röyxat ustida körinadi; «×» bittasini, «Hammasini tozalaş» hammasini olib taşlaydi.
+- Eslatma bosilsa öngda modul uning qatorida oçiladi; F8 — keyingi eslatma, Shift+F8 — oldingisi; «Muharrirda oçiş» faylni tizim muharririda oçadi. Hisobot oyna oqimidan taşqarida öqiladi va filtrlanadi: katta konfiguratsiyaning 387 000 eslatmasi oynani sekinlaştirmaydi.
 ## Qoidalar
 - Öz qoidalaringiz loyihaning .edtconv/rules jildida (JSON) turadi va avtomatik olinadi.
 - Qatʼiy turlaş (`//@strict-types`): ifoda turlari EDT dagi kabi çiqariladi — platforma turlari va funksiyalari (ruscha va inglizça nomlar), konfiguratsiya obyektlari, forma modullari (rekvizitlar, `ЭтаФорма`, `Элементы`), sörov ustunlari turlari bilan; nomaʼlum turlar tekşirilmaydi. Batafsil: [strict-types.md](../strict-types.md) (rusça).
