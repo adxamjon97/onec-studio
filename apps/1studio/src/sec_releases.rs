@@ -11,7 +11,7 @@ use eframe::egui::{self, Rect, pos2, vec2};
 use onec_releases::App as Loader;
 use onec_releases::library::LibraryInfo;
 use onec_releases::model::{FileEntry, Kind, Product, ReleaseStatus};
-use onec_reader_ui::theme::{GAP, T_META, T_SMALL, T_TITLE, TOP};
+use onec_reader_ui::theme::{CTRL, GAP, T_META, T_SMALL, T_TITLE, TOP};
 use onec_reader_ui::{icons, kit};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -42,6 +42,14 @@ pub struct Releases {
     pub product: Option<String>,
     /// studio: the unfolded groups of the tree of the catalog.
     pub tree_open: std::collections::HashSet<String>,
+    /// The rows of the open tree with their tops, and the key they were made for (`TreeKey`): made again
+    /// only when the catalog, the search, the open groups or the versions of the open product change.
+    tree: Option<(u64, TreeLayout)>,
+    /// Bumped when the list of products is replaced (a part of `TreeKey`).
+    catalog_gen: u64,
+    /// The selected product the tree was last scrolled to: another one (the command line, «Установить
+    /// платформу» in «Базы») scrolls the tree to it once.
+    tree_seen: Option<String>,
     statuses: Vec<ReleaseStatus>,
     version: Option<String>,
     files: Vec<FileEntry>,
@@ -91,6 +99,9 @@ impl Releases {
             query: String::new(),
             product: None,
             tree_open: Default::default(),
+            tree: None,
+            catalog_gen: 0,
+            tree_seen: None,
             statuses: vec![],
             version: None,
             files: vec![],
@@ -265,6 +276,147 @@ pub fn tree_path(products: &[Product], nick: &str) -> Vec<String> {
     vec![key.to_string(), format!("{key}/{fam}"), format!("p:{nick}")]
 }
 
+/// A drawn row of the open tree: the rows of `catalog_tree` and, under the open product, its versions.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TreeRow {
+    Group { key: String, title: String, count: usize, open: bool, depth: u8 },
+    /// A product: its index in the list of products.
+    Product { at: usize, depth: u8 },
+    /// «Версии…» while the versions of the open product are read.
+    Loading { depth: u8 },
+    /// A version of the open product: its index in the statuses.
+    Version { at: usize, depth: u8 },
+    /// The button «Версии с сайта».
+    Refresh { depth: u8 },
+}
+
+impl TreeRow {
+    /// The height of the row (without the gap between rows).
+    pub fn height(&self) -> f32 {
+        match self {
+            TreeRow::Group { .. } | TreeRow::Refresh { .. } => 28.0,
+            TreeRow::Product { .. } => 44.0,
+            TreeRow::Version { .. } => 32.0,
+            TreeRow::Loading { .. } => 20.0,
+        }
+    }
+}
+
+/// The rows of the open tree with their tops: `tops[i]` is the top of row `i`, the last one is past the end.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TreeLayout {
+    pub rows: Vec<TreeRow>,
+    pub tops: Vec<f32>,
+}
+
+impl TreeLayout {
+    pub fn new(rows: Vec<TreeRow>, gap: f32) -> TreeLayout {
+        let tops = row_tops(&rows, gap);
+        TreeLayout { rows, tops }
+    }
+
+    /// The height of all the rows.
+    pub fn height(&self, gap: f32) -> f32 {
+        if self.rows.is_empty() { 0.0 } else { self.tops[self.rows.len()] - gap }
+    }
+
+    /// The row of a product.
+    pub fn product_row(&self, at: usize) -> Option<usize> {
+        self.rows.iter().position(|r| matches!(r, TreeRow::Product { at: a, .. } if *a == at))
+    }
+}
+
+/// The open tree as a flat list of rows: the catalog filtered by `query` (`catalog_tree`), under the product
+/// `unfolded` its `versions` (with «Версии…» first while `loading`, and the button «Версии с сайта» last when not).
+pub fn tree_rows(
+    products: &[Product],
+    query: &str,
+    open: &std::collections::HashSet<String>,
+    unfolded: Option<&str>,
+    versions: usize,
+    loading: bool,
+) -> Vec<TreeRow> {
+    let found = filter_products(products, query);
+    let searching = !query.trim().is_empty();
+    let at: std::collections::HashMap<&str, usize> = products.iter().enumerate().map(|(i, p)| (p.nick.as_str(), i)).collect();
+    let mut out = Vec::new();
+    for row in catalog_tree(&found, open, searching) {
+        match row {
+            CatalogRow::Group { key, title, count, open, depth } => out.push(TreeRow::Group { key, title, count, open, depth }),
+            CatalogRow::Product { nick, depth } => {
+                let Some(&i) = at.get(nick.as_str()) else { continue };
+                out.push(TreeRow::Product { at: i, depth });
+                if unfolded != Some(nick.as_str()) {
+                    continue;
+                }
+                let d = depth + 1;
+                if loading {
+                    out.push(TreeRow::Loading { depth: d });
+                }
+                out.extend((0..versions).map(|v| TreeRow::Version { at: v, depth: d }));
+                if !loading {
+                    out.push(TreeRow::Refresh { depth: d });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The tops of the rows one under another with `gap` between them; one more value — past the last row.
+pub fn row_tops(rows: &[TreeRow], gap: f32) -> Vec<f32> {
+    let mut tops = Vec::with_capacity(rows.len() + 1);
+    let mut y = 0.0;
+    tops.push(y);
+    for r in rows {
+        y += r.height() + gap;
+        tops.push(y);
+    }
+    tops
+}
+
+/// The rows seen between `top` and `bottom` (binary search over the tops of `row_tops`).
+pub fn visible_rows(tops: &[f32], gap: f32, top: f32, bottom: f32) -> std::ops::Range<usize> {
+    let n = tops.len().saturating_sub(1);
+    if n == 0 || bottom <= top {
+        return 0..0;
+    }
+    // the first row whose bottom is below `top`, the first row whose top is at `bottom` or lower
+    let start = tops[1..].partition_point(|&t| t - gap <= top);
+    let end = tops[..n].partition_point(|&t| t < bottom);
+    start..end.max(start)
+}
+
+/// What the rows of the tree depend on: the search, the list of products (its generation and length), the open
+/// groups, the selected product, the number of its versions, whether they are being read, the gap between rows.
+pub struct TreeKey<'a> {
+    pub query: &'a str,
+    pub catalog_gen: u64,
+    pub products: usize,
+    pub open: &'a std::collections::HashSet<String>,
+    pub product: Option<&'a str>,
+    pub versions: usize,
+    pub loading: bool,
+    pub gap: f32,
+}
+
+impl TreeKey<'_> {
+    /// All of it as one number (the open set in any order gives the same).
+    pub fn hash(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let one = |v: &dyn Fn(&mut std::collections::hash_map::DefaultHasher)| {
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            v(&mut h);
+            h.finish()
+        };
+        // the set in any order: a sum of the hashes of its keys
+        let set = self.open.iter().fold(0u64, |a, k| a.wrapping_add(one(&|h| k.hash(h))));
+        one(&|h| {
+            (self.query, self.catalog_gen, self.products, set, self.open.len(), self.product, self.versions, self.loading, self.gap.to_bits()).hash(h);
+        })
+    }
+}
+
 fn kind_label(k: Kind) -> &'static str {
     match k {
         Kind::Platform => tr("платформа"),
@@ -341,7 +493,10 @@ impl Studio {
         if let Some(res) = r.products_task.as_mut().and_then(Task::poll) {
             r.products_task = None;
             match res {
-                Ok(p) => r.products = p,
+                Ok(p) => {
+                    r.products = p;
+                    r.catalog_gen += 1;
+                }
                 Err(e) => r.error = Some(e),
             }
         }
@@ -487,7 +642,10 @@ impl Studio {
         let c = Rect::from_min_max(pos2(a.right() + GAP, body.top()), body.max);
         let mut u = widgets::card(ui, &fx, a);
         u.horizontal(|ui| {
-            kit::search(ui, id("prod-search"), &mut self.releases.query, tr("Продукт"), ui.available_width() - 76.0);
+            // the field leaves room for the two buttons after it (and the gaps before them), so its «×» never
+            // runs under «Свернуть всё дерево»
+            let buttons = 2.0 * (CTRL + ui.spacing().item_spacing.x);
+            kit::search(ui, id("prod-search"), &mut self.releases.query, tr("Продукт"), (ui.available_width() - buttons).max(120.0));
             if kit::icon_btn(icons::MINIMIZE_2, tr("Свернуть всё дерево")).show(ui).clicked() {
                 self.releases.tree_open.clear();
             }
@@ -505,18 +663,53 @@ impl Studio {
         if let Some(e) = &self.releases.error {
             u.label(egui::RichText::new(e).font(kit::sans(T_SMALL)).color(l.bad));
         }
-        let found = filter_products(&self.releases.products, &self.releases.query);
-        let searching = !self.releases.query.trim().is_empty();
-        let rows = catalog_tree(&found, &self.releases.tree_open, searching);
-        let by_nick: std::collections::HashMap<&str, &Product> = found.iter().map(|p| (p.nick.as_str(), *p)).collect();
+        // the rows of the open tree: made again only when what they depend on changes (`TreeKey`)
+        let gap = u.spacing().item_spacing.y;
+        let r = &self.releases;
+        let loading = r.status_task.is_some();
+        let key = TreeKey {
+            query: &r.query,
+            catalog_gen: r.catalog_gen,
+            products: r.products.len(),
+            open: &r.tree_open,
+            product: r.product.as_deref(),
+            versions: r.statuses.len(),
+            loading,
+            gap,
+        }
+        .hash();
+        let tree = match self.releases.tree.take() {
+            Some((k, t)) if k == key => t,
+            _ => {
+                let r = &self.releases;
+                let unfolded = r.product.as_deref().filter(|n| r.tree_open.contains(&format!("p:{n}")));
+                TreeLayout::new(tree_rows(&r.products, &r.query, &r.tree_open, unfolded, r.statuses.len(), loading), gap)
+            }
+        };
+        let mut area = egui::ScrollArea::vertical().id_salt("catalog-tree").auto_shrink([false, false]);
+        // a product selected from elsewhere (the command line, «Базы»): the tree is scrolled to it once
+        if self.releases.tree_seen != self.releases.product && !self.releases.products.is_empty() {
+            let row = self.releases.product.as_deref().and_then(|n| self.releases.products.iter().position(|p| p.nick == n)).and_then(|at| tree.product_row(at));
+            if let Some(i) = row {
+                area = area.vertical_scroll_offset((tree.tops[i] - u.available_height() / 3.0).max(0.0));
+            }
+            self.releases.tree_seen = self.releases.product.clone();
+        }
         let mut toggle: Option<String> = None;
         let mut open_p: Option<String> = None;
         let mut pick_v: Option<String> = None;
         let mut refresh_v: Option<String> = None;
-        egui::ScrollArea::vertical().id_salt("catalog-tree").auto_shrink([false, false]).show(&mut u, |ui| {
-            for row in &rows {
-                match row {
-                    CatalogRow::Group { key, title, count, open, depth } => {
+        let r = &self.releases;
+        let open_nick = r.product.as_deref().unwrap_or_default();
+        area.show_viewport(&mut u, |ui, view| {
+            // only the rows seen are laid out and drawn; the area knows the height of all of them
+            ui.set_height(tree.height(gap));
+            let (origin, width) = (ui.max_rect().min, ui.max_rect().width());
+            for i in visible_rows(&tree.tops, gap, view.top(), view.bottom()) {
+                let row = &tree.rows[i];
+                let rect = Rect::from_min_size(origin + vec2(0.0, tree.tops[i]), vec2(width, row.height()));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| match row {
+                    TreeRow::Group { key, title, count, open, depth } => {
                         ui.horizontal(|ui| {
                             ui.add_space(*depth as f32 * 16.0);
                             if widgets::folder_row(ui, title, *count, *open).clicked() {
@@ -524,66 +717,64 @@ impl Studio {
                             }
                         });
                     }
-                    CatalogRow::Product { nick, depth } => {
-                        let Some(p) = by_nick.get(nick.as_str()) else { continue };
+                    TreeRow::Product { at, depth } => {
+                        let p = &r.products[*at];
                         let glyph = match p.kind {
                             Kind::Platform => icons::HARD_DRIVE,
                             Kind::Edt => icons::BRACES,
                             Kind::Config => icons::PACKAGE,
                             Kind::Other => icons::FILE,
                         };
-                        let title = if p.name.is_empty() { p.nick.clone() } else { p.name.clone() };
-                        let sel = self.releases.product.as_deref() == Some(p.nick.as_str());
-                        let unfolded = sel && self.releases.tree_open.contains(&format!("p:{nick}"));
+                        let title = if p.name.is_empty() { &p.nick } else { &p.name };
+                        let sel = r.product.as_deref() == Some(p.nick.as_str());
+                        let unfolded = sel && r.tree_open.contains(&format!("p:{}", p.nick));
                         let mark = if unfolded { "▾" } else { "▸" };
                         let right = format!("{} {mark}", p.latest);
-                        if (Row { glyph, title: &title, sub: &p.nick, right: &right, right_color: None, selected: sel, dim: false, indent: *depth as f32 * 16.0 })
+                        if (Row { glyph, title, sub: &p.nick, right: &right, right_color: None, selected: sel, dim: false, indent: *depth as f32 * 16.0 })
                             .show(ui, id(("prod", &p.nick)))
                             .clicked()
                         {
                             open_p = Some(p.nick.clone());
                         }
-                        if !unfolded {
-                            continue;
-                        }
-                        // the versions of the open product
-                        let indent = (*depth as f32 + 1.0) * 16.0;
-                        if self.releases.status_task.is_some() {
-                            ui.horizontal(|ui| {
-                                ui.add_space(indent + 10.0);
-                                ui.label(egui::RichText::new(tr("Версии…")).font(kit::sans(T_META)).color(l.text3));
-                            });
-                        }
-                        for st in &self.releases.statuses {
-                            let (state, color) = if st.installed {
-                                (tr("установлена"), Some(l.ok))
-                            } else if st.downloaded {
-                                (tr("скачана"), Some(l.accent))
-                            } else if st.newer {
-                                (tr("новее"), Some(l.warn))
-                            } else {
-                                ("", None)
-                            };
-                            let vsel = self.releases.version.as_deref() == Some(st.release.version.as_str());
-                            if (Row { glyph: icons::TAG, title: &st.release.version, sub: "", right: state, right_color: color, selected: vsel, dim: false, indent })
-                                .show(ui, id(("ver", nick, &st.release.version)))
-                                .clicked()
-                            {
-                                pick_v = Some(st.release.version.clone());
-                            }
-                        }
-                        if self.releases.status_task.is_none() {
-                            ui.horizontal(|ui| {
-                                ui.add_space(indent + 8.0);
-                                if kit::btn(tr("Версии с сайта")).small().ghost().icon(icons::REFRESH_CW).show(ui).clicked() {
-                                    refresh_v = Some(nick.clone());
-                                }
-                            });
+                    }
+                    TreeRow::Loading { depth } => {
+                        ui.horizontal(|ui| {
+                            ui.add_space(*depth as f32 * 16.0 + 10.0);
+                            ui.label(egui::RichText::new(tr("Версии…")).font(kit::sans(T_META)).color(l.text3));
+                        });
+                    }
+                    TreeRow::Version { at, depth } => {
+                        let Some(st) = r.statuses.get(*at) else { return };
+                        let (state, color) = if st.installed {
+                            (tr("установлена"), Some(l.ok))
+                        } else if st.downloaded {
+                            (tr("скачана"), Some(l.accent))
+                        } else if st.newer {
+                            (tr("новее"), Some(l.warn))
+                        } else {
+                            ("", None)
+                        };
+                        let vsel = r.version.as_deref() == Some(st.release.version.as_str());
+                        let indent = *depth as f32 * 16.0;
+                        if (Row { glyph: icons::TAG, title: &st.release.version, sub: "", right: state, right_color: color, selected: vsel, dim: false, indent })
+                            .show(ui, id(("ver", open_nick, &st.release.version)))
+                            .clicked()
+                        {
+                            pick_v = Some(st.release.version.clone());
                         }
                     }
-                }
+                    TreeRow::Refresh { depth } => {
+                        ui.horizontal(|ui| {
+                            ui.add_space(*depth as f32 * 16.0 + 8.0);
+                            if kit::btn(tr("Версии с сайта")).small().ghost().icon(icons::REFRESH_CW).show(ui).clicked() {
+                                refresh_v = Some(open_nick.to_string());
+                            }
+                        });
+                    }
+                });
             }
         });
+        self.releases.tree = Some((key, tree));
         if let Some(k) = toggle
             && !self.releases.tree_open.remove(&k) {
                 self.releases.tree_open.insert(k);
@@ -598,6 +789,8 @@ impl Studio {
                 self.releases.tree_open.retain(|k| !k.starts_with("p:"));
                 self.releases.tree_open.insert(key);
                 self.open_product(ctx, &n, false);
+                // picked in the tree: it is seen already, no scrolling to it
+                self.releases.tree_seen = Some(n);
             }
         }
         if let Some(n) = refresh_v {
