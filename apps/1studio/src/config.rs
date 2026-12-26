@@ -197,12 +197,10 @@ impl Config {
             .unwrap_or_default()
     }
 
-    /// Written whole through a temporary file, so a crash never leaves half a file.
+    /// Written whole through a temporary file of its own under a file lock ([`onec_core::fsutil`]), so a crash
+    /// never leaves half a file and two windows saving at once never clash.
     pub fn save_to(&self, dir: &Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(dir)?;
-        let tmp = dir.join(format!("{FILE}.tmp"));
-        std::fs::write(&tmp, serde_json::to_string_pretty(self).unwrap_or_default())?;
-        std::fs::rename(tmp, dir.join(FILE))
+        onec_core::fsutil::write_json_locked(&dir.join(FILE), self)
     }
 
     /// The base list file in use: the setting, else `ONEC_IBASES`, else 1C's own.

@@ -201,9 +201,18 @@ pub fn old_places(root: &Path, sys: &System) -> Vec<OldPlace> {
 /// Carries over the first of `places` (all of one `what`) that has something to copy, unless the marker
 /// `.carried-over/<what>` says this was done. The marker is written once every place was looked at without
 /// an error, copied or not, so it runs once. True when copied.
+/// Runs under a file lock next to the marker, so the window and the CLI started at once never copy into the
+/// same `.part` folder.
 pub fn carry_once(root: &Path, places: &[OldPlace]) -> std::io::Result<bool> {
     let Some(what) = places.first().map(|p| p.what) else { return Ok(false) };
     let marker = root.join(CARRIED).join(what);
+    if marker.exists() {
+        return Ok(false);
+    }
+    crate::fsutil::locked(&marker, || carry_unlocked(root, places, &marker))?
+}
+
+fn carry_unlocked(root: &Path, places: &[OldPlace], marker: &Path) -> std::io::Result<bool> {
     if marker.exists() {
         return Ok(false);
     }
@@ -215,7 +224,7 @@ pub fn carry_once(root: &Path, places: &[OldPlace]) -> std::io::Result<bool> {
         }
     }
     std::fs::create_dir_all(marker.parent().unwrap_or(root))?;
-    std::fs::write(&marker, format!("{}\n", from.as_deref().unwrap_or("-")))?;
+    std::fs::write(marker, format!("{}\n", from.as_deref().unwrap_or("-")))?;
     Ok(from.is_some())
 }
 

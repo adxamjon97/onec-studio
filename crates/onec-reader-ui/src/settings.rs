@@ -123,12 +123,12 @@ impl Settings {
     }
 
     /// Failing to save is not worth a message: the window just starts with defaults next time.
+    /// Written whole through a temporary file of its own under a file lock ([`onec_core::fsutil`]), so a crash
+    /// never leaves half a file and two windows saving at once never mix their texts.
     pub fn save(&self) {
         if let Some(f) = Self::file() {
-            if let Some(dir) = f.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let _ = std::fs::write(f, self.to_text());
+            let text = self.to_text();
+            let _ = onec_core::fsutil::locked(&f, || onec_core::fsutil::write_atomic(&f, text.as_bytes()));
         }
     }
 

@@ -21,11 +21,18 @@ pub type BatchProgress<'a> = &'a mut dyn FnMut(usize, usize, &str, u64, Option<u
 
 impl App {
     pub fn open(store: Store) -> App {
-        let mut settings = store.settings();
+        let settings = store.settings();
+        let mut app = App { store, settings, site: None };
+        app.adopt(app.settings.clone());
+        app
+    }
+
+    /// Takes the saved settings as the current ones; the site from the environment wins for this run.
+    fn adopt(&mut self, mut s: Settings) {
         if let Some(site) = crate::env("SITE") {
-            settings.site = site;
+            s.site = site;
         }
-        App { store, settings, site: None }
+        self.settings = s;
     }
 
     pub fn open_default() -> std::io::Result<App> {
@@ -42,8 +49,11 @@ impl App {
         let site = self.new_site()?;
         site.login(user, password)?;
         self.site = Some(site);
-        self.settings.login = user.to_string();
-        self.store.save_settings(&self.settings)?;
+        let saved = self.store.update_settings(|s| {
+            s.login = user.to_string();
+            Ok(())
+        });
+        self.adopt(saved.map_err(SiteError::Io)?);
         let portable = crate::store::portable() && crate::env("HOME").is_none();
         Ok(if remember { secret::save(self.store.dir(), user, password, portable) } else { secret::Saved::No })
     }
@@ -85,9 +95,11 @@ impl App {
     pub fn products(&mut self, refresh: bool) -> Result<Vec<Product>> {
         let mut cat = self.store.catalog();
         if refresh || cat.products.is_empty() {
-            cat.products = self.site()?.products()?;
-            cat.updated = now();
-            self.store.save_catalog(&cat)?;
+            let products = self.site()?.products()?;
+            cat = self.store.update_catalog(|c| {
+                c.products = products;
+                c.updated = now();
+            })?;
         }
         Ok(cat.products)
     }
@@ -105,9 +117,9 @@ impl App {
         let mut cat = self.store.catalog();
         if refresh || !cat.releases.contains_key(nick) {
             let items = self.site()?.releases(nick)?;
-            cat = self.store.catalog();
-            cat.releases.insert(nick.to_string(), Cached { updated: now(), items });
-            self.store.save_catalog(&cat)?;
+            cat = self.store.update_catalog(|c| {
+                c.releases.insert(nick.to_string(), Cached { updated: now(), items });
+            })?;
         }
         Ok(cat.releases[nick].items.clone())
     }
@@ -117,9 +129,9 @@ impl App {
         let mut cat = self.store.catalog();
         if refresh || !cat.files.contains_key(&key) {
             let items = self.site()?.files(nick, version)?;
-            cat = self.store.catalog();
-            cat.files.insert(key.clone(), Cached { updated: now(), items });
-            self.store.save_catalog(&cat)?;
+            cat = self.store.update_catalog(|c| {
+                c.files.insert(key.clone(), Cached { updated: now(), items });
+            })?;
         }
         Ok(cat.files[&key].items.clone())
     }
@@ -157,40 +169,40 @@ impl App {
     /// [`crate::library`]) from a JSON object, validates, saves. The pause never goes below 500 ms.
     pub fn apply_settings(&mut self, patch: &serde_json::Value) -> std::result::Result<(), String> {
         let obj = patch.as_object().ok_or("нужен объект JSON")?;
-        let mut s = self.settings.clone();
         let text = |v: &serde_json::Value| v.as_str().map(|x| x.trim().to_string()).ok_or_else(|| "ожидалась строка".to_string());
         let list = |v: &serde_json::Value| -> std::result::Result<Vec<String>, String> {
             let a = v.as_array().ok_or("ожидался список")?;
             Ok(a.iter().filter_map(|x| x.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
         };
-        for (k, v) in obj {
-            match k.as_str() {
-                "interval_ms" => s.interval_ms = v.as_u64().ok_or("пауза — число миллисекунд")?.max(500),
-                "standard_roots" => s.standard_roots = v.as_bool().ok_or("standard_roots — да/нет")?,
-                "platform_roots" => s.platform_roots = list(v)?,
-                "edt_roots" => s.edt_roots = list(v)?,
-                "template_roots" => s.template_roots = list(v)?,
-                "templates_dir" => s.templates_dir = text(v)?,
-                "ibases_path" => s.ibases_path = text(v)?,
-                "site" => s.site = text(v)?,
-                "aliases" => {
-                    let m = v.as_object().ok_or("псевдонимы — объект КОД: Папка")?;
-                    s.aliases = m.iter().filter_map(|(a, b)| Some((a.trim().to_string(), b.as_str()?.trim().to_string()))).filter(|(a, b)| !a.is_empty() && !b.is_empty()).collect();
+        let saved = self.store.update_settings(|s| {
+            for (k, v) in obj {
+                match k.as_str() {
+                    "interval_ms" => s.interval_ms = v.as_u64().ok_or("пауза — число миллисекунд")?.max(500),
+                    "standard_roots" => s.standard_roots = v.as_bool().ok_or("standard_roots — да/нет")?,
+                    "platform_roots" => s.platform_roots = list(v)?,
+                    "edt_roots" => s.edt_roots = list(v)?,
+                    "template_roots" => s.template_roots = list(v)?,
+                    "templates_dir" => s.templates_dir = text(v)?,
+                    "ibases_path" => s.ibases_path = text(v)?,
+                    "site" => s.site = text(v)?,
+                    "aliases" => {
+                        let m = v.as_object().ok_or("псевдонимы — объект КОД: Папка")?;
+                        s.aliases = m.iter().filter_map(|(a, b)| Some((a.trim().to_string(), b.as_str()?.trim().to_string()))).filter(|(a, b)| !a.is_empty() && !b.is_empty()).collect();
+                    }
+                    other => return Err(format!("эту настройку здесь не меняют: {other}")),
                 }
-                other => return Err(format!("эту настройку здесь не меняют: {other}")),
             }
-        }
-        self.store.save_settings(&s).map_err(|e| e.to_string())?;
-        self.settings = s;
+            Ok(())
+        })?;
+        self.adopt(saved);
         Ok(())
     }
 
-    /// Applies a change to the library list and saves it.
+    /// Applies a change to the settings and saves it. The change is made to the settings as saved now
+    /// (under a file lock), so what another process (the window, the CLI) saved meanwhile stays.
     pub fn edit_settings(&mut self, f: impl FnOnce(&mut Settings) -> std::result::Result<(), String>) -> std::result::Result<(), String> {
-        let mut s = self.settings.clone();
-        f(&mut s)?;
-        self.store.save_settings(&s).map_err(|e| e.to_string())?;
-        self.settings = s;
+        let saved = self.store.update_settings(f)?;
+        self.adopt(saved);
         Ok(())
     }
 
