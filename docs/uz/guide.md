@@ -115,7 +115,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Eslatma bosilsa öngda modul uning qatorida oçiladi; F8 — keyingi eslatma, Shift+F8 — oldingisi; «Muharrirda oçiş» faylni tizim muharririda oçadi. Hisobot oyna oqimidan taşqarida öqiladi va filtrlanadi: katta konfiguratsiyaning 387 000 eslatmasi oynani sekinlaştirmaydi.
 ## Qoidalar
 - Öz qoidalaringiz loyihaning .edtconv/rules jildida (JSON) turadi va avtomatik olinadi.
-- Qatʼiy turlaş (`//@strict-types`): ifoda turlari EDT dagi kabi çiqariladi — platforma turlari va funksiyalari (ruscha va inglizça nomlar), konfiguratsiya obyektlari, forma modullari (rekvizitlar, `ЭтаФорма`, `Элементы`), sörov ustunlari turlari bilan; nomaʼlum turlar tekşirilmaydi. Batafsil: [strict-types.md](../strict-types.md) (rusça).
+- Qatʼiy turlaş (`//@strict-types`): ifoda turlari EDT dagi kabi çiqariladi — platforma turlari va funksiyalari (ruscha va inglizça nomlar), konfiguratsiya obyektlari, forma modullari (rekvizitlar, `ЭтаФорма`, `Элементы`, `ЭтаФорма.` siz forma xossalari), sörov ustunlari turlari bilan (paketning vaqtinçalik jadvallari va `ОБЪЕДИНИТЬ`, metodda satr özgaruvçilaridan yiğilgan sörov matni); nomaʼlum turlar tekşirilmaydi. Batafsil: [strict-types.md](../strict-types.md) (rusça).
 
 # settings | Sozlamalar
 Ilovaning barça sozlamalari bir joyda; özgarişlar darhol qöllanadi va saqlanadi.

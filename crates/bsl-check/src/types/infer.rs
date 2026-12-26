@@ -49,6 +49,8 @@ struct Sig {
     params: Vec<(String, TySet, bool)>,
     returns: TySet,
     function: bool,
+    /// The parameters (by position) the method assigns without `Знач`: the variable passed gets a new value.
+    outs: Vec<bool>,
 }
 
 #[derive(Clone, Default)]
@@ -70,6 +72,10 @@ struct Var {
     told: bool,
     /// The variables passed to the call that gave the value (`Модуль = МодульПодключения(Подключение)`).
     made_from: Vec<String>,
+    /// A string built in this method from literals (`Текст = "ВЫБРАТЬ ..."; Текст = Текст + "..."`): its value,
+    /// for a query text given later (`Запрос.Текст = Текст`, `Новый Запрос(Текст)`). Not known after a branch
+    /// that changes it, in a loop that changes it, or once it is passed to a method (it may change there).
+    text: Option<String>,
 }
 
 struct Pass<'a> {
@@ -93,6 +99,8 @@ struct Pass<'a> {
     uses: Vec<Use>,
     /// The function being gone through: its description of the return value.
     returns: Option<(TySet, bool)>,
+    /// The variables of the module (`Перем Х;` outside the methods): any method may change them.
+    module_vars: std::collections::HashSet<String>,
 }
 
 /// A use of a platform member: (start byte, end byte, owner types, name).
@@ -182,7 +190,12 @@ fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
     meta::set_current(cfg.clone());
     let this = cfg.as_ref().and_then(|c| this_type(&m.path, c));
     let form = form::for_module(&m.path).map(|f| form_type(&f, cfg.as_deref()));
-    let mut p = Pass { m, meta: cfg, this, form, form_on: true, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), bools: vec![], strings: vec![], uses: vec![], returns: None };
+    let mut p = Pass { m, meta: cfg, this, form, form_on: true, sigs: HashMap::new(), out: vec![], vars: HashMap::new(), bools: vec![], strings: vec![], uses: vec![], returns: None, module_vars: Default::default() };
+    for st in named(m.tree.root_node()).into_iter().filter(|s| s.kind() == "var_statement") {
+        for n in kids(st).into_iter().filter(|k| k.kind() == "identifier") {
+            p.module_vars.insert(lc(m.src(n)));
+        }
+    }
     let methods = m.methods();
     let docs: Vec<Option<TypedDoc>> = methods.iter().map(|f| docs::typed_doc(m, f)).collect();
     for (f, d) in methods.iter().zip(&docs) {
@@ -197,7 +210,9 @@ fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
             })
             .collect();
         let returns = if d.returns_given { d.returns.clone() } else { TySet::any() };
-        p.sigs.insert(m.src(f.name()).to_lowercase(), Sig { params, returns, function: f.is_function() });
+        let assigned = assigned_names(m, f.0);
+        let outs = f.params().into_iter().map(|pn| pn.child_by_field_name("val").is_none() && pn.child_by_field_name("name").is_some_and(|n| assigned.contains(&lc(m.src(n))))).collect();
+        p.sigs.insert(m.src(f.name()).to_lowercase(), Sig { params, returns, function: f.is_function(), outs });
     }
     // `см. Метод`: the types of the descriptions it points to
     let keys: Vec<String> = p.sigs.keys().cloned().collect();
@@ -205,7 +220,7 @@ fn pass(m: &Module, cfg: Option<Arc<Meta>>) -> Out {
         let sig = p.sigs[&k].clone();
         let params = sig.params.iter().map(|(n, t, o)| (n.clone(), p.see(t, None, 0), *o)).collect();
         let returns = p.see(&sig.returns, None, 0);
-        p.sigs.insert(k, Sig { params, returns, function: sig.function });
+        p.sigs.insert(k, Sig { params, returns, function: sig.function, outs: sig.outs });
     }
     for (f, d) in methods.iter().zip(docs) {
         let mut d = d.unwrap_or_default();
@@ -481,6 +496,12 @@ impl<'a> Pass<'a> {
 
     /// A loop body: run once, then its types joined with the case of no iteration.
     fn looped(&mut self, s: Node<'a>) {
+        // a text the body changes (assigns or passes to a method) is not the same in every iteration
+        for name in self.changed_in(s) {
+            if let Some(v) = self.vars.get_mut(&name) {
+                v.text = None;
+            }
+        }
         let before = self.vars.clone();
         let body: Vec<Node<'a>> = kids(s).into_iter().filter(|k| crate::module::is_statement(k.kind())).collect();
         for b in &body {
@@ -488,6 +509,31 @@ impl<'a> Pass<'a> {
         }
         let after = self.vars.clone();
         self.join(before.clone(), vec![Some(before), Some(after)]);
+    }
+
+    /// The variables a statement may change: assigned (`Х = ...`) or passed to a method (`Метод(Х)`).
+    fn changed_in(&self, s: Node<'a>) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut stack = vec![s];
+        while let Some(n) = stack.pop() {
+            match n.kind() {
+                "assignment_statement" => {
+                    if let Some(l) = n.child_by_field_name("left").filter(|l| l.kind() == "identifier") {
+                        out.push(lc(self.m.src(l)));
+                    }
+                }
+                "arguments" => {
+                    for a in named(n) {
+                        if let Some(v) = self.var_of(a) {
+                            out.push(v);
+                        }
+                    }
+                }
+                _ => {}
+            }
+            stack.extend(named(n));
+        }
+        out
     }
 
     fn block(&mut self, s: Node<'a>) {
@@ -596,7 +642,12 @@ impl<'a> Pass<'a> {
                     }
                     return;
                 }
+                // a property of the form (`Заголовок = ...`): not a variable
+                if self.form_property(&name).is_some() {
+                    return;
+                }
             }
+            let text = if self.module_vars.contains(&k) { None } else { self.text_of(right) };
             let from_outside = is_call(right);
             let made_from = self.arg_names(right);
             let v = self.vars.entry(k.clone()).or_default();
@@ -612,6 +663,7 @@ impl<'a> Pass<'a> {
                 finding = Some(format!("Тип значения переменной «{name}» заменён: был «{}», стал «{}»", old.text(), t.text()));
             }
             let v = self.vars.get_mut(&k).unwrap();
+            v.text = text;
             v.assigned = true;
             v.narrowed = false;
             v.external = from_outside;
@@ -731,6 +783,9 @@ impl<'a> Pass<'a> {
         if let Some(r) = self.this_member(name, n) {
             return r;
         }
+        if let Some(r) = self.form_property(name) {
+            return r;
+        }
         if let Some(kind) = meta::collection(name) {
             if self.meta.is_some() {
                 return TySet::one(Ty { name: format!("@collection.{}", kind.dir), ..Default::default() });
@@ -745,22 +800,65 @@ impl<'a> Pass<'a> {
         TySet::any()
     }
 
-    /// The columns of a query text given as one string literal.
+    /// The columns of a query text: a string literal, a variable with a text built here, their sum.
     fn query_columns(&self, n: Node<'a>) -> Option<BTreeMap<String, TySet>> {
-        let mut x = n;
-        while matches!(x.kind(), "expression" | "const_expression") && named(x).len() == 1 {
-            x = named(x)[0];
-        }
-        if !matches!(x.kind(), "string" | "multiline_string") {
-            return None;
-        }
+        let text = self.text_of(n)?;
         let meta = self.meta.clone();
         let resolve = |dir: &str, obj: &str, table: Option<&str>, path: &[&str]| match &meta {
             Some(m) => query_field(m, dir, obj, table, path),
             None => TySet::any(),
         };
-        let cols = super::query::typed_columns(&super::query::literal_text(self.m.src(x)), &resolve)?;
+        let cols = super::query::typed_columns(&text, &resolve)?;
         Some(cols.into_iter().collect())
+    }
+
+    /// The value of a string expression built from literals: `"..."`, a variable with a known text, `А + Б`,
+    /// `Символы.ПС`. Anything else — not known.
+    fn text_of(&self, n: Node<'a>) -> Option<String> {
+        let mut x = n;
+        while matches!(x.kind(), "expression" | "parenthesized_expression" | "const_expression") {
+            let ks: Vec<Node<'a>> = named(x).into_iter().filter(|k| k.kind() != "line_comment").collect();
+            if ks.len() != 1 {
+                return None;
+            }
+            x = ks[0];
+        }
+        match x.kind() {
+            "string" | "multiline_string" => Some(super::query::literal_text(self.m.src(x))),
+            "identifier" => self.vars.get(&lc(self.m.src(x))).and_then(|v| v.text.clone()),
+            "binary_expression" => {
+                let op = x.child_by_field_name("operator").map(|o| self.m.src(o).trim().to_string())?;
+                if op != "+" {
+                    return None;
+                }
+                Some(self.text_of(x.child_by_field_name("left")?)? + &self.text_of(x.child_by_field_name("right")?)?)
+            }
+            "access" | "property_access" => {
+                let src: String = self.m.src(x).chars().filter(|c| !c.is_whitespace()).collect();
+                match lc(&src).as_str() {
+                    "символы.пс" | "chars.lf" => Some("\n".into()),
+                    "символы.вк" | "chars.cr" => Some("\r".into()),
+                    "символы.таб" | "chars.tab" => Some("\t".into()),
+                    "символы.впс" | "chars.crlf" => Some("\r\n".into()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// A platform property of the form used without `ЭтаФорма.` (`Модифицированность`, `Заголовок`,
+    /// `ЭтотОбъект`) in a method that sees the form.
+    fn form_property(&self, name: &str) -> Option<TySet> {
+        let f = self.form.as_ref().filter(|_| self.form_on)?;
+        let info = platform::info(&f.name)?;
+        let key = platform::member_key(&f.name, name);
+        let mem = info.members.get(&key).filter(|m| !m.method)?;
+        // `ЭтотОбъект`: the form itself, with its attributes
+        if matches!(lc(&mem.ret).as_str(), "формаклиентскогоприложения") {
+            return Some(TySet::one(f.clone()));
+        }
+        Some(resolve(&mem.ret, Some(f)))
     }
 
     /// In an object module: `ЭтотОбъект`, and the attributes of the object by their names.
@@ -878,7 +976,8 @@ impl<'a> Pass<'a> {
         }
     }
 
-    fn args(&mut self, call: Node<'a>) -> Vec<(Node<'a>, TySet)> {
+    /// `pure`: a function of the platform's global context (it does not change the variables passed to it).
+    fn args(&mut self, call: Node<'a>, pure: bool) -> Vec<(Node<'a>, TySet)> {
         let out: Vec<(Node<'a>, TySet)> = call
             .child_by_field_name("arguments")
             .map(arg_slots)
@@ -894,6 +993,18 @@ impl<'a> Pass<'a> {
         for (a, _) in &out {
             if let Some(var) = self.var_of(*a) {
                 if let Some(v) = self.vars.get_mut(&var) {
+                    // a text (a string passed by reference) may change in the method; a platform function does not
+                    // change it
+                    if !pure {
+                        v.text = None;
+                    }
+                    // the text of a query passed to a method may change there (`ЗаполнитьЗначенияСвойств` too): its
+                    // columns are not known
+                    for t in &mut v.ty.tys {
+                        if t.key() == "запрос" {
+                            t.fields = None;
+                        }
+                    }
                     if only_undefined(&v.ty) || !v.assigned {
                         v.ty = TySet::any();
                         v.assigned = true;
@@ -912,7 +1023,8 @@ impl<'a> Pass<'a> {
     /// `Метод(...)`: a method of this module or of the global context.
     fn global_call(&mut self, n: Node<'a>) -> TySet {
         let name = n.child_by_field_name("name").map(|x| self.m.src(x).to_string()).unwrap_or_default();
-        let args = self.args(n);
+        let pure = !self.sigs.contains_key(&lc(&name)) && platform::table().globals.contains_key(&lc(&name));
+        let args = self.args(n, pure);
         if matches!(lc(&name).as_str(), "строка" | "string") && args.len() == 1 && !self.sigs.contains_key(&lc(&name)) {
             let t = args[0].1.defined();
             if !t.any && t.tys.len() == 1 && matches!(t.tys[0].key().as_str(), "дата" | "число") {
@@ -924,6 +1036,14 @@ impl<'a> Pass<'a> {
         }
         if let Some(sig) = self.sigs.get(&lc(&name)).cloned() {
             self.check_args(&name, &sig.params, &args, n);
+            // a parameter the method assigns: the variable passed has the value the method gave it
+            for ((a, _), out) in args.iter().zip(&sig.outs) {
+                if let (true, Some(var)) = (*out, self.var_of(*a)) {
+                    if let Some(v) = self.vars.get_mut(&var) {
+                        v.ty = TySet::any();
+                    }
+                }
+            }
             return if sig.function { sig.returns } else { TySet::any() };
         }
         match platform::table().globals.get(&lc(&name)) {
@@ -933,7 +1053,15 @@ impl<'a> Pass<'a> {
                 }
                 resolve(&g.ret, None)
             }
-            None => TySet::any(),
+            // a method of the form called without `ЭтаФорма.` (`ПроверитьЗаполнение()`)
+            None => match (&self.form, self.form_on) {
+                (Some(f), true) => platform::info(&f.name)
+                    .and_then(|i| i.members.get(&platform::member_key(&f.name, &name)))
+                    .filter(|m| m.method)
+                    .map(|m| resolve(&m.ret, Some(f)))
+                    .unwrap_or_else(TySet::any),
+                _ => TySet::any(),
+            },
         }
     }
 
@@ -1001,7 +1129,7 @@ impl<'a> Pass<'a> {
                 if let (Some(nn), false) = (sel.child_by_field_name("name"), owners(&base).is_empty()) {
                     self.uses.push((nn.start_byte(), nn.end_byte(), owners(&base), name.clone()));
                 }
-                let args = self.args(sel);
+                let args = self.args(sel, false);
                 self.side_effects(&base, &name, &args, base_node, sel);
                 self.member(&base, &name, true, Some(&args), sel, base_node)
             }
@@ -1516,6 +1644,12 @@ fn owners(t: &TySet) -> Vec<String> {
 }
 
 fn merge_into(out: &mut HashMap<String, Var>, other: &HashMap<String, Var>) {
+    // a text known on one way only is not known after the ways join
+    for (k, o) in out.iter_mut() {
+        if other.get(k).is_none_or(|v| v.text != o.text) {
+            o.text = None;
+        }
+    }
     for (k, v) in other {
         match out.get_mut(k) {
             Some(o) => {
@@ -1530,10 +1664,25 @@ fn merge_into(out: &mut HashMap<String, Var>, other: &HashMap<String, Var>) {
                 }
             }
             None => {
-                out.insert(k.clone(), v.clone());
+                out.insert(k.clone(), Var { text: None, ..v.clone() });
             }
         }
     }
+}
+
+/// The variables a method assigns (`Х = ...`) anywhere in its body (lowercase).
+fn assigned_names(m: &Module, method: Node) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let mut stack = vec![method];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "assignment_statement" {
+            if let Some(l) = n.child_by_field_name("left").filter(|l| l.kind() == "identifier") {
+                out.insert(lc(m.src(l)));
+            }
+        }
+        stack.extend(named(n));
+    }
+    out
 }
 
 fn only_undefined(t: &TySet) -> bool {

@@ -2,6 +2,7 @@
 //! Only a text written in the module as one string; `*`, a column without a name, or anything unread → `None`.
 //! The types of the columns: from the tables of `ИЗ` and the configuration where they can be read.
 use super::TySet;
+use std::collections::BTreeMap;
 
 /// The text of a string literal of the module: quotes removed, `""` → `"`, the `|` of continued lines removed.
 pub fn literal_text(src: &str) -> String {
@@ -64,26 +65,75 @@ fn top_words(text: &str) -> Vec<(usize, String)> {
     out
 }
 
-/// The select list of the last query of a text: (column name, its expression), the text after `ИЗ` up to the
-/// next part (`ГДЕ`, `СГРУППИРОВАТЬ`...), whether the query joins others with `ОБЪЕДИНИТЬ`.
+/// One `ВЫБРАТЬ` of a query (a part of `ОБЪЕДИНИТЬ`): (column name, its expression), the text after `ИЗ` up
+/// to the next part (`ГДЕ`, `СГРУППИРОВАТЬ`...).
 struct Select {
     items: Vec<(String, String)>,
     from: String,
-    union: bool,
     /// `СГРУППИРОВАТЬ ПО`: an aggregate has a value in every row (without it, over no rows it is NULL).
     grouped: bool,
 }
 
-fn last_select(text: &str) -> Option<Select> {
-    // comments of the query language
+/// A query of a batch: its parts joined with `ОБЪЕДИНИТЬ` (the names of the columns come from the first)
+/// and the temporary table it creates (`ПОМЕСТИТЬ ВТ`). A part that is not read is `None`.
+struct Query {
+    parts: Vec<Option<Select>>,
+    into: Option<String>,
+    /// `ИТОГИ ... ПО`: the rows of the totals hold the aggregates (`КОЛИЧЕСТВО(Партнер)` in the column
+    /// `Партнер`), the types of the columns are not those of the details.
+    totals: bool,
+}
+
+fn is_part(w: &str) -> bool {
+    matches!(w, "ИЗ" | "FROM" | "ПОМЕСТИТЬ" | "INTO" | "ГДЕ" | "WHERE" | "ОБЪЕДИНИТЬ" | "UNION" | "СГРУППИРОВАТЬ" | "GROUP" | "УПОРЯДОЧИТЬ" | "ORDER" | "ИТОГИ" | "TOTALS" | "ДЛЯ" | "FOR" | "ИМЕЮЩИЕ" | "HAVING" | "ИНДЕКСИРОВАТЬ" | "INDEX")
+}
+
+/// The queries of a text (separated by `;`), comments of the query language removed.
+fn batch(text: &str) -> Vec<String> {
     let clean: String = text.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n");
-    let last = split_top(&clean, ';').into_iter().rev().find(|q| !q.trim().is_empty())?;
-    let words = top_words(&last);
+    split_top(&clean, ';').into_iter().filter(|q| !q.trim().is_empty()).collect()
+}
+
+/// The temporary table a query creates (`ПОМЕСТИТЬ ВТ`), whether its select list is read or not.
+fn into_name(q: &str) -> Option<String> {
+    let words = top_words(q);
+    let k = words.iter().position(|(_, w)| w == "ПОМЕСТИТЬ" || w == "INTO")?;
+    words.get(k + 1).map(|(p, w)| q[*p..*p + w.len()].to_string())
+}
+
+fn parse_query(q: &str) -> Option<Query> {
+    let words = top_words(q);
+    if !matches!(words.first()?.1.as_str(), "ВЫБРАТЬ" | "SELECT") {
+        return None;
+    }
+    // the parts: from `ВЫБРАТЬ` to `ОБЪЕДИНИТЬ [ВСЕ]`
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut k = 0;
+    while k < words.len() {
+        if matches!(words[k].1.as_str(), "ОБЪЕДИНИТЬ" | "UNION") {
+            parts.push(&q[start..words[k].0]);
+            let next = if matches!(words.get(k + 1).map(|w| w.1.as_str()), Some("ВСЕ" | "ALL")) { k + 2 } else { k + 1 };
+            start = words.get(next).map(|w| w.0).unwrap_or(q.len());
+            k = next;
+            continue;
+        }
+        k += 1;
+    }
+    parts.push(&q[start..]);
+    let into = into_name(parts[0]);
+    let totals = words.iter().any(|(_, w)| w == "ИТОГИ" || w == "TOTALS");
+    Some(Query { parts: parts.into_iter().enumerate().map(|(k, p)| parse_select(p, k == 0)).collect(), into, totals })
+}
+
+/// One `ВЫБРАТЬ ... ИЗ ...`: its select list and sources. `named`: the first part of a union (the others
+/// need no names for their columns).
+fn parse_select(part: &str, named: bool) -> Option<Select> {
+    let words = top_words(part);
     let (sel_at, sel) = words.first()?;
     if !matches!(sel.as_str(), "ВЫБРАТЬ" | "SELECT") {
         return None;
     }
-    // ОБЪЕДИНИТЬ: the names come from the first query
     let mut i = 1;
     while let Some((_, w)) = words.get(i) {
         match w.as_str() {
@@ -92,14 +142,11 @@ fn last_select(text: &str) -> Option<Select> {
             _ => break,
         }
     }
-    let from = words.get(i).map(|w| w.0).unwrap_or(sel_at + sel.len());
-    let is_part = |w: &str| matches!(w, "ИЗ" | "FROM" | "ПОМЕСТИТЬ" | "INTO" | "ГДЕ" | "WHERE" | "ОБЪЕДИНИТЬ" | "UNION" | "СГРУППИРОВАТЬ" | "GROUP" | "УПОРЯДОЧИТЬ" | "ORDER" | "ИТОГИ" | "TOTALS" | "ДЛЯ" | "FOR" | "ИМЕЮЩИЕ" | "HAVING" | "ИНДЕКСИРОВАТЬ" | "INDEX");
-    let end_at = words[i..].iter().position(|(_, w)| is_part(w)).map(|k| k + i);
-    let end = end_at.map(|k| words[k].0).unwrap_or(last.len());
-    if words[i..].iter().any(|(_, w)| w == "ПОМЕСТИТЬ" || w == "INTO") {
-        return None;
-    }
-    let list = last.get(from..end)?;
+    // the list starts after the last word before it (it may start with a string: `ВЫБРАТЬ "х" КАК А`)
+    let from = words.get(i.min(words.len()) - 1).map(|w| w.0 + w.1.len()).unwrap_or(sel_at + sel.len());
+    let end_at = words[i.min(words.len())..].iter().position(|(_, w)| is_part(w)).map(|k| k + i);
+    let end = end_at.map(|k| words[k].0).unwrap_or(part.len());
+    let list = part.get(from..end)?;
     let mut items = Vec::new();
     for item in split_top(list, ',') {
         let it = item.trim();
@@ -109,6 +156,7 @@ fn last_select(text: &str) -> Option<Select> {
         let ws = top_words(it);
         let (name, expr) = match ws.iter().rposition(|(_, w)| w == "КАК" || w == "AS") {
             Some(k) => (ws.get(k + 1).map(|(p, w)| it[*p..*p + w.len()].to_string())?, it[..ws[k].0].trim().to_string()),
+            None if !named => (String::new(), it.to_string()),
             None => {
                 // `Т.Поле` / `Поле`: the last part of a path
                 if !it.chars().all(|c| is_word(c) || c == '.') {
@@ -122,27 +170,32 @@ fn last_select(text: &str) -> Option<Select> {
     if items.is_empty() {
         return None;
     }
-    // the sources: from `ИЗ` to the next part
+    // the sources: from `ИЗ` (after `ПОМЕСТИТЬ ВТ` too) to the next part
     let mut from_text = String::new();
-    if let Some(k) = end_at.filter(|k| matches!(words[*k].1.as_str(), "ИЗ" | "FROM")) {
+    if let Some(k) = end_at.and_then(|e| words[e..].iter().position(|(_, w)| w == "ИЗ" || w == "FROM").map(|k| k + e)) {
         let start = words[k].0 + words[k].1.len();
-        let stop = words[k + 1..].iter().find(|(_, w)| is_part(w)).map(|w| w.0).unwrap_or(last.len());
-        from_text = last.get(start..stop).unwrap_or("").to_string();
+        let stop = words[k + 1..].iter().find(|(_, w)| is_part(w)).map(|w| w.0).unwrap_or(part.len());
+        from_text = part.get(start..stop).unwrap_or("").to_string();
     }
-    let union = words.iter().any(|(_, w)| w == "ОБЪЕДИНИТЬ" || w == "UNION");
     let grouped = words.iter().any(|(_, w)| w == "СГРУППИРОВАТЬ" || w == "GROUP");
-    Some(Select { items, from: from_text, union, grouped })
+    Some(Select { items, from: from_text, grouped })
 }
 
-/// The column names of the last query of a text (the one `Выполнить` returns).
+/// The column names of the last query of a text (the one `Выполнить` returns): those of its first part.
 pub fn columns(text: &str) -> Option<Vec<String>> {
-    Some(last_select(text)?.items.into_iter().map(|x| x.0).collect())
+    let q = parse_query(batch(text).last()?)?;
+    if q.into.is_some() {
+        return None;
+    }
+    Some(q.parts.into_iter().next()??.items.into_iter().map(|x| x.0).collect())
 }
 
 /// A table a query reads: `Справочник.Валюты КАК В`, `Документ.Заказ.Товары КАК Т`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Source {
     pub alias: String,
+    /// A temporary table of the batch (`ИЗ ВТ`): its name; empty for any other table.
+    pub temp: String,
     /// The folder of the kind of objects (`Catalogs`); empty — a table the check does not read (a temporary
     /// table, a nested query, a virtual table of a register).
     pub dir: &'static str,
@@ -264,6 +317,7 @@ pub fn sources(from: &str) -> Vec<Source> {
                 let segs: Vec<&str> = path.split('.').collect();
                 let dir = if virt || path.is_empty() || segs.len() < 2 { None } else { table_kind(segs[0]) };
                 out.push(Source {
+                    temp: if !virt && segs.len() == 1 && !path.is_empty() { path.clone() } else { String::new() },
                     alias,
                     dir: dir.unwrap_or(""),
                     object: if dir.is_some() { segs[1].to_string() } else { String::new() },
@@ -281,16 +335,62 @@ pub fn sources(from: &str) -> Vec<Source> {
 /// The type of a field of a table: (folder of the kind, object, tabular section, path of fields).
 pub type Resolve<'a> = dyn Fn(&str, &str, Option<&str>, &[&str]) -> TySet + 'a;
 
+/// The columns of the temporary tables of a batch by their names (lowercase), as far as they are read.
+type Temps = std::collections::HashMap<String, BTreeMap<String, TySet>>;
+
 /// The columns of the last query of a text with the types of their expressions: fields of the tables read
-/// through `resolve`, literals, aggregates, `ЕСТЬNULL`, `ПРЕДСТАВЛЕНИЕ`, `ВЫРАЗИТЬ`... Any other expression,
-/// a query with `ОБЪЕДИНИТЬ` (the types of its parts are not joined) — the type is not known.
+/// through `resolve`, columns of the temporary tables made earlier in the batch (`ПОМЕСТИТЬ ВТ`), literals,
+/// aggregates, `ЕСТЬNULL`, `ПРЕДСТАВЛЕНИЕ`, `ВЫРАЗИТЬ`... `ОБЪЕДИНИТЬ`: the types of all its parts joined. Any
+/// other expression — the type is not known.
 pub fn typed_columns(text: &str, resolve: &Resolve) -> Option<Vec<(String, TySet)>> {
-    let sel = last_select(text)?;
-    let srcs = sources(&sel.from);
-    Some(sel.items.into_iter().map(|(n, e)| {
-        let t = if sel.union { TySet::any() } else { expr_type(&e, &srcs, resolve, sel.grouped) };
-        (n, t)
-    }).collect())
+    let queries = batch(text);
+    let mut temps = Temps::new();
+    let (last, before) = queries.split_last()?;
+    for q in before {
+        let words = top_words(q);
+        // `УНИЧТОЖИТЬ ВТ`: the table is gone
+        if matches!(words.first().map(|w| w.1.as_str()), Some("УНИЧТОЖИТЬ" | "DROP")) {
+            if let Some((p, w)) = words.get(1) {
+                temps.remove(&q[*p..*p + w.len()].to_lowercase());
+            }
+            continue;
+        }
+        let Some(name) = into_name(q) else { continue };
+        temps.remove(&name.to_lowercase());
+        if let Some(cols) = parse_query(q).and_then(|x| query_types(&x, &temps, resolve)) {
+            temps.insert(name.to_lowercase(), cols.into_iter().collect());
+        }
+    }
+    let q = parse_query(last)?;
+    if q.into.is_some() {
+        return None;
+    }
+    query_types(&q, &temps, resolve)
+}
+
+/// The columns of a query: the names of its first part, the types of all the parts joined (a part not read
+/// or with another number of columns: not known).
+fn query_types(q: &Query, temps: &Temps, resolve: &Resolve) -> Option<Vec<(String, TySet)>> {
+    let first = q.parts.first()?.as_ref()?;
+    if q.totals {
+        return Some(first.items.iter().map(|x| (x.0.clone(), TySet::any())).collect());
+    }
+    let types = |sel: &Select| -> Vec<TySet> {
+        let srcs = sources(&sel.from);
+        sel.items.iter().map(|(_, e)| expr_type(e, &srcs, temps, resolve, sel.grouped)).collect()
+    };
+    let mut out = types(first);
+    for part in &q.parts[1..] {
+        match part.as_ref().filter(|p| p.items.len() == out.len()) {
+            Some(p) => {
+                for (t, o) in types(p).into_iter().zip(out.iter_mut()) {
+                    *o = if o.unknown() || t.unknown() { TySet::any() } else { o.union(&t) };
+                }
+            }
+            None => out = vec![TySet::any(); out.len()],
+        }
+    }
+    Some(first.items.iter().map(|x| x.0.clone()).zip(out).collect())
 }
 
 fn with_null(t: TySet) -> TySet {
@@ -298,7 +398,7 @@ fn with_null(t: TySet) -> TySet {
 }
 
 /// The type of an expression of the select list.
-fn expr_type(e: &str, srcs: &[Source], resolve: &Resolve, grouped: bool) -> TySet {
+fn expr_type(e: &str, srcs: &[Source], temps: &Temps, resolve: &Resolve, grouped: bool) -> TySet {
     let e = e.trim();
     let up = e.to_uppercase();
     if e.is_empty() {
@@ -306,7 +406,7 @@ fn expr_type(e: &str, srcs: &[Source], resolve: &Resolve, grouped: bool) -> TySe
     }
     // a bracketed expression
     if e.starts_with('(') && e.ends_with(')') && split_top(&e[1..e.len() - 1], ',').len() == 1 && top_words(e).is_empty() && !e[1..].contains('(') {
-        return expr_type(&e[1..e.len() - 1], srcs, resolve, grouped);
+        return expr_type(&e[1..e.len() - 1], srcs, temps, resolve, grouped);
     }
     if e.chars().all(|c| c.is_ascii_digit() || c == '.') && e.chars().next().is_some_and(|c| c.is_ascii_digit()) {
         return TySet::of("Число");
@@ -326,7 +426,7 @@ fn expr_type(e: &str, srcs: &[Source], resolve: &Resolve, grouped: bool) -> TySe
         if e.ends_with(')') && name.chars().all(is_word) && !name.is_empty() && top_words(&e[open..]).is_empty() {
             let inner = &e[open + 1..e.len() - 1];
             let args = split_top(inner, ',');
-            let arg = |k: usize| args.get(k).map(|a| expr_type(a, srcs, resolve, grouped)).unwrap_or_else(TySet::any);
+            let arg = |k: usize| args.get(k).map(|a| expr_type(a, srcs, temps, resolve, grouped)).unwrap_or_else(TySet::any);
             let agg = |t: TySet| if grouped { t } else { with_null(t) };
             return match name.to_uppercase().as_str() {
                 "КОЛИЧЕСТВО" | "COUNT" | "РАЗНОСТЬДАТ" | "DATEDIFF" => TySet::of("Число"),
@@ -386,6 +486,14 @@ fn expr_type(e: &str, srcs: &[Source], resolve: &Resolve, grouped: bool) -> TySe
         None if srcs.len() == 1 => (&srcs[0], &segs[..]),
         None => return TySet::any(),
     };
+    // a column of a temporary table of the batch (through a reference: not read)
+    if !src.temp.is_empty() {
+        let t = match (temps.get(&src.temp.to_lowercase()), rest) {
+            (Some(cols), [col]) => cols.iter().find(|(k, _)| k.to_lowercase() == col.to_lowercase()).map(|(_, t)| t.clone()).unwrap_or_else(TySet::any),
+            _ => TySet::any(),
+        };
+        return if src.nullable { with_null(t) } else { t };
+    }
     if rest.is_empty() || src.dir.is_empty() {
         return TySet::any();
     }
@@ -404,6 +512,7 @@ mod tests {
         let batch = "ВЫБРАТЬ А ПОМЕСТИТЬ ВТ ИЗ Т;\nВЫБРАТЬ ВТ.А КАК Б, \"х\" КАК В ИЗ ВТ";
         assert_eq!(columns(batch).unwrap(), ["Б", "В"]);
         assert!(columns("ВЫБРАТЬ * ИЗ Т").is_none());
+        assert_eq!(columns("ВЫБРАТЬ ПЕРВЫЕ 1 \"х\" КАК А, Т.Б ИЗ Т").unwrap(), ["А", "Б"]);
         assert!(columns("ВЫБРАТЬ Т.А + 1 ИЗ Т").is_none());
         assert!(columns("ВЫБРАТЬ А ПОМЕСТИТЬ ВТ ИЗ Т").is_none());
     }
@@ -437,8 +546,53 @@ mod tests {
         // grouped: an aggregate is not NULL
         let t = typed_columns("ВЫБРАТЬ В.Ссылка, СУММА(В.Курс) КАК С ИЗ Справочник.Валюты КАК В СГРУППИРОВАТЬ ПО В.Ссылка", &resolve).unwrap();
         assert_eq!(t[1].1.text(), "Число");
-        // ОБЪЕДИНИТЬ: not known
-        let t = typed_columns("ВЫБРАТЬ В.Курс ИЗ Справочник.Валюты КАК В ОБЪЕДИНИТЬ ВСЕ ВЫБРАТЬ \"\" ИЗ Справочник.Валюты", &resolve).unwrap();
+        // ОБЪЕДИНИТЬ: the types of all the parts; a part not read or of another width — not known
+        let t = typed_columns("ВЫБРАТЬ В.Курс, В.Курс КАК Б ИЗ Справочник.Валюты КАК В ОБЪЕДИНИТЬ ВСЕ ВЫБРАТЬ \"\", Т.Х ИЗ Справочник.Валюты КАК Т УПОРЯДОЧИТЬ ПО Курс", &resolve).unwrap();
+        assert_eq!((t[0].0.as_str(), t[0].1.text(), t[1].1.unknown()), ("Курс", "Число, Строка".to_string(), true));
+        let t = typed_columns("ВЫБРАТЬ В.Курс ИЗ Справочник.Валюты КАК В ОБЪЕДИНИТЬ ВЫБРАТЬ 1, 2", &resolve).unwrap();
         assert!(t[0].1.unknown());
+        let t = typed_columns("SELECT V.Курс AS К FROM Catalog.Валюты AS V UNION ALL SELECT 1", &resolve).unwrap();
+        assert_eq!(t[0].1.text(), "Число");
+    }
+
+    #[test]
+    fn temporary_tables_of_the_batch() {
+        let resolve = |dir: &str, obj: &str, _: Option<&str>, path: &[&str]| -> TySet {
+            match (dir, obj, path) {
+                ("Catalogs", "Валюты", ["Курс"]) => TySet::of("Число"),
+                ("Catalogs", "Валюты", ["Ссылка"]) => TySet::of("СправочникСсылка.Валюты"),
+                _ => TySet::any(),
+            }
+        };
+        let text = "ВЫБРАТЬ В.Курс КАК Курс, В.Ссылка ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В ИНДЕКСИРОВАТЬ ПО Курс;\n\
+            ВЫБРАТЬ * ПОМЕСТИТЬ ВТ2 ИЗ ВТ;\n\
+            ВЫБРАТЬ ВТ.Курс, Ссылка КАК С, ВТ.Нет КАК Н, ВТ2.Курс КАК К2, ВТ.Ссылка.Код КАК Код ИЗ ВТ КАК ВТ ЛЕВОЕ СОЕДИНЕНИЕ ВТ2 КАК ВТ2 ПО ИСТИНА";
+        let t: Vec<(String, String)> = typed_columns(text, &resolve).unwrap().into_iter().map(|(n, t)| (n, t.text())).collect();
+        // two tables: a field without the alias is not known; a column the table does not have, a table of
+        // `ВЫБРАТЬ *`, a field through a reference of a temporary table — not known
+        let want = [("Курс", "Число"), ("С", "Произвольный"), ("Н", "Произвольный"), ("К2", "Произвольный"), ("Код", "Произвольный")];
+        assert_eq!(t, want.map(|(a, b)| (a.to_string(), b.to_string())));
+        let t = typed_columns("ВЫБРАТЬ В.Курс КАК Курс, В.Ссылка ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;ВЫБРАТЬ ВТ.Курс, Ссылка ИЗ ВТ КАК ВТ", &resolve).unwrap();
+        assert_eq!((t[0].1.text(), t[1].1.text()), ("Число".to_string(), "СправочникСсылка.Валюты".to_string()));
+        // joined on the left: NULL too
+        let t = typed_columns("ВЫБРАТЬ В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;ВЫБРАТЬ Т.Курс ИЗ Справочник.Валюты КАК В ЛЕВОЕ СОЕДИНЕНИЕ ВТ КАК Т ПО ИСТИНА", &resolve).unwrap();
+        assert_eq!(t[0].1.text(), "Число, Null");
+        // made again without known columns, dropped, or from another query (a manager of temporary tables): not known
+        for text in [
+            "ВЫБРАТЬ В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;ВЫБРАТЬ В.Курс + 1 КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;ВЫБРАТЬ ВТ.Курс ИЗ ВТ",
+            "ВЫБРАТЬ В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;УНИЧТОЖИТЬ ВТ;ВЫБРАТЬ ВТ.Курс ИЗ ВТ",
+            "ВЫБРАТЬ ВТ.Курс ИЗ ВТ",
+        ] {
+            assert!(typed_columns(text, &resolve).unwrap()[0].1.unknown(), "{text}");
+        }
+        // the temporary table of a union
+        let t = typed_columns("ВЫБРАТЬ В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В ОБЪЕДИНИТЬ ВЫБРАТЬ \"\";ВЫБРАТЬ ВТ.Курс ИЗ ВТ", &resolve).unwrap();
+        assert_eq!(t[0].1.text(), "Число, Строка");
+        // the last query makes a table: no columns
+        assert!(typed_columns("ВЫБРАТЬ 1 КАК А ПОМЕСТИТЬ ВТ", &resolve).is_none());
+        assert!(columns("ВЫБРАТЬ 1 КАК А;УНИЧТОЖИТЬ ВТ").is_none());
+        // ИТОГИ: the rows of the totals hold the aggregates in the columns
+        let t = typed_columns("ВЫБРАТЬ В.Ссылка КАК Валюта, В.Курс ИЗ Справочник.Валюты КАК В ИТОГИ КОЛИЧЕСТВО(РАЗЛИЧНЫЕ Валюта) ПО Курс", &resolve).unwrap();
+        assert!(t[0].1.unknown() && t[1].1.unknown() && t[0].0 == "Валюта");
     }
 }

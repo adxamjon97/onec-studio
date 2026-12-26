@@ -232,3 +232,44 @@ fn query_column_types() {
     assert_eq!(r, [infer::INVOCATION_PARAMETER_TYPE, infer::PROPERTY_NOT_FOUND, infer::INVOCATION_PARAMETER_TYPE], "{f:#?}");
     assert!(f[1].1.contains("СправочникСсылка.Валюты"), "{f:#?}");
 }
+
+#[test]
+fn form_properties_without_this_form() {
+    let cfg = Meta::at(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/strict/cfg"), false);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/strict/cfg/Catalogs/Валюты/Forms/ФормаЭлемента/Ext/Form/Module.bsl");
+    let text = format!("//@strict-types\n\n{DOC}&НаКлиенте\nПроцедура П()\n\tН = СтрДлина(Модифицированность);\n\tЗ = СтрДлина(Заголовок);\n\tЗаголовок = \"Новый\";\n\tТекущийЭлемент = Элементы.Сумма;\n\tТекущийЭлемент = Элементы.Товары;\n\tС = ЭтотОбъект.Сумма + 1;\n\tТ = СтрДлина(ЭтотОбъект.Сумма);\n\tП = СтрДлина(ПроверитьЗаполнение());\n\tХ = Параметры.Ключ;\n\tModified = Истина;\n\tЕсли Не ReadOnly Тогда\n\t\tW = СтрДлина(Width);\n\tКонецЕсли;\nКонецПроцедуры\n\n{DOC}&НаСервереБезКонтекста\nПроцедура Б()\n\tМодифицированность = 1;\n\tМодифицированность = \"с\";\nКонецПроцедуры\n");
+    let m = Module::parse(path.to_str().unwrap(), &text);
+    let f: Vec<(String, String)> = run(&m, Some(cfg)).into_iter().map(|f| (f.rule.to_string(), format!("{} | {}", &text[f.at.0..f.at.1], f.msg))).collect();
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    // Булево, Число (an attribute through ЭтотОбъект), Булево of a form method, Число (English) to СтрДлина;
+    // assigning the form's properties makes no variables (ТекущийЭлемент changes its kind freely); without
+    // the form context the name is a variable
+    assert_eq!(r, [infer::INVOCATION_PARAMETER_TYPE, infer::INVOCATION_PARAMETER_TYPE, infer::INVOCATION_PARAMETER_TYPE, infer::INVOCATION_PARAMETER_TYPE, infer::STATEMENT_TYPE_CHANGE], "{f:#?}");
+    assert!(f[0].1.contains("Булево") && f[3].1.contains("Width"), "{f:#?}");
+}
+
+#[test]
+fn query_text_from_variables_temporary_tables_and_union() {
+    let methods = "// Д.\n//\n// Параметры:\n//  Т - Строка - т.\n//\nПроцедура Дополнить(Т)\nКонецПроцедуры\n\n// И.\n//\n// Параметры:\n//  З - Запрос - з.\n//\nПроцедура Изменить(З)\nКонецПроцедуры\n\n";
+    // a batch built in steps: a temporary table, then a union with it
+    let a = "Процедура А()\n\tТекст = \"ВЫБРАТЬ В.Ссылка КАК Валюта, В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;\";\n\tТекст = Текст + Символы.ПС + \"ВЫБРАТЬ ВТ.Курс КАК Курс, ВТ.Валюта КАК Валюта ИЗ ВТ КАК ВТ\n\t|ОБЪЕДИНИТЬ ВСЕ\n\t|ВЫБРАТЬ \"\"\"\", ЗНАЧЕНИЕ(Справочник.Валюты.Рубль) ИЗ Справочник.Валюты КАК В\";\n\tЗапрос = Новый Запрос(Текст);\n\tВыборка = Запрос.Выполнить().Выбрать();\n\tПока Выборка.Следующий() Цикл\n\t\tК = СтрДлина(Выборка.Курс);\n\t\tД = СтрДлина(Выборка.Валюта);\n\t\tН = Выборка.Нет;\n\tКонецЦикла;\nКонецПроцедуры\n\n";
+    // the text changed on one way of a branch, passed to a method, changed in a loop, made by a function:
+    // its columns are not known; a platform function does not change it
+    let b = "Процедура Б()\n\tТекст = \"ВЫБРАТЬ В.Курс КАК Курс ПОМЕСТИТЬ ВТ ИЗ Справочник.Валюты КАК В;\n\t|ВЫБРАТЬ ВТ.Курс ИЗ ВТ КАК ВТ\";\n\tЗапрос = Новый Запрос;\n\tЗапрос.Текст = Текст;\n\tД = СтрДлина(Запрос.Выполнить().Выбрать().Курс);\n\tТ2 = \"ВЫБРАТЬ 1 КАК А\";\n\tЕсли Д > 0 Тогда\n\t\tТ2 = Т2 + \", 2 КАК Б\";\n\tКонецЕсли;\n\tЗапрос.Текст = Т2;\n\tХ2 = Запрос.Выполнить().Выбрать().Б;\n\tТ3 = \"ВЫБРАТЬ 1 КАК А\";\n\tДополнить(Т3);\n\tЗапрос.Текст = Т3;\n\tХ3 = Запрос.Выполнить().Выбрать().Б;\n\tТ4 = \"ВЫБРАТЬ 1 КАК А\";\n\tДля Сч = 1 По 2 Цикл\n\t\tЗапрос.Текст = Т4;\n\t\tХ4 = Запрос.Выполнить().Выбрать().Б;\n\t\tТ4 = Т4 + \", 2 КАК Б\";\n\tКонецЦикла;\n\tТ5 = СтрЗаменить(\"ВЫБРАТЬ 1 КАК А\", \"А\", \"Б\");\n\tЗапрос.Текст = Т5;\n\tХ5 = Запрос.Выполнить().Выбрать().Б;\n\tЗапрос.Текст = \"ВЫБРАТЬ 1 КАК А\";\n\tИзменить(Запрос);\n\tХ6 = Запрос.Выполнить().Выбрать().Б;\n\tТ7 = \"ВЫБРАТЬ 1 КАК А\";\n\tДлина = СтрДлина(Т7);\n\tЗапрос.Текст = Т7;\n\tХ7 = Запрос.Выполнить().Выбрать().Б;\nКонецПроцедуры\n";
+    let f = found(&format!("{methods}{DOC}{a}{DOC}{b}"));
+    let r: Vec<&str> = f.iter().map(|x| x.0.as_str()).collect();
+    // А: a reference to СтрДлина (Число, Строка of the union fits), a column the query does not have;
+    // Б: a number from the temporary table to СтрДлина, a column of the text kept through СтрДлина
+    assert_eq!(r, [infer::INVOCATION_PARAMETER_TYPE, infer::PROPERTY_NOT_FOUND, infer::INVOCATION_PARAMETER_TYPE, infer::PROPERTY_NOT_FOUND], "{f:#?}");
+    assert!(f[0].1.contains("Выборка.Валюта") && f[1].1.contains("колонки запроса: Валюта, Курс"), "{f:#?}");
+}
+
+#[test]
+fn a_parameter_the_method_assigns_gives_the_variable_a_new_value() {
+    let fill = "// З.\n//\n// Параметры:\n//  А - Произвольный - а.\n//  Б - Произвольный - б.\n//\nПроцедура Заполнить(Знач А, Б)\n\tБ = Строка(А);\n\tА = 1;\nКонецПроцедуры\n\n";
+    let code = format!("{fill}{DOC}Процедура П()\n\tАдрес = Новый УникальныйИдентификатор;\n\tЗаполнить(1, Адрес);\n\tД = СтрДлина(Адрес);\n\tИд = Новый УникальныйИдентификатор;\n\tЗаполнить(Ид, 2);\n\tД2 = СтрДлина(Ид);\nКонецПроцедуры\n");
+    let f = found(&code);
+    // `Б` is assigned in the method: `Адрес` is not known after the call; `А` is `Знач`: `Ид` keeps its type
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert!(f[0].0 == infer::INVOCATION_PARAMETER_TYPE && f[0].1.starts_with("Ид |"), "{f:#?}");
+}
